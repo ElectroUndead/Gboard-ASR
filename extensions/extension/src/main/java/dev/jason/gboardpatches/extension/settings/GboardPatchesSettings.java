@@ -268,7 +268,7 @@ public final class GboardPatchesSettings {
         }
     }
 
-    static SharedPreferences openCeStore(Context context, String storeName) {
+    public static SharedPreferences openCeStore(Context context, String storeName) {
         if (context == null || storeName == null || storeName.isEmpty() || !isUserUnlocked(context)) {
             return null;
         }

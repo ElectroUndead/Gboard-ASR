@@ -117,7 +117,7 @@ final class GboardCustomThemeGalleryView {
         grid = new GridLayout(context);
         grid.setColumnCount(2);
         grid.setUseDefaultMargins(false);
-        grid.setPadding(dp(8), dp(4), dp(8), dp(96));
+        grid.setPadding(dp(8), dp(4), dp(8), dp(8));
         root.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         load();
     }
