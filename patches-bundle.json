@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T15:16:00",
-  "description": "## v4.27.2-voice.7 (2026-12-26)\n\n- **Gboard ASR Branding:** renamed clone package to `gboardasr.com.google.android.inputmethod.latin` and app display name to `Gboard ASR` (with the new G + futuristic microphone icon).\n- **All v4.27.2 + GigaAM v1.4.10 + YDIC features preserved.**",
-  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.7/patches-4.27.2-voice.7.mpp",
+  "created_at": "2026-12-26T15:22:00",
+  "description": "## v4.27.2-voice.8 (2026-12-26)\n\n- **Fix (Groq Cloud ASR):** added `User-Agent: GboardASR/1.0` header to `CloudAsrClient` to prevent Cloudflare HTTP 403 (error 1010) rejections on Groq Whisper.\n- **Repository Rebrand:** renamed repo to `ElectroUndead/Gboard-ASR`, updated README and Morphe bundle URL.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.8/patches-4.27.2-voice.8.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.7"
+  "version": "4.27.2-voice.8"
 }
