@@ -43,7 +43,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, sys
           bad = []
-          patterns = ("Рё", "Рґ", "Рї", "С‚", "Р°", "Рѕ")
+          patterns = ("\u0420\u00b0", "\u0420\u0451", "\u0420\u0455", "\u0421\u201a", "\u0420\u0457", "\u0420\u0456", "\u0420\u00b5")
           for root in ("extensions/voice/src", "extensions/extension/src"):
               for p in pathlib.Path(root).rglob("*"):
                   if p.suffix not in (".java", ".kt", ".xml"):
