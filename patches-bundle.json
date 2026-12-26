@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T15:22:00",
-  "description": "## v4.27.2-voice.8 (2026-12-26)\n\n- **Fix (Groq Cloud ASR):** added `User-Agent: GboardASR/1.0` header to `CloudAsrClient` to prevent Cloudflare HTTP 403 (error 1010) rejections on Groq Whisper.\n- **Repository Rebrand:** renamed repo to `ElectroUndead/Gboard-ASR`, updated README and Morphe bundle URL.",
-  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.8/patches-4.27.2-voice.8.mpp",
+  "created_at": "2026-12-26T15:40:00",
+  "description": "## v4.27.2-voice.9 (2026-12-26)\n\n- **Modal Engine Label:** dictation modal now displays the active provider name (ElevenLabs, Deepgram, Groq Whisper, or GigaAM) instead of always showing GigaAM.\n- **Cloud Connection Ping:** added a Test connection (ping) action in Cloud Providers settings to verify ElevenLabs, Deepgram, and Groq API keys with latency in ms.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.9/patches-4.27.2-voice.9.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.8"
+  "version": "4.27.2-voice.9"
 }

@@ -288,6 +288,12 @@ public final class VoiceSettingsActivity extends Activity {
                 "API-ключи (ElevenLabs, Deepgram, Groq)",
                 "",
                 this::showCloudKeysDialog);
+        addDivider(cloudCard);
+        addMenuRow(
+                cloudCard,
+                "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435 (\u043f\u0438\u043d\u0433)",
+                "\u0422\u0435\u0441\u0442 \u043a\u043b\u044e\u0447\u0435\u0439 ElevenLabs, Deepgram \u0438 Groq",
+                this::testCloudConnections);
         root.addView(cloudCard);
 
         // === SECTION 4: ДОПОЛНЕНИЯ И СЛОВАРЬ ===
@@ -1064,5 +1070,70 @@ public final class VoiceSettingsActivity extends Activity {
                 .setOnCancelListener(d -> finish())
                 .create();
         dialog.show();
+    }
+
+    private void testCloudConnections() {
+        final String elKey = VoiceSettings.getElevenLabsKey(this);
+        final String dgKey = VoiceSettings.getDeepgramKey(this);
+        final String gqKey = VoiceSettings.getGroqKey(this);
+        if (elKey.isEmpty() && dgKey.isEmpty() && gqKey.isEmpty()) {
+            Toast.makeText(this, "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0443\u043a\u0430\u0436\u0438\u0442\u0435 \u0445\u043e\u0442\u044f \u0431\u044b \u043e\u0434\u0438\u043d API-\u043a\u043b\u044e\u0447", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        AlertDialog progress = new AlertDialog.Builder(this)
+                .setTitle("\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f...")
+                .setMessage("\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u043c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0440\u043e\u0441 \u043a \u043e\u0431\u043b\u0430\u0447\u043d\u044b\u043c \u043f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440\u0430\u043c...")
+                .setCancelable(false)
+                .show();
+        new Thread(() -> {
+            float[] pcm = new float[8000];
+            for (int i = 0; i < pcm.length; i++) {
+                pcm[i] = (float) (0.02 * Math.sin(2.0 * Math.PI * 440.0 * i / 16000.0));
+            }
+            String lang = VoiceSettings.getLanguage(this);
+            StringBuilder sb = new StringBuilder();
+            if (elKey.isEmpty()) {
+                sb.append("\u2014 ElevenLabs: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n");
+            } else {
+                long t0 = System.currentTimeMillis();
+                try {
+                    CloudAsrClient.transcribeElevenLabs(elKey, pcm, lang);
+                    sb.append("\u2713 ElevenLabs: OK (").append(System.currentTimeMillis() - t0).append(" \u043c\u0441)\n");
+                } catch (Throwable e) {
+                    sb.append("\u2717 ElevenLabs: ").append(e.getMessage()).append("\n");
+                }
+            }
+            if (dgKey.isEmpty()) {
+                sb.append("\u2014 Deepgram: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n");
+            } else {
+                long t0 = System.currentTimeMillis();
+                try {
+                    CloudAsrClient.transcribeDeepgram(dgKey, pcm, lang);
+                    sb.append("\u2713 Deepgram: OK (").append(System.currentTimeMillis() - t0).append(" \u043c\u0441)\n");
+                } catch (Throwable e) {
+                    sb.append("\u2717 Deepgram: ").append(e.getMessage()).append("\n");
+                }
+            }
+            if (gqKey.isEmpty()) {
+                sb.append("\u2014 Groq Whisper: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n");
+            } else {
+                long t0 = System.currentTimeMillis();
+                try {
+                    CloudAsrClient.transcribeGroq(gqKey, pcm, lang);
+                    sb.append("\u2713 Groq Whisper: OK (").append(System.currentTimeMillis() - t0).append(" \u043c\u0441)\n");
+                } catch (Throwable e) {
+                    sb.append("\u2717 Groq Whisper: ").append(e.getMessage()).append("\n");
+                }
+            }
+            String result = sb.toString().trim();
+            runOnUiThread(() -> {
+                try { progress.dismiss(); } catch (Throwable ignored) {}
+                new AlertDialog.Builder(this)
+                        .setTitle("\u0420\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438")
+                        .setMessage(result)
+                        .setPositiveButton("OK", null)
+                        .show();
+            });
+        }, "cloud-asr-ping").start();
     }
 }
