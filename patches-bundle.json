@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T14:35:00Z",
-  "description": "## v4.27.2-voice.1 (2026-12-26)\n\n- **Upstream v4.27.2:** fixed excessive battery drain in Liquid Glass (including with Second Toolbar) and in the background after closing the keyboard; fixed AMOLED Black crash on Android 15; fixed semi-transparent navigation bar on devices without system blur.\n- **YDIC:** enabled tested autocorrect flow.\n- **Base:** `vortexnode/GboardSamsung` v4.27.2 + all fork features (GigaAM-Dev voice modal, YDIC, iOS Sounds/Emoji, per-app language, Liquid Glass dense grid).",
-  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.1/patches-4.27.2-voice.1.mpp",
+  "created_at": "2026-12-26T14:43:00Z",
+  "description": "## v4.27.2-voice.2 (2026-12-26)\n\n- **Voice (gboard-voice-patches v1.4.0–v1.4.10):** restored experimental streaming dictation toggle and streaming modal preview (with auto-scroll & seam guard), compact push-to-talk top bar, collapsible dictation card without full-screen dim, stock voice bar interception (`startVoiceInput` & `LAUNCH_VOICE_IME [RD]`), and transcript finalization on `window_hidden`.\n- **Upstream sync:** `main` is now synced with `vortexnode/GboardSamsung` v4.27.2 (`0 commits behind`).",
+  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.2/patches-4.27.2-voice.2.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.1"
+  "version": "4.27.2-voice.2"
 }

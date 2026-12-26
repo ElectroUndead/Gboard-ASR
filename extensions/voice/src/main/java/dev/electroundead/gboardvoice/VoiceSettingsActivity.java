@@ -70,6 +70,7 @@ public final class VoiceSettingsActivity extends Activity {
 
     private TextView providerValueView;
     private TextView variantValueView;
+    private TextView modeValueView;
     private TextView historySummaryView;
     private TextView cloudSummaryView;
     private TextView modelStatusView;
@@ -100,6 +101,7 @@ public final class VoiceSettingsActivity extends Activity {
         super.onResume();
         refreshProviderLabel();
         refreshVariantLabel();
+        refreshModeLabel();
         refreshHistorySummary();
         refreshCloudSummary();
         refreshModelStatus();
@@ -166,7 +168,7 @@ public final class VoiceSettingsActivity extends Activity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         TextView subtitle = new TextView(this);
-        subtitle.setText("Офлайн-голос, облака, словарь YDIC и язык по приложениям");
+        subtitle.setText("Офлайн-голос, облака, словарь YDIC и буфер обмена");
         subtitle.setTextColor(colorTextSecondary);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         titleBox.addView(title);
@@ -190,6 +192,8 @@ public final class VoiceSettingsActivity extends Activity {
         providerValueView = addMenuRow(voiceCard, "Активный движок", "", this::showProviderDialog);
         addDivider(voiceCard);
         variantValueView = addMenuRow(voiceCard, "Вариант модели GigaAM-Dev", "", this::showVariantDialog);
+        addDivider(voiceCard);
+        modeValueView = addMenuRow(voiceCard, "Режим диктовки", "", this::showDictationModeDialog);
         addDivider(voiceCard);
 
         // Model status + progress + action buttons inside card
@@ -296,20 +300,6 @@ public final class VoiceSettingsActivity extends Activity {
                     refreshDictStatus();
                 });
 
-        addDivider(extrasCard);
-        addSwitchRow(
-                extrasCard,
-                "Скрывать стоковые подсказки Gboard",
-                "Не показывать подсказки Gboard рядом со словарём YDIC (в паролях не скрывает)",
-                dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isHideStockSuggestions(this),
-                c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setHideStockSuggestions(this, c));
-
-        addDivider(extrasCard);
-        addSwitchRow(extrasCard, "Автозамена по пробелу (YDIC)",
-                "Исправлять опечатки по словарю. Чтобы отменить замену, нажмите удаление.",
-                dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isAutocorrectEnabled(this),
-                c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setAutocorrectEnabled(this, c));
-
         LinearLayout dictBox = new LinearLayout(this);
         dictBox.setOrientation(LinearLayout.VERTICAL);
         dictBox.setPadding(dp(16), 0, dp(16), dp(14));
@@ -339,21 +329,6 @@ public final class VoiceSettingsActivity extends Activity {
         dRow.addView(delDictBtn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)));
         dictBox.addView(dRow);
         extrasCard.addView(dictBox);
-
-        addDivider(extrasCard);
-        addMenuRow(
-                extrasCard,
-                "Язык клавиатуры по приложениям",
-                "Автопереключение раскладки для выбранных приложений",
-                () -> {
-                    try {
-                        Intent i = new Intent();
-                        i.setClassName(getPackageName(), "dev.electroundead.gboardvoice.applanguage.AppLanguageActivity");
-                        startActivity(i);
-                    } catch (Throwable t) {
-                        Toast.makeText(this, "Патч «Per-app keyboard language» не применён", Toast.LENGTH_SHORT).show();
-                    }
-                });
         root.addView(extrasCard);
 
         // === SECTION 5: РЕЗЕРВНАЯ КОПИЯ ===
@@ -386,6 +361,7 @@ public final class VoiceSettingsActivity extends Activity {
         setContentView(outer);
         refreshProviderLabel();
         refreshVariantLabel();
+        refreshModeLabel();
         refreshHistorySummary();
         refreshCloudSummary();
         refreshModelStatus();
@@ -476,6 +452,72 @@ public final class VoiceSettingsActivity extends Activity {
         if (variantValueView == null) return;
         boolean is10k = VoiceSettings.VARIANT_10K.equals(VoiceSettings.getModelVariant(this));
         variantValueView.setText(is10k ? "GigaAM-Dev 10K Q8_0" : "GigaAM-Dev Q8_0 (рекомендуемая)");
+    }
+
+    private void showDictationModeDialog() {
+        boolean stream = VoiceSettings.isStreamMode(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        TextView note = new TextView(this);
+        note.setText("В стриминге текст обновляется во время речи прямо в окне диктовки и вставляется в поле по «Готово». Режим экспериментальный: на длинных фразах и слабых телефонах возможны задержки или ошибки на стыках.");
+        note.setTextColor(colorTextSecondary);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        note.setPadding(0, 0, 0, dp(12));
+        box.addView(note);
+
+        android.widget.RadioGroup group = new android.widget.RadioGroup(this);
+        group.setOrientation(android.widget.RadioGroup.VERTICAL);
+
+        android.widget.RadioButton rbModal = new android.widget.RadioButton(this);
+        rbModal.setId(View.generateViewId());
+        rbModal.setText("Модалка (рекомендуется)");
+        rbModal.setTextColor(colorTextPrimary);
+        rbModal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        rbModal.setPadding(dp(8), dp(10), dp(8), dp(10));
+        rbModal.setButtonTintList(ColorStateList.valueOf(colorAccent));
+        rbModal.setChecked(!stream);
+        group.addView(rbModal);
+
+        android.widget.RadioButton rbStream = new android.widget.RadioButton(this);
+        rbStream.setId(View.generateViewId());
+        rbStream.setText("Стриминг (экспериментально)");
+        rbStream.setTextColor(colorTextPrimary);
+        rbStream.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        rbStream.setPadding(dp(8), dp(10), dp(8), dp(10));
+        rbStream.setButtonTintList(ColorStateList.valueOf(colorAccent));
+        rbStream.setChecked(stream);
+        group.addView(rbStream);
+
+        box.addView(group);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Режим диктовки")
+                .setView(box)
+                .setNegativeButton("Отмена", null)
+                .create();
+
+        rbModal.setOnClickListener(v -> {
+            VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_MODAL);
+            refreshModeLabel();
+            dialog.dismiss();
+        });
+        rbStream.setOnClickListener(v -> {
+            VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_STREAM);
+            refreshModeLabel();
+            dialog.dismiss();
+        });
+
+        dialog.show();
+    }
+
+    private void refreshModeLabel() {
+        if (modeValueView == null) return;
+        boolean stream = VoiceSettings.isStreamMode(this);
+        modeValueView.setText(stream
+                ? "Стриминг (экспериментально) • текст в окне во время речи"
+                : "Модалка (рекомендуется) • вставка по «Готово»");
     }
 
     private void refreshHistorySummary() {
