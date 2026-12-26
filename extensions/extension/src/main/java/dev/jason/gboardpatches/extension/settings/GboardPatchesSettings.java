@@ -266,4 +266,50 @@ public final class GboardPatchesSettings {
                     .apply();
         }
     }
+
+    /**
+     * Resets all Gboard patch settings to their defaults without touching native Gboard
+     * preferences or user personal data.
+     */
+    public static boolean resetAllPatchSettings(Context context) {
+        if (context == null) {
+            return false;
+        }
+        Context app = context.getApplicationContext();
+        Context base = app != null ? app : context;
+        boolean cleared = false;
+        String savedLanguage = null;
+        try {
+            SharedPreferences ce = preferencesOrNull(base);
+            if (ce != null) {
+                savedLanguage = ce.getString(PREF_KEY_SETTINGS_UI_LANGUAGE, null);
+                ce.edit().clear().commit();
+                if (savedLanguage != null) {
+                    ce.edit().putString(PREF_KEY_SETTINGS_UI_LANGUAGE, savedLanguage).commit();
+                } else {
+                    ensureDefaults(ce);
+                }
+                cleared = true;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Context de = base.createDeviceProtectedStorageContext();
+            if (de != null) {
+                SharedPreferences dePrefs = de.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+                if (dePrefs != null) {
+                    dePrefs.edit().clear().commit();
+                    if (savedLanguage != null) {
+                        dePrefs.edit().putString(PREF_KEY_SETTINGS_UI_LANGUAGE, savedLanguage).commit();
+                    }
+                    cleared = true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        synchronized (OPEN_PREFS_CACHE) {
+            OPEN_PREFS_CACHE.clear();
+        }
+        return cleared;
+    }
 }
