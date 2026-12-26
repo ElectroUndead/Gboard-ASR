@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T15:00:00",
-  "description": "## v4.27.2-voice.5 (2026-12-26)\n\n- **Fix (Encoding):** restored clean UTF-8 Cyrillic strings in VoiceSettingsActivity and VoiceRuntime.\n- **GigaAM Tile Long-Press Menu:** long-pressing the GigaAM tile opens a quick-switch dialog for streaming mode and dictation provider.\n- **Upstream v4.27.2 + Voice v1.4.10 + YDIC:** all battery/AMOLED fixes, streaming modal, and YDIC autocorrect.",
-  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.5/patches-4.27.2-voice.5.mpp",
+  "created_at": "2026-12-26T15:12:00",
+  "description": "## v4.27.2-voice.6 (2026-12-26)\n\n- **New Gboard ASR App Icon:** replaced dark, light, and legacy launcher icons with the new G + futuristic glowing microphone Gboard ASR icon.\n- **Cloud ASR & GigaAM:** verified ElevenLabs (scribe_v2), Deepgram (nova-3), and Groq (whisper-large-v3-turbo) all route through the unified dictation modal, history, and clipboard flow.\n- **GigaAM Tile Long-Press Menu:** quick-switch streaming mode and provider directly from the keyboard.",
+  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.6/patches-4.27.2-voice.6.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.5"
+  "version": "4.27.2-voice.6"
 }
