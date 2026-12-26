@@ -59,3 +59,12 @@ https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.j
 
 ### Upstream Attribution
 Based on [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung).
+## Active Patch Catalog (35 patches)
+
+<details>
+<summary>Language, AI, Suggestions &amp; Voice</summary>
+
+- `GigaAM-Dev & Cloud Voice` — Offline GigaAM-Dev (`transcribe.cpp`), streaming mode, ElevenLabs/Deepgram/Groq cloud ASR, and offline YDIC dictionary.
+- `Use Bluetooth Microphone` — Enable Voice typing -> Use Bluetooth microphone.
+
+</details>
