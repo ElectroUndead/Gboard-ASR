@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T15:40:00",
-  "description": "## v4.27.2-voice.9 (2026-12-26)\n\n- **Modal Engine Label:** dictation modal now displays the active provider name (ElevenLabs, Deepgram, Groq Whisper, or GigaAM) instead of always showing GigaAM.\n- **Cloud Connection Ping:** added a Test connection (ping) action in Cloud Providers settings to verify ElevenLabs, Deepgram, and Groq API keys with latency in ms.",
-  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.9/patches-4.27.2-voice.9.mpp",
+  "created_at": "2026-12-26T16:05:00",
+  "description": "## v4.27.2-voice.10 (2026-12-26)\n\n- **Selected-Text Spacebar Search & Dynamic Browser Picker (from narauone/GboardSamsung):** added optional Web Search and Web Search + Cursor Control modes for spacebar long-press, plus dynamic detection of installed browsers with hide/restore and preferred browser selection. Preserves default cursor control and GigaAM spacebar dictation.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.10/patches-4.27.2-voice.10.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.9"
+  "version": "4.27.2-voice.10"
 }
