@@ -92,11 +92,11 @@ class GboardBackupRestorePatchContractTest {
         )
         assertTrue(text.contains("<translation locale=\"en\">Backup, restore &amp; reset</translation>"))
         assertTrue(text.contains(
-            "<translation locale=\"en\">Export, restore, schedule auto-backups, or reset patch settings to defaults</translation>",
+            "<translation locale=\"en\">Export, restore, schedule automatic backups, or reset patch settings to defaults</translation>",
         ))
         assertTrue(text.contains("<translation locale=\"ru\">Резервное копирование, восстановление и сброс</translation>"))
         assertTrue(text.contains(
-            "<translation locale=\"ru\">Экспорт, восстановление, автобэкап по расписанию и сброс настроек патчей</translation>",
+            "<translation locale=\"ru\">Экспорт, восстановление, автоматическое резервное копирование и сброс настроек патчей</translation>",
         ))
     }
 

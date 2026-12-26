@@ -68,7 +68,11 @@ public final class GboardBackupRestoreLocalizationTest {
             GboardBackupRestoreSettingsFeature rootFeature =
                     new GboardBackupRestoreSettingsFeature(englishContext);
             assertEquals("Backup, restore & reset", rootFeature.getEntryTitle());
-            assertEnglish(rootFeature.buildScreen(new TestHost(englishContext)));
+            GboardPatchesSettingsContract.Screen rootScreen =
+                    rootFeature.buildScreen(new TestHost(englishContext));
+            assertEnglish(rootScreen);
+            assertEquals(4, rootScreen.getSections().size());
+            assertEquals("Reset", rootScreen.getSections().get(3).getTitle());
             assertEquals("PB/XML Backup & Restore",
                     rootFeature.getNavigationChildren().get(0).getEntryTitle());
         } finally {

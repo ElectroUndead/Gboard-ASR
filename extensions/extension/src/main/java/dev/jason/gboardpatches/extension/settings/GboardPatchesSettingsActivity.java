@@ -212,6 +212,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private LinearLayout panelContainer;
     private ScrollView contentScrollView;
     private LinearLayout contentColumn;
+    private int contentBottomPaddingPx;
+    private boolean contentFullBleed;
     private LinearLayout screenActionContainer;
     private GboardKeyboardPreviewController keyboardPreviewController;
     private List<GboardPatchesSettingsContract.Feature> features;
@@ -2175,7 +2177,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         contentScrollView = new ScrollView(this);
         contentScrollView.setClipToPadding(false);
-        contentScrollView.setFillViewport(true);
+        contentScrollView.setFillViewport(false);
         contentScrollView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         contentScrollView.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2214,6 +2216,8 @@ public final class GboardPatchesSettingsActivity extends Activity
                 palette.accentContainer,
                 palette.onAccentContainer);
         keyboardPreviewController.attachTo(root);
+        contentBottomPaddingPx = keyboardPreviewController.contentBottomPadding(0);
+        applyContentColumnPadding(false);
         return root;
     }
 
@@ -3377,12 +3381,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             try {
                 updateToolbarInsets(resolveTopInset(insets));
                 int bottomInset = resolveBottomInset(insets);
-                if (contentScrollView != null) {
-                    int bottomPadding = keyboardPreviewController == null
-                            ? bottomInset
-                            : keyboardPreviewController.contentBottomPadding(bottomInset);
-                    contentScrollView.setPadding(0, 0, 0, bottomPadding);
+                int bottomPadding = keyboardPreviewController == null
+                        ? bottomInset
+                        : keyboardPreviewController.contentBottomPadding(bottomInset);
+                contentBottomPaddingPx = bottomPadding;
+                if (contentScrollView != null && contentScrollView.getPaddingBottom() != 0) {
+                    contentScrollView.setPadding(0, 0, 0, 0);
                 }
+                applyContentColumnPadding(contentFullBleed);
                 if (screenActionContainer != null) {
                     screenActionContainer.setPadding(
                             dp(16), dp(8), dp(16), dp(16) + bottomInset);
@@ -3401,6 +3407,15 @@ public final class GboardPatchesSettingsActivity extends Activity
             return insets;
         });
         root.requestApplyInsets();
+    }
+
+    private void applyContentColumnPadding(boolean fullBleed) {
+        contentFullBleed = fullBleed;
+        if (contentColumn == null) {
+            return;
+        }
+        int horizontal = fullBleed ? 0 : dp(16);
+        contentColumn.setPadding(horizontal, 0, horizontal, contentBottomPaddingPx);
     }
 
     private void scheduleDeferredRender() {
@@ -3696,7 +3711,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (isSearching()) {
             toolbarTitleView.setText(screen.getToolbarTitle());
             applyToolbarActions(screen.getToolbarActions());
-            contentColumn.setPadding(dp(16), 0, dp(16), 0);
+            applyContentColumnPadding(false);
             searchResults.apply(screen);
             toolbarTitleForced = false;
             finishScreenApply();
@@ -3709,11 +3724,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         applyToolbarActions(screen.getToolbarActions());
         boolean fullBleed = screen.isFullBleed();
         headerCardView.setVisibility(fullBleed ? View.GONE : View.VISIBLE);
-        contentColumn.setPadding(
-                fullBleed ? 0 : dp(16),
-                0,
-                fullBleed ? 0 : dp(16),
-                0);
+        applyContentColumnPadding(fullBleed);
         applyLargeTitleText(headerTitleView,
                 TextUtils.isEmpty(screen.getHeaderTitle())
                         ? screen.getToolbarTitle()

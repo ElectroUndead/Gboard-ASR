@@ -79,11 +79,6 @@ public final class GboardBackupRestoreSettingsFeature
                 null,
                 true,
                 () -> importPatches(host)));
-        patchesRows.add(new GboardPatchesSettingsContract.CommandRow(
-                text(context, R.string.gboard_patches_reset_all_title),
-                text(context, R.string.gboard_patches_reset_all_summary),
-                true,
-                () -> confirmAndResetAll(host)));
 
         List<GboardPatchesSettingsContract.Row> autoBackupRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
@@ -114,6 +109,13 @@ public final class GboardBackupRestoreSettingsFeature
                         () -> GboardPatchesSettingsContract.openFeature(host,
                                 new GboardFlagStoreSettingsFeature(context))));
 
+        List<GboardPatchesSettingsContract.Row> resetRows = Collections.singletonList(
+                new GboardPatchesSettingsContract.CommandRow(
+                        text(context, R.string.gboard_patches_reset_all_title),
+                        text(context, R.string.gboard_patches_reset_all_summary),
+                        true,
+                        () -> confirmAndResetAll(host)));
+
         List<GboardPatchesSettingsContract.Section> sections =
                 new ArrayList<GboardPatchesSettingsContract.Section>();
         sections.add(new GboardPatchesSettingsContract.Section(
@@ -131,6 +133,11 @@ public final class GboardBackupRestoreSettingsFeature
                 null,
                 GboardPatchesSettingsContract.SectionStyle.ADVANCED,
                 flagRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                text(context, R.string.gboard_patches_backup_section_reset),
+                null,
+                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
+                resetRows));
         return new GboardPatchesSettingsContract.Screen(
                 entryTitle,
                 "Gboard",
