@@ -95,8 +95,18 @@ jobs:
           if count == 0 and os.path.exists("/tmp/gradle-test.log"):
               with open("/tmp/gradle-test.log", "r", encoding="utf-8", errors="replace") as f:
                   lines = [l.rstrip() for l in f]
-              err_lines = [l for l in lines if "error:" in l or "FAILED" in l or "Exception" in l or "Execution failed" in l][-15:]
-              for l in err_lines:
+              err_lines = []
+              capture = 0
+              for l in lines:
+                  if "* What went wrong:" in l:
+                      capture = 12
+                  if capture > 0:
+                      if l.strip():
+                          err_lines.append(l)
+                      capture -= 1
+                  elif any(k in l for k in ("error:", "ERROR:", "Caused by:", "FAILED", "Exception", "Execution failed")):
+                      err_lines.append(l)
+              for l in err_lines[-15:]:
                   print(f"::error title=gradle::{l[:240]}")
           PY
 
