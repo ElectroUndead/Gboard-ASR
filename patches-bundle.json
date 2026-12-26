@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T14:55:00",
-  "description": "## v4.27.2-voice.4 (2026-12-26)\n\n- **GigaAM Tile Long-Press Menu:** long-pressing the GigaAM tile in the tools menu or toolbar opens a quick-switch dialog to toggle streaming vs standard dictation and pick the dictation provider (GigaAM-Dev, ElevenLabs, Deepgram, Groq, Google). Short tap opens full GigaAM settings. Tile is only registered when GigaAM patch is enabled.\n- **Upstream v4.27.2 + Voice v1.4.10 + YDIC:** all battery/AMOLED fixes, streaming modal, and YDIC autocorrect.",
-  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.4/patches-4.27.2-voice.4.mpp",
+  "created_at": "2026-12-26T15:00:00",
+  "description": "## v4.27.2-voice.5 (2026-12-26)\n\n- **Fix (Encoding):** restored clean UTF-8 Cyrillic strings in VoiceSettingsActivity and VoiceRuntime.\n- **GigaAM Tile Long-Press Menu:** long-pressing the GigaAM tile opens a quick-switch dialog for streaming mode and dictation provider.\n- **Upstream v4.27.2 + Voice v1.4.10 + YDIC:** all battery/AMOLED fixes, streaming modal, and YDIC autocorrect.",
+  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.5/patches-4.27.2-voice.5.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.4"
+  "version": "4.27.2-voice.5"
 }

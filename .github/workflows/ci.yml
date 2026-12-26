@@ -63,7 +63,7 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.repository_owner }}
           GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
-        run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest :extensions:calculator:testDebugUnitTest
+        run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest :extensions:calculator:testDebugUnitTest :extensions:voice:testDebugUnitTest
 
       - name: Verify patches-list.json is up to date
         if: github.ref != 'refs/heads/dev' && !startsWith(github.ref, 'refs/heads/port/')

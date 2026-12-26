@@ -126,7 +126,7 @@ public final class VoiceRuntime {
         if (sRecording.get()) {
             // Keyboard hidden by app (e.g. scrolling chat in Telegram):
             // finalize and keep the spoken text instead of discarding it.
-            // Explicit Collapse (РІРЉвЂћ) and Cancel buttons already stop with discard=true before hiding.
+            // Explicit Collapse (⌄) and Cancel buttons already stop with discard=true before hiding.
             stopAndTranscribe(false, "window_hidden");
         }
     }
@@ -173,10 +173,10 @@ public final class VoiceRuntime {
     public static void stopDictationFromOverlay() {
         InputMethodService ims = sImsRef.get();
         if (sRecording.get()) {
-            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Р В Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°РЎР‹РІР‚В¦");
+            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
             stopAndTranscribe(false, "overlay_done");
         } else if (ims != null) {
-            VoiceDictationOverlay.setStatus(ims, "Р В Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°РЎР‹РІР‚В¦");
+            VoiceDictationOverlay.setStatus(ims, "Распознаю…");
         }
     }
 
@@ -307,7 +307,6 @@ public final class VoiceRuntime {
                 ims.requestHideSelf(0);
                 return true;
             }
-            // Avoid cancelling on the very first touch that started recording (<350 ms)
             if (System.currentTimeMillis() - sRecordStartedAt > 350L) {
                 stopAndTranscribe(false, "keyboard_touch");
                 return true;
@@ -359,7 +358,7 @@ public final class VoiceRuntime {
     public static void stopFromSpacebar() {
         if (sRecording.get()) {
             InputMethodService ims = sImsRef.get();
-            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Р В Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°РЎР‹РІР‚В¦");
+            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
             stopAndTranscribe(false, "spacebar_release");
         }
     }
@@ -379,7 +378,7 @@ public final class VoiceRuntime {
 
     private static void startRecording(Context ctx, boolean pushToTalk) {
         if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            toast(ctx, "Р СњРЎС“Р В¶Р ВµР Р… Р Т‘Р С•РЎРѓРЎвЂљРЎС“Р С— Р С” Р СР С‘Р С”РЎР‚Р С•РЎвЂћР С•Р Р…РЎС“");
+            toast(ctx, "Нужен доступ к микрофону");
             launchSetup(ctx);
             return;
         }
@@ -387,20 +386,20 @@ public final class VoiceRuntime {
         if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)) {
             File model = VoiceModelManager.resolveActiveModelFile(ctx);
             if (model == null) {
-                toast(ctx, "Р СљР С•Р Т‘Р ВµР В»РЎРЉ GigaAM-Dev Р Р…Р Вµ РЎРѓР С”Р В°РЎвЂЎР В°Р Р…Р В°. Р С›РЎвЂљР С”РЎР‚Р С•Р в„–РЎвЂљР Вµ Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р С‘ GigaAM-Dev.");
+                toast(ctx, "Модель GigaAM-Dev не скачана. Откройте настройки GigaAM-Dev.");
                 openSettings(ctx);
                 return;
             }
         } else if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider) && VoiceSettings.getElevenLabsKey(ctx).isEmpty()) {
-            toast(ctx, "Р Р€Р С”Р В°Р В¶Р С‘РЎвЂљР Вµ API-Р С”Р В»РЎР‹РЎвЂЎ ElevenLabs Р Р† Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р В°РЎвЂ¦");
+            toast(ctx, "Укажите API-ключ ElevenLabs в настройках");
             openSettings(ctx);
             return;
         } else if (VoiceSettings.PROVIDER_DEEPGRAM.equals(provider) && VoiceSettings.getDeepgramKey(ctx).isEmpty()) {
-            toast(ctx, "Р Р€Р С”Р В°Р В¶Р С‘РЎвЂљР Вµ API-Р С”Р В»РЎР‹РЎвЂЎ Deepgram Р Р† Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р В°РЎвЂ¦");
+            toast(ctx, "Укажите API-ключ Deepgram в настройках");
             openSettings(ctx);
             return;
         } else if (VoiceSettings.PROVIDER_GROQ.equals(provider) && VoiceSettings.getGroqKey(ctx).isEmpty()) {
-            toast(ctx, "Р Р€Р С”Р В°Р В¶Р С‘РЎвЂљР Вµ API-Р С”Р В»РЎР‹РЎвЂЎ Groq Р Р† Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р В°РЎвЂ¦");
+            toast(ctx, "Укажите API-ключ Groq в настройках");
             openSettings(ctx);
             return;
         }
@@ -421,7 +420,7 @@ public final class VoiceRuntime {
         if (activeIms != null) {
             VoiceDictationOverlay.show(activeIms, streamMode, localStreamSupported, pushToTalk);
         } else {
-            toast(ctx, "Р РЋР В»РЎС“РЎв‚¬Р В°РЎР‹РІР‚В¦ (Р Р…Р В°Р В¶Р СР С‘РЎвЂљР Вµ Р ВµРЎвЂ°РЎвЂ РЎР‚Р В°Р В· Р Т‘Р В»РЎРЏ Р Р†РЎРѓРЎвЂљР В°Р Р†Р С”Р С‘)");
+            toast(ctx, "Слушаю… (нажмите ещё раз для вставки)");
         }
 
         final Context appCtx = ctx.getApplicationContext();
@@ -453,7 +452,7 @@ public final class VoiceRuntime {
                 bufSize);
         if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
             try { recorder.release(); } catch (Throwable ignored) {}
-            throw new IllegalStateException("AudioRecord Р Р…Р Вµ Р С‘Р Р…Р С‘РЎвЂ Р С‘Р В°Р В»Р С‘Р В·Р С‘РЎР‚Р С•Р Р†Р В°Р Р…");
+            throw new IllegalStateException("AudioRecord не инициализирован");
         }
         try {
             recorder.startRecording();
@@ -589,7 +588,7 @@ public final class VoiceRuntime {
             }
         } catch (Throwable t) {
             Log.e(TAG, "[s=" + sessionId + "] Recording failed", t);
-            toast(ctx, "Р С›РЎв‚¬Р С‘Р В±Р С”Р В° Р В·Р В°Р С—Р С‘РЎРѓР С‘: " + t.getMessage());
+            toast(ctx, "Ошибка записи: " + t.getMessage());
             sRecording.set(false);
             InputMethodService ims = sImsRef.get();
             if (ims != null) VoiceDictationOverlay.dismiss(ims);
@@ -607,7 +606,7 @@ public final class VoiceRuntime {
                     + " discard=" + sDiscard.get() + " dur=" + formatSec(totalSamples)
                     + "s peakRms=" + Math.round(sessionPeakRms));
             if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
-                toast(ctx, "Р В Р ВµРЎвЂЎРЎРЉ Р Р…Р Вµ РЎР‚Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°Р Р…Р В°");
+                toast(ctx, "Речь не распознана");
                 InputMethodService ims = sImsRef.get();
                 if (ims != null) VoiceDictationOverlay.dismiss(ims);
             }
@@ -652,13 +651,13 @@ public final class VoiceRuntime {
                 if (!text.isEmpty()) {
                     commitTextToEditor(sessionId, text);
                 } else {
-                    toast(ctx, "Р В Р ВµРЎвЂЎРЎРЉ Р Р…Р Вµ РЎР‚Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°Р Р…Р В°");
+                    toast(ctx, "Речь не распознана");
                     InputMethodService ims = sImsRef.get();
                     if (ims != null) VoiceDictationOverlay.dismiss(ims);
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "[s=" + sessionId + "] Transcription failed", t);
-                toast(ctx, "Р С›РЎв‚¬Р С‘Р В±Р С”Р В° РЎР‚Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°Р Р†Р В°Р Р…Р С‘РЎРЏ: " + t.getMessage());
+                toast(ctx, "Ошибка распознавания: " + t.getMessage());
                 InputMethodService ims = sImsRef.get();
                 if (ims != null) VoiceDictationOverlay.dismiss(ims);
             }
@@ -694,7 +693,7 @@ public final class VoiceRuntime {
     private static String transcribeWithGigaAmLocal(Context ctx, float[] pcm) {
         File model = VoiceModelManager.resolveActiveModelFile(ctx);
         if (model == null) {
-            throw new IllegalStateException("Р СљР С•Р Т‘Р ВµР В»РЎРЉ GigaAM-Dev Р Р…Р Вµ РЎРѓР С”Р В°РЎвЂЎР В°Р Р…Р В°");
+            throw new IllegalStateException("Модель GigaAM-Dev не скачана");
         }
         return TranscribeNative.transcribe(model, pcm, VoiceSettings.getLanguage(ctx), VoiceSettings.getThreads(ctx));
     }
@@ -743,7 +742,7 @@ public final class VoiceRuntime {
         }
         File model = VoiceModelManager.resolveActiveModelFile(ctx);
         if (model == null) {
-            throw new IllegalStateException("Р СљР С•Р Т‘Р ВµР В»РЎРЉ GigaAM-Dev Р Р…Р Вµ РЎРѓР С”Р В°РЎвЂЎР В°Р Р…Р В°");
+            throw new IllegalStateException("Модель GigaAM-Dev не скачана");
         }
         return TranscribeNative.transcribe(model, pcm, lang, VoiceSettings.getThreads(ctx));
     }
@@ -812,7 +811,7 @@ public final class VoiceRuntime {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("GigaAM", trimmed));
-                if (notify) toast(ctx, "Р С™Р В»Р В°Р Р†Р С‘Р В°РЎвЂљРЎС“РЎР‚Р В° РЎРѓР С”РЎР‚РЎвЂ№РЎвЂљР В° РІР‚вЂќ РЎвЂљР ВµР С”РЎРѓРЎвЂљ РЎРѓР С”Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°Р Р… Р Р† Р В±РЎС“РЎвЂћР ВµРЎР‚");
+                if (notify) toast(ctx, "Клавиатура скрыта — текст скопирован в буфер");
             }
         } catch (Throwable t) {
             Log.w(TAG, "Clipboard copy failed", t);
