@@ -126,7 +126,7 @@ public final class VoiceRuntime {
         if (sRecording.get()) {
             // Keyboard hidden by app (e.g. scrolling chat in Telegram):
             // finalize and keep the spoken text instead of discarding it.
-            // Explicit Collapse (⌄) and Cancel buttons already stop with discard=true before hiding.
+            // Explicit Collapse (РІРЉвЂћ) and Cancel buttons already stop with discard=true before hiding.
             stopAndTranscribe(false, "window_hidden");
         }
     }
@@ -173,10 +173,10 @@ public final class VoiceRuntime {
     public static void stopDictationFromOverlay() {
         InputMethodService ims = sImsRef.get();
         if (sRecording.get()) {
-            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
+            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Р В Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°РЎР‹РІР‚В¦");
             stopAndTranscribe(false, "overlay_done");
         } else if (ims != null) {
-            VoiceDictationOverlay.setStatus(ims, "Распознаю…");
+            VoiceDictationOverlay.setStatus(ims, "Р В Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°РЎР‹РІР‚В¦");
         }
     }
 
@@ -228,8 +228,78 @@ public final class VoiceRuntime {
         return x >= 0 && x < key.getWidth() && y >= 0 && y < key.getHeight();
     }
 
+    private static final android.os.Handler sGigaTileHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static volatile boolean sGigaTileLongPressConsumed = false;
+    private static volatile boolean sGigaTileTracking = false;
+    private static volatile boolean sGigaTileDispatchingCancel = false;
+    private static float sGigaTileDownX = 0f;
+    private static float sGigaTileDownY = 0f;
+    private static java.lang.ref.WeakReference<View> sGigaTileHostRef = new java.lang.ref.WeakReference<>(null);
+    private static final Runnable sGigaTileLongPressTask = () -> {
+        if (!sGigaTileTracking) return;
+        sGigaTileTracking = false;
+        sGigaTileLongPressConsumed = true;
+        View host = sGigaTileHostRef.get();
+        if (host != null) {
+            try {
+                host.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                long now = android.os.SystemClock.uptimeMillis();
+                MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, sGigaTileDownX, sGigaTileDownY, 0);
+                sGigaTileDispatchingCancel = true;
+                try {
+                    host.dispatchTouchEvent(cancel);
+                } finally {
+                    sGigaTileDispatchingCancel = false;
+                    cancel.recycle();
+                }
+            } catch (Throwable ignored) {}
+            openQuickMenu(host.getContext());
+        }
+    };
+
+    private static void openQuickMenu(Context ctx) {
+        if (ctx == null) return;
+        try {
+            android.content.Intent intent = new android.content.Intent(ctx, VoiceSettingsActivity.class);
+            intent.putExtra("quick_menu", true);
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(intent);
+        } catch (Throwable ignored) {}
+    }
+
+    private static boolean hitsGigaTile(View root, MotionEvent event) {
+        if (root == null || event == null) return false;
+        int[] rootLoc = new int[2];
+        root.getLocationOnScreen(rootLoc);
+        float rx = rootLoc[0] + event.getX();
+        float ry = rootLoc[1] + event.getY();
+        return findGigaTileAt(root, rx, ry);
+    }
+
+    private static boolean findGigaTileAt(View v, float rx, float ry) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return false;
+        int[] loc = new int[2];
+        v.getLocationOnScreen(loc);
+        if (rx < loc[0] || rx > loc[0] + v.getWidth() || ry < loc[1] || ry > loc[1] + v.getHeight()) {
+            return false;
+        }
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && "GigaAM".contentEquals(cd)) return true;
+        if (v instanceof android.widget.TextView tv) {
+            CharSequence t = tv.getText();
+            if (t != null && "GigaAM".contentEquals(t)) return true;
+        }
+        if (v instanceof android.view.ViewGroup vg) {
+            for (int i = vg.getChildCount() - 1; i >= 0; i--) {
+                if (findGigaTileAt(vg.getChildAt(i), rx, ry)) return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean onSoftKeyboardTouch(View view, MotionEvent event) {
         if (view != null) seedAppContext(view.getContext());
+        if (sGigaTileDispatchingCancel) return false;
         if (sRecording.get() && event != null && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             InputMethodService ims = sImsRef.get();
             if (ims != null && hitsVoiceCollapse(view, event)) {
@@ -241,6 +311,37 @@ public final class VoiceRuntime {
             if (System.currentTimeMillis() - sRecordStartedAt > 350L) {
                 stopAndTranscribe(false, "keyboard_touch");
                 return true;
+            }
+        }
+        if (!sRecording.get() && view != null && event != null) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                sGigaTileLongPressConsumed = false;
+                sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
+                if (hitsGigaTile(view, event)) {
+                    sGigaTileTracking = true;
+                    sGigaTileDownX = event.getX();
+                    sGigaTileDownY = event.getY();
+                    sGigaTileHostRef = new java.lang.ref.WeakReference<>(view);
+                    sGigaTileHandler.postDelayed(sGigaTileLongPressTask, 500L);
+                } else {
+                    sGigaTileTracking = false;
+                }
+            } else if (action == MotionEvent.ACTION_MOVE && sGigaTileTracking) {
+                int slop = android.view.ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
+                float dx = event.getX() - sGigaTileDownX;
+                float dy = event.getY() - sGigaTileDownY;
+                if (dx * dx + dy * dy > slop * slop) {
+                    sGigaTileTracking = false;
+                    sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                sGigaTileTracking = false;
+                sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
+                if (sGigaTileLongPressConsumed) {
+                    sGigaTileLongPressConsumed = false;
+                    return true;
+                }
             }
         }
         return false;
@@ -258,7 +359,7 @@ public final class VoiceRuntime {
     public static void stopFromSpacebar() {
         if (sRecording.get()) {
             InputMethodService ims = sImsRef.get();
-            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
+            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Р В Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°РЎР‹РІР‚В¦");
             stopAndTranscribe(false, "spacebar_release");
         }
     }
@@ -278,7 +379,7 @@ public final class VoiceRuntime {
 
     private static void startRecording(Context ctx, boolean pushToTalk) {
         if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            toast(ctx, "Нужен доступ к микрофону");
+            toast(ctx, "Р СњРЎС“Р В¶Р ВµР Р… Р Т‘Р С•РЎРѓРЎвЂљРЎС“Р С— Р С” Р СР С‘Р С”РЎР‚Р С•РЎвЂћР С•Р Р…РЎС“");
             launchSetup(ctx);
             return;
         }
@@ -286,20 +387,20 @@ public final class VoiceRuntime {
         if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)) {
             File model = VoiceModelManager.resolveActiveModelFile(ctx);
             if (model == null) {
-                toast(ctx, "Модель GigaAM-Dev не скачана. Откройте настройки GigaAM-Dev.");
+                toast(ctx, "Р СљР С•Р Т‘Р ВµР В»РЎРЉ GigaAM-Dev Р Р…Р Вµ РЎРѓР С”Р В°РЎвЂЎР В°Р Р…Р В°. Р С›РЎвЂљР С”РЎР‚Р С•Р в„–РЎвЂљР Вµ Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р С‘ GigaAM-Dev.");
                 openSettings(ctx);
                 return;
             }
         } else if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider) && VoiceSettings.getElevenLabsKey(ctx).isEmpty()) {
-            toast(ctx, "Укажите API-ключ ElevenLabs в настройках");
+            toast(ctx, "Р Р€Р С”Р В°Р В¶Р С‘РЎвЂљР Вµ API-Р С”Р В»РЎР‹РЎвЂЎ ElevenLabs Р Р† Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р В°РЎвЂ¦");
             openSettings(ctx);
             return;
         } else if (VoiceSettings.PROVIDER_DEEPGRAM.equals(provider) && VoiceSettings.getDeepgramKey(ctx).isEmpty()) {
-            toast(ctx, "Укажите API-ключ Deepgram в настройках");
+            toast(ctx, "Р Р€Р С”Р В°Р В¶Р С‘РЎвЂљР Вµ API-Р С”Р В»РЎР‹РЎвЂЎ Deepgram Р Р† Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р В°РЎвЂ¦");
             openSettings(ctx);
             return;
         } else if (VoiceSettings.PROVIDER_GROQ.equals(provider) && VoiceSettings.getGroqKey(ctx).isEmpty()) {
-            toast(ctx, "Укажите API-ключ Groq в настройках");
+            toast(ctx, "Р Р€Р С”Р В°Р В¶Р С‘РЎвЂљР Вµ API-Р С”Р В»РЎР‹РЎвЂЎ Groq Р Р† Р Р…Р В°РЎРѓРЎвЂљРЎР‚Р С•Р в„–Р С”Р В°РЎвЂ¦");
             openSettings(ctx);
             return;
         }
@@ -320,7 +421,7 @@ public final class VoiceRuntime {
         if (activeIms != null) {
             VoiceDictationOverlay.show(activeIms, streamMode, localStreamSupported, pushToTalk);
         } else {
-            toast(ctx, "Слушаю… (нажмите ещё раз для вставки)");
+            toast(ctx, "Р РЋР В»РЎС“РЎв‚¬Р В°РЎР‹РІР‚В¦ (Р Р…Р В°Р В¶Р СР С‘РЎвЂљР Вµ Р ВµРЎвЂ°РЎвЂ РЎР‚Р В°Р В· Р Т‘Р В»РЎРЏ Р Р†РЎРѓРЎвЂљР В°Р Р†Р С”Р С‘)");
         }
 
         final Context appCtx = ctx.getApplicationContext();
@@ -352,7 +453,7 @@ public final class VoiceRuntime {
                 bufSize);
         if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
             try { recorder.release(); } catch (Throwable ignored) {}
-            throw new IllegalStateException("AudioRecord не инициализирован");
+            throw new IllegalStateException("AudioRecord Р Р…Р Вµ Р С‘Р Р…Р С‘РЎвЂ Р С‘Р В°Р В»Р С‘Р В·Р С‘РЎР‚Р С•Р Р†Р В°Р Р…");
         }
         try {
             recorder.startRecording();
@@ -488,7 +589,7 @@ public final class VoiceRuntime {
             }
         } catch (Throwable t) {
             Log.e(TAG, "[s=" + sessionId + "] Recording failed", t);
-            toast(ctx, "Ошибка записи: " + t.getMessage());
+            toast(ctx, "Р С›РЎв‚¬Р С‘Р В±Р С”Р В° Р В·Р В°Р С—Р С‘РЎРѓР С‘: " + t.getMessage());
             sRecording.set(false);
             InputMethodService ims = sImsRef.get();
             if (ims != null) VoiceDictationOverlay.dismiss(ims);
@@ -506,7 +607,7 @@ public final class VoiceRuntime {
                     + " discard=" + sDiscard.get() + " dur=" + formatSec(totalSamples)
                     + "s peakRms=" + Math.round(sessionPeakRms));
             if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
-                toast(ctx, "Речь не распознана");
+                toast(ctx, "Р В Р ВµРЎвЂЎРЎРЉ Р Р…Р Вµ РЎР‚Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°Р Р…Р В°");
                 InputMethodService ims = sImsRef.get();
                 if (ims != null) VoiceDictationOverlay.dismiss(ims);
             }
@@ -551,13 +652,13 @@ public final class VoiceRuntime {
                 if (!text.isEmpty()) {
                     commitTextToEditor(sessionId, text);
                 } else {
-                    toast(ctx, "Речь не распознана");
+                    toast(ctx, "Р В Р ВµРЎвЂЎРЎРЉ Р Р…Р Вµ РЎР‚Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°Р Р…Р В°");
                     InputMethodService ims = sImsRef.get();
                     if (ims != null) VoiceDictationOverlay.dismiss(ims);
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "[s=" + sessionId + "] Transcription failed", t);
-                toast(ctx, "Ошибка распознавания: " + t.getMessage());
+                toast(ctx, "Р С›РЎв‚¬Р С‘Р В±Р С”Р В° РЎР‚Р В°РЎРѓР С—Р С•Р В·Р Р…Р В°Р Р†Р В°Р Р…Р С‘РЎРЏ: " + t.getMessage());
                 InputMethodService ims = sImsRef.get();
                 if (ims != null) VoiceDictationOverlay.dismiss(ims);
             }
@@ -593,7 +694,7 @@ public final class VoiceRuntime {
     private static String transcribeWithGigaAmLocal(Context ctx, float[] pcm) {
         File model = VoiceModelManager.resolveActiveModelFile(ctx);
         if (model == null) {
-            throw new IllegalStateException("Модель GigaAM-Dev не скачана");
+            throw new IllegalStateException("Р СљР С•Р Т‘Р ВµР В»РЎРЉ GigaAM-Dev Р Р…Р Вµ РЎРѓР С”Р В°РЎвЂЎР В°Р Р…Р В°");
         }
         return TranscribeNative.transcribe(model, pcm, VoiceSettings.getLanguage(ctx), VoiceSettings.getThreads(ctx));
     }
@@ -642,7 +743,7 @@ public final class VoiceRuntime {
         }
         File model = VoiceModelManager.resolveActiveModelFile(ctx);
         if (model == null) {
-            throw new IllegalStateException("Модель GigaAM-Dev не скачана");
+            throw new IllegalStateException("Р СљР С•Р Т‘Р ВµР В»РЎРЉ GigaAM-Dev Р Р…Р Вµ РЎРѓР С”Р В°РЎвЂЎР В°Р Р…Р В°");
         }
         return TranscribeNative.transcribe(model, pcm, lang, VoiceSettings.getThreads(ctx));
     }
@@ -711,7 +812,7 @@ public final class VoiceRuntime {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("GigaAM", trimmed));
-                if (notify) toast(ctx, "Клавиатура скрыта — текст скопирован в буфер");
+                if (notify) toast(ctx, "Р С™Р В»Р В°Р Р†Р С‘Р В°РЎвЂљРЎС“РЎР‚Р В° РЎРѓР С”РЎР‚РЎвЂ№РЎвЂљР В° РІР‚вЂќ РЎвЂљР ВµР С”РЎРѓРЎвЂљ РЎРѓР С”Р С•Р С—Р С‘РЎР‚Р С•Р Р†Р В°Р Р… Р Р† Р В±РЎС“РЎвЂћР ВµРЎР‚");
             }
         } catch (Throwable t) {
             Log.w(TAG, "Clipboard copy failed", t);

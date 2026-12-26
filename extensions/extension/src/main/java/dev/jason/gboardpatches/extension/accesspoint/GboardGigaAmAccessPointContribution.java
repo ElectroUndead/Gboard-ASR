@@ -34,7 +34,20 @@ public final class GboardGigaAmAccessPointContribution {
     private GboardGigaAmAccessPointContribution() {
     }
 
+    private static boolean isVoiceAvailable(Context context) {
+        if (context == null) return false;
+        try {
+            Class.forName(VOICE_SETTINGS_ACTIVITY, false, context.getClassLoader());
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public Object extendOrderCatalog(Context context, Object original) {
+        if (!isVoiceAvailable(context)) {
+            return original;
+        }
         try {
             if (!(original instanceof Set<?> collection)) {
                 return original;
@@ -63,7 +76,7 @@ public final class GboardGigaAmAccessPointContribution {
 
     public void register(Object controller, Context context) {
         try {
-            if (controller == null || context == null) {
+            if (controller == null || context == null || !isVoiceAvailable(context)) {
                 return;
             }
             Context application = context.getApplicationContext();

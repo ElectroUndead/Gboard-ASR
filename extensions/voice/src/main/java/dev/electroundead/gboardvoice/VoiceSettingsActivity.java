@@ -48,11 +48,11 @@ public final class VoiceSettingsActivity extends Activity {
     private static final int REQ_IMPORT_YDIC = 203;
 
     private static final String[][] PROVIDERS = {
-            {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM-Dev (офлайн)"},
+            {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM-Dev (РѕС„Р»Р°Р№РЅ)"},
             {VoiceSettings.PROVIDER_ELEVENLABS, "ElevenLabs Scribe v2"},
             {VoiceSettings.PROVIDER_DEEPGRAM, "Deepgram Nova-3"},
             {VoiceSettings.PROVIDER_GROQ, "Groq Whisper v3 Turbo"},
-            {VoiceSettings.PROVIDER_STOCK, "Штатный Gboard"}
+            {VoiceSettings.PROVIDER_STOCK, "РЁС‚Р°С‚РЅС‹Р№ Gboard"}
     };
 
     // Adaptive DayNight palette matching GboardSamsung One UI / Material 3 style
@@ -92,6 +92,10 @@ public final class VoiceSettingsActivity extends Activity {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !isDark) {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+        if (getIntent() != null && getIntent().getBooleanExtra("quick_menu", false)) {
+            showQuickMenuDialog();
+            return;
         }
         buildUi();
     }
@@ -163,12 +167,12 @@ public final class VoiceSettingsActivity extends Activity {
         titleBox.setOrientation(LinearLayout.VERTICAL);
         titleBox.setPadding(dp(8), 0, 0, 0);
         TextView title = new TextView(this);
-        title.setText("GigaAM и дополнения");
+        title.setText("GigaAM Рё РґРѕРїРѕР»РЅРµРЅРёСЏ");
         title.setTextColor(colorTextPrimary);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         TextView subtitle = new TextView(this);
-        subtitle.setText("Офлайн-голос, облака, словарь YDIC и буфер обмена");
+        subtitle.setText("РћС„Р»Р°Р№РЅ-РіРѕР»РѕСЃ, РѕР±Р»Р°РєР°, СЃР»РѕРІР°СЂСЊ YDIC Рё Р±СѓС„РµСЂ РѕР±РјРµРЅР°");
         subtitle.setTextColor(colorTextSecondary);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         titleBox.addView(title);
@@ -185,15 +189,15 @@ public final class VoiceSettingsActivity extends Activity {
         outer.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // === SECTION 1: ГОЛОСОВОЙ ВВОД ===
-        root.addView(makeGroupLabel("Голосовой ввод"));
+        // === SECTION 1: Р“РћР›РћРЎРћР’РћР™ Р’Р’РћР” ===
+        root.addView(makeGroupLabel("Р“РѕР»РѕСЃРѕРІРѕР№ РІРІРѕРґ"));
         LinearLayout voiceCard = makeGroupCard();
 
-        providerValueView = addMenuRow(voiceCard, "Активный движок", "", this::showProviderDialog);
+        providerValueView = addMenuRow(voiceCard, "РђРєС‚РёРІРЅС‹Р№ РґРІРёР¶РѕРє", "", this::showProviderDialog);
         addDivider(voiceCard);
-        variantValueView = addMenuRow(voiceCard, "Вариант модели GigaAM-Dev", "", this::showVariantDialog);
+        variantValueView = addMenuRow(voiceCard, "Р’Р°СЂРёР°РЅС‚ РјРѕРґРµР»Рё GigaAM-Dev", "", this::showVariantDialog);
         addDivider(voiceCard);
-        modeValueView = addMenuRow(voiceCard, "Режим диктовки", "", this::showDictationModeDialog);
+        modeValueView = addMenuRow(voiceCard, "Р РµР¶РёРј РґРёРєС‚РѕРІРєРё", "", this::showDictationModeDialog);
         addDivider(voiceCard);
 
         // Model status + progress + action buttons inside card
@@ -216,13 +220,13 @@ public final class VoiceSettingsActivity extends Activity {
 
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        downloadBtn = makePillButton("Скачать модель", true);
+        downloadBtn = makePillButton("РЎРєР°С‡Р°С‚СЊ РјРѕРґРµР»СЊ", true);
         downloadBtn.setOnClickListener(v -> onDownloadClicked());
-        delBtn = makePillButton("Удалить модель", false);
+        delBtn = makePillButton("РЈРґР°Р»РёС‚СЊ РјРѕРґРµР»СЊ", false);
         delBtn.setOnClickListener(v -> {
             VoiceModelManager.deleteAllModels(this);
             refreshModelStatus();
-            Toast.makeText(this, "Модели удалены", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "РњРѕРґРµР»Рё СѓРґР°Р»РµРЅС‹", Toast.LENGTH_SHORT).show();
         });
         btnRow.addView(downloadBtn, new LinearLayout.LayoutParams(0, dp(42), 1f));
         btnRow.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
@@ -233,8 +237,8 @@ public final class VoiceSettingsActivity extends Activity {
         addDivider(voiceCard);
         addSwitchRow(
                 voiceCard,
-                "Общая папка /sdcard/GigaAM",
-                "Файл модели сохраняется при переустановке Gboard",
+                "РћР±С‰Р°СЏ РїР°РїРєР° /sdcard/GigaAM",
+                "Р¤Р°Р№Р» РјРѕРґРµР»Рё СЃРѕС…СЂР°РЅСЏРµС‚СЃСЏ РїСЂРё РїРµСЂРµСѓСЃС‚Р°РЅРѕРІРєРµ Gboard",
                 VoiceSettings.isUseSharedFolder(this),
                 checked -> {
                     VoiceSettings.setUseSharedFolder(this, checked);
@@ -246,21 +250,21 @@ public final class VoiceSettingsActivity extends Activity {
         addDivider(voiceCard);
         addSwitchRow(
                 voiceCard,
-                "Копировать надиктованное в буфер",
-                "Автоматически копировать каждую распознанную фразу в буфер обмена",
+                "РљРѕРїРёСЂРѕРІР°С‚СЊ РЅР°РґРёРєС‚РѕРІР°РЅРЅРѕРµ РІ Р±СѓС„РµСЂ",
+                "РђРІС‚РѕРјР°С‚РёС‡РµСЃРєРё РєРѕРїРёСЂРѕРІР°С‚СЊ РєР°Р¶РґСѓСЋ СЂР°СЃРїРѕР·РЅР°РЅРЅСѓСЋ С„СЂР°Р·Сѓ РІ Р±СѓС„РµСЂ РѕР±РјРµРЅР°",
                 VoiceSettings.isCopyToClipboard(this),
                 c -> VoiceSettings.setCopyToClipboard(this, c));
         addDivider(voiceCard);
-        historySummaryView = addMenuRow(voiceCard, "История диктовок", "", this::showHistoryDialog);
+        historySummaryView = addMenuRow(voiceCard, "РСЃС‚РѕСЂРёСЏ РґРёРєС‚РѕРІРѕРє", "", this::showHistoryDialog);
         root.addView(voiceCard);
 
-        // === SECTION 2: УПРАВЛЕНИЕ С КЛАВИАТУРЫ ===
-        root.addView(makeGroupLabel("Управление с клавиатуры"));
+        // === SECTION 2: РЈРџР РђР’Р›Р•РќРР• РЎ РљР›РђР’РРђРўРЈР Р« ===
+        root.addView(makeGroupLabel("РЈРїСЂР°РІР»РµРЅРёРµ СЃ РєР»Р°РІРёР°С‚СѓСЂС‹"));
         LinearLayout spaceCard = makeGroupCard();
         addSwitchRow(
                 spaceCard,
-                "Голос по правой части пробела",
-                "Удерживайте правый край пробела, пока говорите; отпустили — текст вставился",
+                "Р“РѕР»РѕСЃ РїРѕ РїСЂР°РІРѕР№ С‡Р°СЃС‚Рё РїСЂРѕР±РµР»Р°",
+                "РЈРґРµСЂР¶РёРІР°Р№С‚Рµ РїСЂР°РІС‹Р№ РєСЂР°Р№ РїСЂРѕР±РµР»Р°, РїРѕРєР° РіРѕРІРѕСЂРёС‚Рµ; РѕС‚РїСѓСЃС‚РёР»Рё вЂ” С‚РµРєСЃС‚ РІСЃС‚Р°РІРёР»СЃСЏ",
                 VoiceSettings.isSpacebarVoiceEnabled(this),
                 c -> {
                     VoiceSettings.setSpacebarVoiceEnabled(this, c);
@@ -270,30 +274,30 @@ public final class VoiceSettingsActivity extends Activity {
         addDivider(spaceCard);
         addSwitchRow(
                 spaceCard,
-                "Скрыть микрофон в шапке",
-                "Убирает штатную кнопку микрофона с верхней панели Gboard",
+                "РЎРєСЂС‹С‚СЊ РјРёРєСЂРѕС„РѕРЅ РІ С€Р°РїРєРµ",
+                "РЈР±РёСЂР°РµС‚ С€С‚Р°С‚РЅСѓСЋ РєРЅРѕРїРєСѓ РјРёРєСЂРѕС„РѕРЅР° СЃ РІРµСЂС…РЅРµР№ РїР°РЅРµР»Рё Gboard",
                 VoiceSettings.isHideHeaderMic(this),
                 c -> VoiceSettings.setHideHeaderMic(this, c));
         root.addView(spaceCard);
 
-        // === SECTION 3: ОБЛАЧНЫЕ ПРОВАЙДЕРЫ ===
-        root.addView(makeGroupLabel("Облачные провайдеры"));
+        // === SECTION 3: РћР‘Р›РђР§РќР«Р• РџР РћР’РђР™Р”Р•Р Р« ===
+        root.addView(makeGroupLabel("РћР±Р»Р°С‡РЅС‹Рµ РїСЂРѕРІР°Р№РґРµСЂС‹"));
         LinearLayout cloudCard = makeGroupCard();
         cloudSummaryView = addMenuRow(
                 cloudCard,
-                "API-ключи (ElevenLabs, Deepgram, Groq)",
+                "API-РєР»СЋС‡Рё (ElevenLabs, Deepgram, Groq)",
                 "",
                 this::showCloudKeysDialog);
         root.addView(cloudCard);
 
-        // === SECTION 4: ДОПОЛНЕНИЯ И СЛОВАРЬ ===
-        root.addView(makeGroupLabel("Дополнения и словарь"));
+        // === SECTION 4: Р”РћРџРћР›РќР•РќРРЇ Р РЎР›РћР’РђР Р¬ ===
+        root.addView(makeGroupLabel("Р”РѕРїРѕР»РЅРµРЅРёСЏ Рё СЃР»РѕРІР°СЂСЊ"));
         LinearLayout extrasCard = makeGroupCard();
 
         addSwitchRow(
                 extrasCard,
-                "Внешний офлайн-словарь (YDIC)",
-                "Подсказки префиксов и следующего слова из файла .ydic",
+                "Р’РЅРµС€РЅРёР№ РѕС„Р»Р°Р№РЅ-СЃР»РѕРІР°СЂСЊ (YDIC)",
+                "РџРѕРґСЃРєР°Р·РєРё РїСЂРµС„РёРєСЃРѕРІ Рё СЃР»РµРґСѓСЋС‰РµРіРѕ СЃР»РѕРІР° РёР· С„Р°Р№Р»Р° .ydic",
                 dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isEnabled(this),
                 c -> {
                     dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setEnabled(this, c);
@@ -310,18 +314,18 @@ public final class VoiceSettingsActivity extends Activity {
 
         LinearLayout dRow = new LinearLayout(this);
         dRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button pickDictBtn = makePillButton("Выбрать .ydic", true);
+        Button pickDictBtn = makePillButton("Р’С‹Р±СЂР°С‚СЊ .ydic", true);
         pickDictBtn.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.setType("*/*");
             startActivityForResult(i, REQ_IMPORT_YDIC);
         });
-        Button delDictBtn = makePillButton("Удалить словарь", false);
+        Button delDictBtn = makePillButton("РЈРґР°Р»РёС‚СЊ СЃР»РѕРІР°СЂСЊ", false);
         delDictBtn.setOnClickListener(v -> {
             boolean ok = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.deleteDict(this);
             refreshDictStatus();
-            Toast.makeText(this, ok ? "Словарь удалён" : "Не удалось удалить файл словаря",
+            Toast.makeText(this, ok ? "РЎР»РѕРІР°СЂСЊ СѓРґР°Р»С‘РЅ" : "РќРµ СѓРґР°Р»РѕСЃСЊ СѓРґР°Р»РёС‚СЊ С„Р°Р№Р» СЃР»РѕРІР°СЂСЏ",
                     Toast.LENGTH_SHORT).show();
         });
         dRow.addView(pickDictBtn, new LinearLayout.LayoutParams(0, dp(40), 1f));
@@ -331,13 +335,13 @@ public final class VoiceSettingsActivity extends Activity {
         extrasCard.addView(dictBox);
         root.addView(extrasCard);
 
-        // === SECTION 5: РЕЗЕРВНАЯ КОПИЯ ===
-        root.addView(makeGroupLabel("Резервная копия"));
+        // === SECTION 5: Р Р•Р—Р•Р Р’РќРђРЇ РљРћРџРРЇ ===
+        root.addView(makeGroupLabel("Р РµР·РµСЂРІРЅР°СЏ РєРѕРїРёСЏ"));
         LinearLayout backupCard = makeGroupCard();
         addMenuRow(
                 backupCard,
-                "Экспорт настроек (JSON)",
-                "Сохранить конфигурацию голоса и ключей в файл",
+                "Р­РєСЃРїРѕСЂС‚ РЅР°СЃС‚СЂРѕРµРє (JSON)",
+                "РЎРѕС…СЂР°РЅРёС‚СЊ РєРѕРЅС„РёРіСѓСЂР°С†РёСЋ РіРѕР»РѕСЃР° Рё РєР»СЋС‡РµР№ РІ С„Р°Р№Р»",
                 () -> {
                     Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -348,8 +352,8 @@ public final class VoiceSettingsActivity extends Activity {
         addDivider(backupCard);
         addMenuRow(
                 backupCard,
-                "Импорт настроек (JSON)",
-                "Восстановить сохранённую конфигурацию",
+                "РРјРїРѕСЂС‚ РЅР°СЃС‚СЂРѕРµРє (JSON)",
+                "Р’РѕСЃСЃС‚Р°РЅРѕРІРёС‚СЊ СЃРѕС…СЂР°РЅС‘РЅРЅСѓСЋ РєРѕРЅС„РёРіСѓСЂР°С†РёСЋ",
                 () -> {
                     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -377,24 +381,24 @@ public final class VoiceSettingsActivity extends Activity {
             if (PROVIDERS[i][0].equals(current)) checked = i;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Активный движок")
+                .setTitle("РђРєС‚РёРІРЅС‹Р№ РґРІРёР¶РѕРє")
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     VoiceSettings.setProvider(this, PROVIDERS[which][0]);
                     refreshProviderLabel();
                     d.dismiss();
                 })
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton("РћС‚РјРµРЅР°", null)
                 .show();
     }
 
     private void showVariantDialog() {
         String[] labels = {
-                "GigaAM-Dev Q8_0 (рекомендуемая, 255 МБ)",
-                "GigaAM-Dev 10K Q8_0 (больше IT-терминов)"
+                "GigaAM-Dev Q8_0 (СЂРµРєРѕРјРµРЅРґСѓРµРјР°СЏ, 255 РњР‘)",
+                "GigaAM-Dev 10K Q8_0 (Р±РѕР»СЊС€Рµ IT-С‚РµСЂРјРёРЅРѕРІ)"
         };
         int checked = VoiceSettings.VARIANT_10K.equals(VoiceSettings.getModelVariant(this)) ? 1 : 0;
         new AlertDialog.Builder(this)
-                .setTitle("Вариант модели GigaAM-Dev")
+                .setTitle("Р’Р°СЂРёР°РЅС‚ РјРѕРґРµР»Рё GigaAM-Dev")
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     VoiceSettings.setModelVariant(this, which == 1 ? VoiceSettings.VARIANT_10K : VoiceSettings.VARIANT_DEFAULT);
                     TranscribeNative.unload();
@@ -402,7 +406,7 @@ public final class VoiceSettingsActivity extends Activity {
                     refreshModelStatus();
                     d.dismiss();
                 })
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton("РћС‚РјРµРЅР°", null)
                 .show();
     }
 
@@ -423,16 +427,16 @@ public final class VoiceSettingsActivity extends Activity {
         box.addView(gqKey);
 
         new AlertDialog.Builder(this)
-                .setTitle("Облачные API-ключи")
+                .setTitle("РћР±Р»Р°С‡РЅС‹Рµ API-РєР»СЋС‡Рё")
                 .setView(box)
-                .setPositiveButton("Сохранить", (d, w) -> {
+                .setPositiveButton("РЎРѕС…СЂР°РЅРёС‚СЊ", (d, w) -> {
                     VoiceSettings.setElevenLabsKey(this, elKey.getText().toString().trim());
                     VoiceSettings.setDeepgramKey(this, dgKey.getText().toString().trim());
                     VoiceSettings.setGroqKey(this, gqKey.getText().toString().trim());
                     refreshCloudSummary();
-                    Toast.makeText(this, "Ключи сохранены", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "РљР»СЋС‡Рё СЃРѕС…СЂР°РЅРµРЅС‹", Toast.LENGTH_SHORT).show();
                 })
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton("РћС‚РјРµРЅР°", null)
                 .show();
     }
 
@@ -451,7 +455,7 @@ public final class VoiceSettingsActivity extends Activity {
     private void refreshVariantLabel() {
         if (variantValueView == null) return;
         boolean is10k = VoiceSettings.VARIANT_10K.equals(VoiceSettings.getModelVariant(this));
-        variantValueView.setText(is10k ? "GigaAM-Dev 10K Q8_0" : "GigaAM-Dev Q8_0 (рекомендуемая)");
+        variantValueView.setText(is10k ? "GigaAM-Dev 10K Q8_0" : "GigaAM-Dev Q8_0 (СЂРµРєРѕРјРµРЅРґСѓРµРјР°СЏ)");
     }
 
     private void showDictationModeDialog() {
@@ -461,7 +465,7 @@ public final class VoiceSettingsActivity extends Activity {
         box.setPadding(dp(20), dp(12), dp(20), dp(8));
 
         TextView note = new TextView(this);
-        note.setText("В стриминге текст обновляется во время речи прямо в окне диктовки и вставляется в поле по «Готово». Режим экспериментальный: на длинных фразах и слабых телефонах возможны задержки или ошибки на стыках.");
+        note.setText("Р’ СЃС‚СЂРёРјРёРЅРіРµ С‚РµРєСЃС‚ РѕР±РЅРѕРІР»СЏРµС‚СЃСЏ РІРѕ РІСЂРµРјСЏ СЂРµС‡Рё РїСЂСЏРјРѕ РІ РѕРєРЅРµ РґРёРєС‚РѕРІРєРё Рё РІСЃС‚Р°РІР»СЏРµС‚СЃСЏ РІ РїРѕР»Рµ РїРѕ В«Р“РѕС‚РѕРІРѕВ». Р РµР¶РёРј СЌРєСЃРїРµСЂРёРјРµРЅС‚Р°Р»СЊРЅС‹Р№: РЅР° РґР»РёРЅРЅС‹С… С„СЂР°Р·Р°С… Рё СЃР»Р°Р±С‹С… С‚РµР»РµС„РѕРЅР°С… РІРѕР·РјРѕР¶РЅС‹ Р·Р°РґРµСЂР¶РєРё РёР»Рё РѕС€РёР±РєРё РЅР° СЃС‚С‹РєР°С….");
         note.setTextColor(colorTextSecondary);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         note.setPadding(0, 0, 0, dp(12));
@@ -472,7 +476,7 @@ public final class VoiceSettingsActivity extends Activity {
 
         android.widget.RadioButton rbModal = new android.widget.RadioButton(this);
         rbModal.setId(View.generateViewId());
-        rbModal.setText("Модалка (рекомендуется)");
+        rbModal.setText("РњРѕРґР°Р»РєР° (СЂРµРєРѕРјРµРЅРґСѓРµС‚СЃСЏ)");
         rbModal.setTextColor(colorTextPrimary);
         rbModal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         rbModal.setPadding(dp(8), dp(10), dp(8), dp(10));
@@ -482,7 +486,7 @@ public final class VoiceSettingsActivity extends Activity {
 
         android.widget.RadioButton rbStream = new android.widget.RadioButton(this);
         rbStream.setId(View.generateViewId());
-        rbStream.setText("Стриминг (экспериментально)");
+        rbStream.setText("РЎС‚СЂРёРјРёРЅРі (СЌРєСЃРїРµСЂРёРјРµРЅС‚Р°Р»СЊРЅРѕ)");
         rbStream.setTextColor(colorTextPrimary);
         rbStream.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         rbStream.setPadding(dp(8), dp(10), dp(8), dp(10));
@@ -493,9 +497,9 @@ public final class VoiceSettingsActivity extends Activity {
         box.addView(group);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Режим диктовки")
+                .setTitle("Р РµР¶РёРј РґРёРєС‚РѕРІРєРё")
                 .setView(box)
-                .setNegativeButton("Отмена", null)
+                .setNegativeButton("РћС‚РјРµРЅР°", null)
                 .create();
 
         rbModal.setOnClickListener(v -> {
@@ -516,25 +520,25 @@ public final class VoiceSettingsActivity extends Activity {
         if (modeValueView == null) return;
         boolean stream = VoiceSettings.isStreamMode(this);
         modeValueView.setText(stream
-                ? "Стриминг (экспериментально) • текст в окне во время речи"
-                : "Модалка (рекомендуется) • вставка по «Готово»");
+                ? "РЎС‚СЂРёРјРёРЅРі (СЌРєСЃРїРµСЂРёРјРµРЅС‚Р°Р»СЊРЅРѕ) вЂў С‚РµРєСЃС‚ РІ РѕРєРЅРµ РІРѕ РІСЂРµРјСЏ СЂРµС‡Рё"
+                : "РњРѕРґР°Р»РєР° (СЂРµРєРѕРјРµРЅРґСѓРµС‚СЃСЏ) вЂў РІСЃС‚Р°РІРєР° РїРѕ В«Р“РѕС‚РѕРІРѕВ»");
     }
 
     private void refreshHistorySummary() {
         if (historySummaryView == null) return;
         int count = VoiceSettings.getHistory(this).size();
         historySummaryView.setText(count == 0
-                ? "Пока пусто — нажмите, чтобы посмотреть"
-                : ("Сохранено фраз: " + count + " (нажмите, чтобы скопировать)"));
+                ? "РџРѕРєР° РїСѓСЃС‚Рѕ вЂ” РЅР°Р¶РјРёС‚Рµ, С‡С‚РѕР±С‹ РїРѕСЃРјРѕС‚СЂРµС‚СЊ"
+                : ("РЎРѕС…СЂР°РЅРµРЅРѕ С„СЂР°Р·: " + count + " (РЅР°Р¶РјРёС‚Рµ, С‡С‚РѕР±С‹ СЃРєРѕРїРёСЂРѕРІР°С‚СЊ)"));
     }
 
     private void showHistoryDialog() {
         List<VoiceSettings.HistoryEntry> items = VoiceSettings.getHistory(this);
         if (items.isEmpty()) {
             new AlertDialog.Builder(this)
-                    .setTitle("История диктовок")
-                    .setMessage("Здесь будут сохраняться последние надиктованные фразы (до 100 шт.), чтобы любую можно было скопировать повторно.")
-                    .setPositiveButton("ОК", null)
+                    .setTitle("РСЃС‚РѕСЂРёСЏ РґРёРєС‚РѕРІРѕРє")
+                    .setMessage("Р—РґРµСЃСЊ Р±СѓРґСѓС‚ СЃРѕС…СЂР°РЅСЏС‚СЊСЃСЏ РїРѕСЃР»РµРґРЅРёРµ РЅР°РґРёРєС‚РѕРІР°РЅРЅС‹Рµ С„СЂР°Р·С‹ (РґРѕ 100 С€С‚.), С‡С‚РѕР±С‹ Р»СЋР±СѓСЋ РјРѕР¶РЅРѕ Р±С‹Р»Рѕ СЃРєРѕРїРёСЂРѕРІР°С‚СЊ РїРѕРІС‚РѕСЂРЅРѕ.")
+                    .setPositiveButton("РћРљ", null)
                     .show();
             return;
         }
@@ -546,25 +550,25 @@ public final class VoiceSettingsActivity extends Activity {
             labels[i] = prefix + entry.text;
         }
         new AlertDialog.Builder(this)
-                .setTitle("История диктовок (" + items.size() + ")")
+                .setTitle("РСЃС‚РѕСЂРёСЏ РґРёРєС‚РѕРІРѕРє (" + items.size() + ")")
                 .setItems(labels, (d, which) -> {
                     VoiceSettings.HistoryEntry chosen = items.get(which);
                     try {
                         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) {
                             cm.setPrimaryClip(ClipData.newPlainText("GigaAM", chosen.text));
-                            Toast.makeText(this, "Скопировано в буфер", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, "РЎРєРѕРїРёСЂРѕРІР°РЅРѕ РІ Р±СѓС„РµСЂ", Toast.LENGTH_SHORT).show();
                         }
                     } catch (Throwable t) {
-                        Toast.makeText(this, "Ошибка копирования: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "РћС€РёР±РєР° РєРѕРїРёСЂРѕРІР°РЅРёСЏ: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNeutralButton("Очистить", (d, w) -> {
+                .setNeutralButton("РћС‡РёСЃС‚РёС‚СЊ", (d, w) -> {
                     VoiceSettings.clearHistory(this);
                     refreshHistorySummary();
-                    Toast.makeText(this, "История очищена", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "РСЃС‚РѕСЂРёСЏ РѕС‡РёС‰РµРЅР°", Toast.LENGTH_SHORT).show();
                 })
-                .setNegativeButton("Закрыть", null)
+                .setNegativeButton("Р—Р°РєСЂС‹С‚СЊ", null)
                 .show();
     }
 
@@ -574,7 +578,7 @@ public final class VoiceSettingsActivity extends Activity {
         if (!VoiceSettings.getElevenLabsKey(this).isEmpty()) count++;
         if (!VoiceSettings.getDeepgramKey(this).isEmpty()) count++;
         if (!VoiceSettings.getGroqKey(this).isEmpty()) count++;
-        cloudSummaryView.setText(count == 0 ? "Ключи не заданы" : ("Настроено ключей: " + count + " из 3"));
+        cloudSummaryView.setText(count == 0 ? "РљР»СЋС‡Рё РЅРµ Р·Р°РґР°РЅС‹" : ("РќР°СЃС‚СЂРѕРµРЅРѕ РєР»СЋС‡РµР№: " + count + " РёР· 3"));
     }
 
     private void onDownloadClicked() {
@@ -590,7 +594,7 @@ public final class VoiceSettingsActivity extends Activity {
         downloadCancelled.set(false);
         downloadBtn.setEnabled(true);
         downloadBtn.setAlpha(1.0f);
-        downloadBtn.setText("Отменить");
+        downloadBtn.setText("РћС‚РјРµРЅРёС‚СЊ");
         if (delBtn != null) {
             delBtn.setEnabled(false);
             delBtn.setAlpha(0.45f);
@@ -605,17 +609,17 @@ public final class VoiceSettingsActivity extends Activity {
                             if (total > 0) {
                                 downloadProgress.setIndeterminate(false);
                                 downloadProgress.setProgress((int) ((done * 100L) / total));
-                                modelStatusView.setText(String.format("Загрузка: %.1f / %.1f МБ",
+                                modelStatusView.setText(String.format("Р—Р°РіСЂСѓР·РєР°: %.1f / %.1f РњР‘",
                                         done / (1024f * 1024f), total / (1024f * 1024f)));
                             }
                         }));
-                runOnUiThread(() -> Toast.makeText(this, "Готово: " + f.getName(), Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Toast.makeText(this, "Р“РѕС‚РѕРІРѕ: " + f.getName(), Toast.LENGTH_SHORT).show());
             } catch (Throwable t) {
-                runOnUiThread(() -> Toast.makeText(this, "Ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, "РћС€РёР±РєР°: " + t.getMessage(), Toast.LENGTH_LONG).show());
             } finally {
                 isDownloading = false;
                 runOnUiThread(() -> {
-                    downloadBtn.setText("Скачать модель");
+                    downloadBtn.setText("РЎРєР°С‡Р°С‚СЊ РјРѕРґРµР»СЊ");
                     downloadProgress.setVisibility(View.GONE);
                     refreshModelStatus();
                 });
@@ -629,7 +633,7 @@ public final class VoiceSettingsActivity extends Activity {
             if (downloadBtn != null) {
                 downloadBtn.setEnabled(true);
                 downloadBtn.setAlpha(1.0f);
-                downloadBtn.setText("Отменить");
+                downloadBtn.setText("РћС‚РјРµРЅРёС‚СЊ");
             }
             if (delBtn != null) {
                 delBtn.setEnabled(false);
@@ -640,13 +644,13 @@ public final class VoiceSettingsActivity extends Activity {
         File active = VoiceModelManager.resolveActiveModelFile(this);
         if (active != null) {
             float mb = active.length() / (1024f * 1024f);
-            modelStatusView.setText(String.format("Установлена: %s (%.0f МБ)\n%s",
+            modelStatusView.setText(String.format("РЈСЃС‚Р°РЅРѕРІР»РµРЅР°: %s (%.0f РњР‘)\n%s",
                     active.getName(), mb, active.getParent()));
             modelStatusView.setTextColor(colorOk);
             if (downloadBtn != null) {
                 downloadBtn.setEnabled(false);
                 downloadBtn.setAlpha(0.5f);
-                downloadBtn.setText("Модель скачана");
+                downloadBtn.setText("РњРѕРґРµР»СЊ СЃРєР°С‡Р°РЅР°");
             }
             if (delBtn != null) {
                 delBtn.setEnabled(true);
@@ -654,12 +658,12 @@ public final class VoiceSettingsActivity extends Activity {
             }
         } else {
             String dir = VoiceModelManager.resolveTargetDir(this).getAbsolutePath();
-            modelStatusView.setText("Не скачана • папка: " + dir);
+            modelStatusView.setText("РќРµ СЃРєР°С‡Р°РЅР° вЂў РїР°РїРєР°: " + dir);
             modelStatusView.setTextColor(colorWarn);
             if (downloadBtn != null) {
                 downloadBtn.setEnabled(true);
                 downloadBtn.setAlpha(1.0f);
-                downloadBtn.setText("Скачать модель");
+                downloadBtn.setText("РЎРєР°С‡Р°С‚СЊ РјРѕРґРµР»СЊ");
             }
             if (delBtn != null) {
                 delBtn.setEnabled(false);
@@ -691,7 +695,7 @@ public final class VoiceSettingsActivity extends Activity {
                 try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                     os.write(json.getBytes(StandardCharsets.UTF_8));
                 }
-                Toast.makeText(this, "Настройки экспортированы", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "РќР°СЃС‚СЂРѕР№РєРё СЌРєСЃРїРѕСЂС‚РёСЂРѕРІР°РЅС‹", Toast.LENGTH_SHORT).show();
             } else if (requestCode == REQ_IMPORT_JSON) {
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 try (InputStream is = getContentResolver().openInputStream(uri)) {
@@ -700,7 +704,7 @@ public final class VoiceSettingsActivity extends Activity {
                     while ((r = is.read(buf)) > 0) bos.write(buf, 0, r);
                 }
                 VoiceSettingsBackup.importJson(this, new String(bos.toByteArray(), StandardCharsets.UTF_8));
-                Toast.makeText(this, "Настройки импортированы", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "РќР°СЃС‚СЂРѕР№РєРё РёРјРїРѕСЂС‚РёСЂРѕРІР°РЅС‹", Toast.LENGTH_SHORT).show();
                 recreate();
             } else if (requestCode == REQ_IMPORT_YDIC) {
                 File target = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.getPrivateDictFile(this);
@@ -714,10 +718,10 @@ public final class VoiceSettingsActivity extends Activity {
                 }
                 dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setCustomFilePath(this, target.getAbsolutePath());
                 refreshDictStatus();
-                Toast.makeText(this, "Словарь загружен (" + (target.length() / (1024 * 1024)) + " МБ)", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "РЎР»РѕРІР°СЂСЊ Р·Р°РіСЂСѓР¶РµРЅ (" + (target.length() / (1024 * 1024)) + " РњР‘)", Toast.LENGTH_SHORT).show();
             }
         } catch (Throwable t) {
-            Toast.makeText(this, "Ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "РћС€РёР±РєР°: " + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -725,14 +729,14 @@ public final class VoiceSettingsActivity extends Activity {
         if (dictStatusView == null) return;
         File active = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.resolveActiveDictFile(this);
         if (active != null && active.isFile()) {
-            dictStatusView.setText(String.format("Файл: %s (%.1f МБ)",
+            dictStatusView.setText(String.format("Р¤Р°Р№Р»: %s (%.1f РњР‘)",
                     active.getName(), active.length() / (1024f * 1024f)));
             dictStatusView.setTextColor(colorOk);
         } else if (dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isDownloadSuppressed(this)) {
-            dictStatusView.setText("Словарь удалён. Чтобы вернуть, выберите файл .ydic кнопкой ниже.");
+            dictStatusView.setText("РЎР»РѕРІР°СЂСЊ СѓРґР°Р»С‘РЅ. Р§С‚РѕР±С‹ РІРµСЂРЅСѓС‚СЊ, РІС‹Р±РµСЂРёС‚Рµ С„Р°Р№Р» .ydic РєРЅРѕРїРєРѕР№ РЅРёР¶Рµ.");
             dictStatusView.setTextColor(colorWarn);
         } else {
-            dictStatusView.setText("Файл .ydic не найден (выберите файл или положите в /sdcard/Download/)");
+            dictStatusView.setText("Р¤Р°Р№Р» .ydic РЅРµ РЅР°Р№РґРµРЅ (РІС‹Р±РµСЂРёС‚Рµ С„Р°Р№Р» РёР»Рё РїРѕР»РѕР¶РёС‚Рµ РІ /sdcard/Download/)");
             dictStatusView.setTextColor(colorWarn);
         }
     }
@@ -932,5 +936,133 @@ public final class VoiceSettingsActivity extends Activity {
     private int dp(int v) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
+    }
+
+    private void showQuickMenuDialog() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(18);
+        root.setPadding(pad, dp(12), pad, dp(8));
+
+        TextView modeHeader = new TextView(this);
+        modeHeader.setText("Режим диктовки");
+        modeHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        modeHeader.setTypeface(null, Typeface.BOLD);
+        modeHeader.setTextColor(colorTextSecondary);
+        root.addView(modeHeader);
+
+        LinearLayout modeRow = new LinearLayout(this);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams mrp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        mrp.topMargin = dp(8);
+        mrp.bottomMargin = dp(14);
+        modeRow.setLayoutParams(mrp);
+
+        Button btnModal = new Button(this);
+        Button btnStream = new Button(this);
+        btnModal.setText("Обычная");
+        btnStream.setText("Стриминг");
+        btnModal.setAllCaps(false);
+        btnStream.setAllCaps(false);
+        LinearLayout.LayoutParams bp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        bp1.rightMargin = dp(6);
+        btnModal.setLayoutParams(bp1);
+        LinearLayout.LayoutParams bp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        bp2.leftMargin = dp(6);
+        btnStream.setLayoutParams(bp2);
+
+        Runnable styleModes = () -> {
+            boolean stream = VoiceSettings.isStreamMode(this);
+            GradientDrawable activeBg = new GradientDrawable();
+            activeBg.setColor(colorAccent);
+            activeBg.setCornerRadius(dp(10));
+            GradientDrawable idleBg = new GradientDrawable();
+            idleBg.setColor(colorBtnSecondary);
+            idleBg.setCornerRadius(dp(10));
+            btnStream.setBackground(stream ? activeBg : idleBg);
+            btnStream.setTextColor(stream ? Color.WHITE : colorTextPrimary);
+            GradientDrawable activeBg2 = new GradientDrawable();
+            activeBg2.setColor(colorAccent);
+            activeBg2.setCornerRadius(dp(10));
+            GradientDrawable idleBg2 = new GradientDrawable();
+            idleBg2.setColor(colorBtnSecondary);
+            idleBg2.setCornerRadius(dp(10));
+            btnModal.setBackground(!stream ? activeBg2 : idleBg2);
+            btnModal.setTextColor(!stream ? Color.WHITE : colorTextPrimary);
+        };
+        styleModes.run();
+        btnModal.setOnClickListener(v -> {
+            VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_MODAL);
+            styleModes.run();
+            Toast.makeText(this, "Режим: обычная диктовка", Toast.LENGTH_SHORT).show();
+        });
+        btnStream.setOnClickListener(v -> {
+            VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_STREAM);
+            styleModes.run();
+            Toast.makeText(this, "Режим: стриминг", Toast.LENGTH_SHORT).show();
+        });
+        modeRow.addView(btnModal);
+        modeRow.addView(btnStream);
+        root.addView(modeRow);
+
+        TextView provHeader = new TextView(this);
+        provHeader.setText("Провайдер диктовки");
+        provHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        provHeader.setTypeface(null, Typeface.BOLD);
+        provHeader.setTextColor(colorTextSecondary);
+        root.addView(provHeader);
+
+        final String[] provIds = {
+                VoiceSettings.PROVIDER_GIGAAM_DEV,
+                VoiceSettings.PROVIDER_ELEVENLABS,
+                VoiceSettings.PROVIDER_DEEPGRAM,
+                VoiceSettings.PROVIDER_GROQ,
+                VoiceSettings.PROVIDER_STOCK
+        };
+        final String[] provNames = {
+                "GigaAM-Dev (офлайн)",
+                "ElevenLabs",
+                "Deepgram",
+                "Groq Whisper",
+                "Стоковый Google"
+        };
+        final TextView[] provViews = new TextView[provIds.length];
+        Runnable styleProviders = () -> {
+            String cur = VoiceSettings.getProvider(this);
+            for (int i = 0; i < provIds.length; i++) {
+                boolean sel = provIds[i].equals(cur);
+                provViews[i].setText((sel ? "✓  " : "    ") + provNames[i]);
+                provViews[i].setTextColor(sel ? colorAccent : colorTextPrimary);
+                provViews[i].setTypeface(null, sel ? Typeface.BOLD : Typeface.NORMAL);
+            }
+        };
+        for (int i = 0; i < provIds.length; i++) {
+            final int idx = i;
+            TextView tv = new TextView(this);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            tv.setPadding(dp(8), dp(10), dp(8), dp(10));
+            tv.setOnClickListener(v -> {
+                VoiceSettings.setProvider(this, provIds[idx]);
+                styleProviders.run();
+                Toast.makeText(this, "Провайдер: " + provNames[idx], Toast.LENGTH_SHORT).show();
+            });
+            provViews[i] = tv;
+            root.addView(tv);
+        }
+        styleProviders.run();
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("GigaAM - быстрый выбор")
+                .setView(root)
+                .setNeutralButton("Все настройки", (d, w) -> {
+                    Intent full = new Intent(this, VoiceSettingsActivity.class);
+                    startActivity(full);
+                    finish();
+                })
+                .setPositiveButton("Готово", (d, w) -> finish())
+                .setOnCancelListener(d -> finish())
+                .create();
+        dialog.show();
     }
 }

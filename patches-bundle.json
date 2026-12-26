@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T14:50:00",
-  "description": "## v4.27.2-voice.3 (2026-12-26)\n\n- **GigaAM Access Point Tile:** added a quick-access GigaAM tile in the keyboard tools menu (and pinnable to the toolbar) that opens GigaAM settings directly.\n- **Voice (gboard-voice-patches v1.4.0 - v1.4.10):** streaming dictation toggle, modal preview, compact push-to-talk bar, collapsible card, and stock voice bar interception.\n- **Upstream v4.27.2:** battery/Liquid Glass fixes, AMOLED Black Android 15 fix, and YDIC autocorrect.",
-  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.3/patches-4.27.2-voice.3.mpp",
+  "created_at": "2026-12-26T14:55:00",
+  "description": "## v4.27.2-voice.4 (2026-12-26)\n\n- **GigaAM Tile Long-Press Menu:** long-pressing the GigaAM tile in the tools menu or toolbar opens a quick-switch dialog to toggle streaming vs standard dictation and pick the dictation provider (GigaAM-Dev, ElevenLabs, Deepgram, Groq, Google). Short tap opens full GigaAM settings. Tile is only registered when GigaAM patch is enabled.\n- **Upstream v4.27.2 + Voice v1.4.10 + YDIC:** all battery/AMOLED fixes, streaming modal, and YDIC autocorrect.",
+  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.4/patches-4.27.2-voice.4.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.3"
+  "version": "4.27.2-voice.4"
 }
