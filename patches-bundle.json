@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T21:46:00Z",
-  "description": "## v4.27.0-voice.3 (2026-12-24)\n\n- **Fix (YDIC hide stock suggestions):** verified live on native arm64 Android Studio emulator (`pixel6`). Fixed two issues: newly bound candidate keys are now hidden immediately (and re-checked after layout attach), and `AccessPointsBar` (toolbar icons: emoji, GIF, clipboard, settings, theme) stays visible when the YDIC pill strip is not displayed — only `softkey_holder_fixed_candidates` is hidden.\n- **Base:** `vortexnode/GboardSamsung` v4.27.0 + all fork features (GigaAM-Dev voice modal, YDIC, iOS Sounds/Emoji, per-app language, Liquid Glass dense grid).",
-  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.0-voice.3/patches-4.27.0-voice.3.mpp",
+  "created_at": "2026-12-26T14:35:00Z",
+  "description": "## v4.27.2-voice.1 (2026-12-26)\n\n- **Upstream v4.27.2:** fixed excessive battery drain in Liquid Glass (including with Second Toolbar) and in the background after closing the keyboard; fixed AMOLED Black crash on Android 15; fixed semi-transparent navigation bar on devices without system blur.\n- **YDIC:** enabled tested autocorrect flow.\n- **Base:** `vortexnode/GboardSamsung` v4.27.2 + all fork features (GigaAM-Dev voice modal, YDIC, iOS Sounds/Emoji, per-app language, Liquid Glass dense grid).",
+  "download_url": "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/download/v4.27.2-voice.1/patches-4.27.2-voice.1.mpp",
   "signature_download_url": "",
-  "version": "4.27.0-voice.3"
+  "version": "4.27.2-voice.1"
 }
