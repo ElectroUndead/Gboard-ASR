@@ -374,17 +374,10 @@ public final class GboardFrostedGlassRuntime {
                     return;
                 }
                 long generation = ++state.layoutGeneration;
-                long now = SystemClock.uptimeMillis();
-                boolean boundsChanged = left != oldLeft || top != oldTop
-                        || right != oldRight || bottom != oldBottom;
                 // Any view added or shown is laid out before it can draw, so this is the
-                // structure signal. Avoid spamming full target discovery and Window nav IPC
-                // on every keystroke when bounds are unchanged and blur is already applied.
-                if (!state.ready || boundsChanged || (now - state.lastStructureLayoutAt) >= 250L) {
-                    state.structureDirty = true;
-                    state.lastStructureLayoutAt = now;
-                }
-                if (now - state.settingsLoadedAt >= SETTINGS_REFRESH_MS) {
+                // structure signal. The pre-draw of this same traversal applies the result.
+                state.structureDirty = true;
+                if (SystemClock.uptimeMillis() - state.settingsLoadedAt >= SETTINGS_REFRESH_MS) {
                     state.settingsLoaded = false;
                 }
                 // An observer obtained before attach dies when merged; keep pre-draw alive.
@@ -2226,7 +2219,6 @@ public final class GboardFrostedGlassRuntime {
         long pass;
         boolean structureDirty = true;
         long structurePass = -1;
-        long lastStructureLayoutAt;
         long targetsPass = -1;
         final List<Target> targets = new ArrayList<>();
         final List<ScrollContainer> scrollContainers = new ArrayList<>();
