@@ -136,6 +136,7 @@ final class GboardSettingsSearchIndexData {
             {4, R.string.gboard_patches_spacebar_language_chevrons_title, R.string.gboard_patches_spacebar_language_chevrons_summary, 0},
             {4, R.string.gboard_patches_hide_language_switch_key_title, R.string.gboard_patches_hide_language_switch_key_summary, 0},
             {4, R.string.gboard_patches_spacebar_long_press_mode_title, R.string.gboard_patches_spacebar_long_press_mode_summary, 0},
+            {4, R.string.gboard_patches_spacebar_search_app_title, R.string.gboard_patches_spacebar_search_app_summary, 0},
             {5, R.string.language_models_entry_title, R.string.language_models_summary, 1},
             {5, R.string.language_models_title, R.string.language_models_enabled_help, 0},
             {5, R.string.language_models_hmm_title, 0, 0},

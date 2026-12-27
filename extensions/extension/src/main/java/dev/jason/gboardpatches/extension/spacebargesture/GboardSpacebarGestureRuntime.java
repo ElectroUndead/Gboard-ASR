@@ -389,9 +389,7 @@ public final class GboardSpacebarGestureRuntime {
             resetSession(session);
             return;
         }
-        String longPressMode = GboardSpacebarGestureSettings.getSpacebarLongPressMode(
-                holder.getContext());
-        if (!GboardSpacebarGestureSettings.LONG_PRESS_MODE_CURSOR.equals(longPressMode)) {
+        if (GboardSpacebarGestureSettings.isSpacebarSelectedTextSearchEnabled(holder.getContext())) {
             EditText internalEditor = findVisibleInternalImeEditor(holder);
             String selectedQuery = extractSelectedSearchQuery(
                     internalEditor, service, currentEditor);
@@ -414,18 +412,6 @@ public final class GboardSpacebarGestureRuntime {
                         holder.getContext());
                 Context launchContext = service != null ? service : holder.getContext();
                 GboardSpacebarWebSearch.launchSearch(launchContext, selectedQuery, preferredApp);
-                return;
-            }
-            if (GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH.equals(longPressMode)) {
-                GboardSpacebarGestureState.LongPressResult drainResult =
-                        session.state.onLongPressTimeout();
-                if (drainResult.activated) {
-                    if (drainResult.sendCancel) {
-                        dispatchSyntheticCancelFromTimeout(holder, session);
-                    }
-                    session.clearActiveEditor();
-                    session.state.abortConsumedStream();
-                }
                 return;
             }
         }

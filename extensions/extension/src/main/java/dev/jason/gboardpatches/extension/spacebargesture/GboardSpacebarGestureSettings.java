@@ -266,11 +266,24 @@ public final class GboardSpacebarGestureSettings {
         return saved;
     }
 
+    public static boolean isSpacebarSelectedTextSearchEnabled(Context context) {
+        return LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR.equals(getSpacebarLongPressMode(context));
+    }
+
+    public static boolean readSpacebarSelectedTextSearchEnabled(Context context) {
+        return LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR.equals(readSpacebarLongPressMode(context));
+    }
+
+    public static boolean writeSpacebarSelectedTextSearchEnabled(Context context, boolean enabled) {
+        return writeSpacebarLongPressMode(
+                context,
+                enabled ? LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR : LONG_PRESS_MODE_CURSOR);
+    }
+
     public static String normalizeLongPressMode(String mode) {
-        if (LONG_PRESS_MODE_CURSOR.equals(mode)
-                || LONG_PRESS_MODE_WEB_SEARCH.equals(mode)
-                || LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR.equals(mode)) {
-            return mode;
+        if (LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR.equals(mode)
+                || LONG_PRESS_MODE_WEB_SEARCH.equals(mode)) {
+            return LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR;
         }
         return DEFAULT_SPACEBAR_LONG_PRESS_MODE;
     }

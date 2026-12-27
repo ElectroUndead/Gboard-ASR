@@ -47,9 +47,6 @@ public final class GboardLanguageSettingsFeature
     private final String longPressSectionTitle;
     private final String longPressModeTitle;
     private final String longPressModeSummary;
-    private final String longPressModeCursor;
-    private final String longPressModeWebSearch;
-    private final String longPressModeWebSearchOrCursor;
     private final String searchAppTitle;
     private final String searchAppSummary;
     private final String searchAppAuto;
@@ -102,12 +99,6 @@ public final class GboardLanguageSettingsFeature
                 text(context, R.string.gboard_patches_spacebar_long_press_mode_title);
         longPressModeSummary =
                 text(context, R.string.gboard_patches_spacebar_long_press_mode_summary);
-        longPressModeCursor =
-                text(context, R.string.gboard_patches_spacebar_long_press_mode_cursor);
-        longPressModeWebSearch =
-                text(context, R.string.gboard_patches_spacebar_long_press_mode_web_search);
-        longPressModeWebSearchOrCursor =
-                text(context, R.string.gboard_patches_spacebar_long_press_mode_web_search_or_cursor);
         searchAppTitle =
                 text(context, R.string.gboard_patches_spacebar_search_app_title);
         searchAppSummary =
@@ -329,49 +320,53 @@ public final class GboardLanguageSettingsFeature
                                         hideGlobeKeyEnabled,
                                         hideGlobeKeyAction)));
 
-        String normalizedLongPress =
-                GboardSpacebarGestureSettings.normalizeLongPressMode(longPressMode);
-        boolean searchModeActive =
-                !GboardSpacebarGestureSettings.LONG_PRESS_MODE_CURSOR.equals(normalizedLongPress);
+        boolean searchModeActive = GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR
+                .equals(GboardSpacebarGestureSettings.normalizeLongPressMode(longPressMode));
         java.util.List<GboardPatchesSettingsContract.Row> longPressRows = new java.util.ArrayList<>();
-        longPressRows.add(new GboardPatchesSettingsContract.SelectorRow(
+        longPressRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 longPressModeTitle,
                 longPressModeSummary,
-                longPressModeLabel(normalizedLongPress),
                 true,
-                () -> showLongPressModeDialog(host, context, normalizedLongPress)));
-        if (searchModeActive) {
-            longPressRows.add(new GboardPatchesSettingsContract.SelectorRow(
-                    searchAppTitle,
-                    searchAppSummary,
-                    searchAppLabel(selectedSearchApp, visibleApps),
+                searchModeActive,
+                value -> {
+                    if (context != null) {
+                        GboardSpacebarGestureSettings.writeSpacebarSelectedTextSearchEnabled(
+                                context, value);
+                    }
+                    if (host != null) {
+                        GboardPatchesSettingsContract.refresh(host);
+                    }
+                }));
+        longPressRows.add(new GboardPatchesSettingsContract.SelectorRow(
+                searchAppTitle,
+                searchAppSummary,
+                searchAppLabel(selectedSearchApp, visibleApps),
+                searchModeActive,
+                () -> showSearchAppDialog(host, context, selectedSearchApp, visibleApps)));
+        if (searchModeActive && visibleApps != null && !visibleApps.isEmpty()) {
+            longPressRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    hideSearchAppTitle,
+                    hideSearchAppSummary,
                     true,
-                    () -> showSearchAppDialog(host, context, selectedSearchApp, visibleApps)));
-            if (visibleApps != null && !visibleApps.isEmpty()) {
-                longPressRows.add(new GboardPatchesSettingsContract.ActionRow(
-                        hideSearchAppTitle,
-                        hideSearchAppSummary,
-                        true,
-                        false,
-                        () -> showHideSearchAppDialog(host, context, visibleApps)));
-            }
-            if (hiddenApps != null && !hiddenApps.isEmpty()) {
-                longPressRows.add(new GboardPatchesSettingsContract.ActionRow(
-                        restoreSearchAppsTitle,
-                        restoreSearchAppsSummary,
-                        true,
-                        false,
-                        () -> {
-                            if (context != null) {
-                                GboardSpacebarGestureSettings.restoreAllHiddenSearchApps(context);
-                            }
-                            if (host != null) {
-                                GboardPatchesSettingsContract.refresh(host);
-                                GboardPatchesSettingsContract.showMessage(host,
-                                        restoreSearchAppsDone);
-                            }
-                        }));
-            }
+                    false,
+                    () -> showHideSearchAppDialog(host, context, visibleApps)));
+        }
+        if (searchModeActive && hiddenApps != null && !hiddenApps.isEmpty()) {
+            longPressRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    restoreSearchAppsTitle,
+                    restoreSearchAppsSummary,
+                    true,
+                    false,
+                    () -> {
+                        if (context != null) {
+                            GboardSpacebarGestureSettings.restoreAllHiddenSearchApps(context);
+                        }
+                        if (host != null) {
+                            GboardPatchesSettingsContract.refresh(host);
+                            GboardPatchesSettingsContract.showMessage(host,
+                                    restoreSearchAppsDone);
+                        }
+                    }));
         }
 
         GboardPatchesSettingsContract.Section longPressSection =
@@ -384,16 +379,6 @@ public final class GboardLanguageSettingsFeature
                 summary,
                 Collections.emptyList(),
                 Arrays.asList(swipeSection, longPressSection));
-    }
-
-    private String longPressModeLabel(String mode) {
-        if (GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH.equals(mode)) {
-            return longPressModeWebSearch;
-        }
-        if (GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR.equals(mode)) {
-            return longPressModeWebSearchOrCursor;
-        }
-        return longPressModeCursor;
     }
 
     private String searchAppLabel(String selectedPackage,
@@ -410,33 +395,6 @@ public final class GboardLanguageSettingsFeature
             }
         }
         return selectedPackage;
-    }
-
-    private void showLongPressModeDialog(GboardPatchesSettingsContract.FeatureHost host,
-            Context context, String currentMode) {
-        if (host == null || context == null) {
-            return;
-        }
-        GboardPatchesSettingsContract.showChoiceDialog(
-                host,
-                longPressModeTitle,
-                new String[]{
-                        longPressModeCursor,
-                        longPressModeWebSearch,
-                        longPressModeWebSearchOrCursor
-                },
-                new String[]{
-                        GboardSpacebarGestureSettings.LONG_PRESS_MODE_CURSOR,
-                        GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH,
-                        GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH_OR_CURSOR
-                },
-                currentMode,
-                "",
-                () -> { },
-                value -> {
-                    GboardSpacebarGestureSettings.writeSpacebarLongPressMode(context, value);
-                    GboardPatchesSettingsContract.refresh(host);
-                });
     }
 
     private void showSearchAppDialog(GboardPatchesSettingsContract.FeatureHost host,
