@@ -183,8 +183,15 @@ public final class GboardPatchesSettingsActivity extends Activity
     private LinearLayout toolbarView;
     private TextView toolbarTitleView;
     private LinearLayout toolbarActionsView;
+    private static final int RESTART_BANNER_CLEARANCE_DP = 76;
     private View restartButton;
     private TextView restartBadgeView;
+    private LinearLayout restartBannerView;
+    private TextView restartBannerMessageView;
+    private TextView restartBannerButton;
+    private int restartBannerBottomInsetPx;
+    private int restartBannerRightInsetPx;
+    private int restartBannerExtraPaddingPx;
     private int restartPendingCount;
     private final GboardRestartPendingChanges.Listener restartPendingListener =
             pendingCount -> postToDecorView(() -> applyRestartPendingCount(pendingCount, true));
@@ -2229,7 +2236,10 @@ public final class GboardPatchesSettingsActivity extends Activity
                 palette.accentContainer,
                 palette.onAccentContainer);
         keyboardPreviewController.attachTo(root);
+        restartBannerView = buildRestartBanner();
+        root.addView(restartBannerView, restartBannerLayoutParams());
         contentBottomPaddingPx = keyboardPreviewController.contentBottomPadding(0);
+        applyRestartPendingCount(GboardRestartPendingChanges.pendingCount(), false);
         applyContentColumnPadding(false);
         return root;
     }
@@ -2504,13 +2514,160 @@ public final class GboardPatchesSettingsActivity extends Activity
         return badge;
     }
 
+    private LinearLayout buildRestartBanner() {
+        LinearLayout banner = new LinearLayout(this);
+        banner.setOrientation(LinearLayout.HORIZONTAL);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setMinimumHeight(dp(56));
+        banner.setPadding(dp(16), dp(10), dp(10), dp(10));
+        banner.setClickable(true);
+        banner.setFocusable(false);
+
+        GradientDrawable bannerBg = new GradientDrawable();
+        bannerBg.setColor(palette.nightMode
+                ? Color.parseColor("#FF1C2433")
+                : Color.parseColor("#FFFFFFFF"));
+        bannerBg.setCornerRadius(dp(24));
+        bannerBg.setStroke(dp(1), palette.nightMode
+                ? Color.parseColor("#337AB2FF")
+                : Color.parseColor("#290A66FF"));
+        banner.setBackground(bannerBg);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            banner.setElevation(dp(10));
+        }
+
+        View dot = new View(this);
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setShape(GradientDrawable.OVAL);
+        dotBg.setColor(palette.restartPending);
+        dot.setBackground(dotBg);
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(8), dp(8));
+        dotParams.rightMargin = dp(10);
+        banner.addView(dot, dotParams);
+
+        restartBannerMessageView = new TextView(this);
+        restartBannerMessageView.setText(text(R.string.gboard_patches_restart_banner_message));
+        restartBannerMessageView.setTextColor(palette.textPrimary);
+        restartBannerMessageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        restartBannerMessageView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        restartBannerMessageView.setMaxLines(2);
+        restartBannerMessageView.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams msgParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        msgParams.rightMargin = dp(12);
+        banner.addView(restartBannerMessageView, msgParams);
+
+        restartBannerButton = new TextView(this);
+        restartBannerButton.setText(text(R.string.gboard_patches_restart_banner_action));
+        restartBannerButton.setTextColor(palette.onAccent);
+        restartBannerButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        restartBannerButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        restartBannerButton.setSingleLine(true);
+        restartBannerButton.setGravity(Gravity.CENTER);
+        restartBannerButton.setMinHeight(dp(38));
+        restartBannerButton.setPadding(dp(16), dp(9), dp(16), dp(9));
+        GradientDrawable buttonBg = new GradientDrawable();
+        buttonBg.setColor(palette.accent);
+        buttonBg.setCornerRadius(dp(19));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            GradientDrawable mask = new GradientDrawable();
+            mask.setColor(Color.WHITE);
+            mask.setCornerRadius(dp(19));
+            int rippleColor = (palette.onAccent & 0x00FFFFFF) | 0x33000000;
+            restartBannerButton.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(rippleColor), buttonBg, mask));
+        } else {
+            restartBannerButton.setBackground(buttonBg);
+        }
+        restartBannerButton.setClickable(true);
+        restartBannerButton.setFocusable(true);
+        restartBannerButton.setOnClickListener(view -> requestGboardRestart());
+        banner.addView(restartBannerButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        banner.setVisibility(View.GONE);
+        return banner;
+    }
+
+    private FrameLayout.LayoutParams restartBannerLayoutParams() {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM);
+        params.leftMargin = dp(16);
+        params.rightMargin = dp(16) + Math.max(0, restartBannerRightInsetPx);
+        params.bottomMargin = dp(16) + Math.max(0, restartBannerBottomInsetPx);
+        return params;
+    }
+
+    private void updateRestartBannerLayoutParams() {
+        if (restartBannerView != null) {
+            restartBannerView.setLayoutParams(restartBannerLayoutParams());
+        }
+    }
+
+    private void updateRestartBannerVisibility(boolean hasPending, boolean animate) {
+        int extraPadding = hasPending ? dp(RESTART_BANNER_CLEARANCE_DP) : 0;
+        if (restartBannerExtraPaddingPx != extraPadding) {
+            restartBannerExtraPaddingPx = extraPadding;
+            applyContentColumnPadding(contentFullBleed);
+        }
+        if (keyboardPreviewController != null) {
+            keyboardPreviewController.setExtraBottomOffset(extraPadding, animate);
+        }
+        if (restartBannerView == null) {
+            return;
+        }
+        boolean wasVisible = restartBannerView.getVisibility() == View.VISIBLE;
+        if (hasPending) {
+            restartBannerView.animate().cancel();
+            restartBannerView.setVisibility(View.VISIBLE);
+            if (animate && !wasVisible) {
+                restartBannerView.setTranslationY(dp(96));
+                restartBannerView.setAlpha(0f);
+                restartBannerView.animate()
+                        .translationY(0f)
+                        .alpha(1f)
+                        .setDuration(220L)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
+            } else {
+                restartBannerView.setTranslationY(0f);
+                restartBannerView.setAlpha(1f);
+            }
+            return;
+        }
+        if (!wasVisible) {
+            return;
+        }
+        restartBannerView.animate().cancel();
+        if (animate) {
+            restartBannerView.animate()
+                    .translationY(dp(96))
+                    .alpha(0f)
+                    .setDuration(180L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .withEndAction(() -> {
+                        if (restartPendingCount == 0 && restartBannerView != null) {
+                            restartBannerView.setVisibility(View.GONE);
+                        }
+                    })
+                    .start();
+        } else {
+            restartBannerView.setVisibility(View.GONE);
+            restartBannerView.setTranslationY(0f);
+            restartBannerView.setAlpha(1f);
+        }
+    }
+
     private void applyRestartPendingCount(int pendingCount, boolean animate) {
         try {
             restartPendingCount = Math.max(0, pendingCount);
+            boolean hasPending = restartPendingCount > 0;
+            updateRestartBannerVisibility(hasPending, animate);
             if (restartButton == null || restartBadgeView == null) {
                 return;
             }
-            boolean hasPending = restartPendingCount > 0;
             restartButton.invalidate();
             String label = hasPending
                     ? GboardSettingsText.quantity(this,
@@ -2625,6 +2782,10 @@ public final class GboardPatchesSettingsActivity extends Activity
         try {
             if (!pending) {
                 stopRestartButtonAnimation();
+            }
+            if (restartBannerButton != null) {
+                restartBannerButton.setEnabled(!pending);
+                restartBannerButton.setAlpha(pending ? 0.6f : 1f);
             }
             if (restartButton == null) {
                 return;
@@ -3394,10 +3555,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             try {
                 updateToolbarInsets(resolveTopInset(insets));
                 int bottomInset = resolveBottomInset(insets);
+                int rightInset = resolveRightInset(insets);
                 int bottomPadding = keyboardPreviewController == null
                         ? bottomInset
                         : keyboardPreviewController.contentBottomPadding(bottomInset);
                 contentBottomPaddingPx = bottomPadding;
+                restartBannerBottomInsetPx = bottomInset;
+                restartBannerRightInsetPx = rightInset;
+                updateRestartBannerLayoutParams();
                 if (contentScrollView != null && contentScrollView.getPaddingBottom() != 0) {
                     contentScrollView.setPadding(0, 0, 0, 0);
                 }
@@ -3407,7 +3572,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                             dp(16), dp(8), dp(16), dp(16) + bottomInset);
                 }
                 if (keyboardPreviewController != null) {
-                    keyboardPreviewController.updateSafeAreaInsets(resolveRightInset(insets),
+                    keyboardPreviewController.updateSafeAreaInsets(rightInset,
                             bottomInset);
                 }
             } catch (Throwable throwable) {
@@ -3428,7 +3593,8 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         int horizontal = fullBleed ? 0 : dp(16);
-        contentColumn.setPadding(horizontal, 0, horizontal, contentBottomPaddingPx);
+        contentColumn.setPadding(
+                horizontal, 0, horizontal, contentBottomPaddingPx + restartBannerExtraPaddingPx);
     }
 
     private void scheduleDeferredRender() {
@@ -4174,6 +4340,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         toolbarActionsView = null;
         restartButton = null;
         restartBadgeView = null;
+        restartBannerView = null;
+        restartBannerMessageView = null;
+        restartBannerButton = null;
         headerCardView = null;
         headerTitleView = null;
         headerSummaryView = null;
