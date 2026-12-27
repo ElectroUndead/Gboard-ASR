@@ -236,6 +236,34 @@ public final class GboardTextShortcutsSettingsFeature
             }
             container.addView(phraseInput);
 
+            boolean[] keepScreenOpen = new boolean[] {false};
+            Dialog[] dialogRef = new Dialog[1];
+
+            LinearLayout actionRow = new LinearLayout(ctx);
+            actionRow.setOrientation(LinearLayout.HORIZONTAL);
+            actionRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams actionRowLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            actionRowLp.topMargin = dp(ctx, 6);
+
+            if (finishOnDismiss && existing == null) {
+                Button viewAllBtn = new Button(ctx);
+                viewAllBtn.setText(text(ctx, R.string.gboard_text_shortcuts_view_all));
+                viewAllBtn.setOnClickListener(v -> {
+                    keepScreenOpen[0] = true;
+                    Dialog active = dialogRef[0];
+                    if (active != null) {
+                        active.dismiss();
+                    }
+                });
+                LinearLayout.LayoutParams viewAllLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                viewAllLp.rightMargin = dp(ctx, 8);
+                actionRow.addView(viewAllBtn, viewAllLp);
+            }
+
             Button pasteBtn = new Button(ctx);
             pasteBtn.setText(text(ctx, R.string.gboard_text_shortcuts_from_clipboard));
             pasteBtn.setOnClickListener(v -> {
@@ -252,12 +280,10 @@ public final class GboardTextShortcutsSettingsFeature
                 } catch (Throwable ignored) {
                 }
             });
-            LinearLayout.LayoutParams pasteLp = new LinearLayout.LayoutParams(
+            actionRow.addView(pasteBtn, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            pasteLp.gravity = Gravity.END;
-            pasteLp.topMargin = dp(ctx, 6);
-            container.addView(pasteBtn, pasteLp);
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            container.addView(actionRow, actionRowLp);
 
             AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
                     .setTitle(existing == null
@@ -277,7 +303,7 @@ public final class GboardTextShortcutsSettingsFeature
                                 ctx, existing == null ? null : existing.shortcut, s, p);
                         GboardPatchesSettingsContract.refresh(host);
                     })
-                    .setNegativeButton(android.R.string.cancel, null);
+                    .setNegativeButton(text(ctx, R.string.gboard_patches_dialog_cancel), null);
 
             if (existing != null) {
                 builder.setNeutralButton(text(ctx, R.string.gboard_text_shortcuts_delete), (d, which) -> {
@@ -287,11 +313,13 @@ public final class GboardTextShortcutsSettingsFeature
             }
 
             Dialog dialog = builder.create();
+            dialogRef[0] = dialog;
             dialog.setOnDismissListener(d -> {
                 if (onDismiss != null) {
                     onDismiss.run();
                 }
                 if (finishOnDismiss
+                        && !keepScreenOpen[0]
                         && ctx instanceof Activity activity
                         && !activity.isFinishing()
                         && !activity.isDestroyed()) {

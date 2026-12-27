@@ -16532,6 +16532,28 @@ Parantezler: () ve Geleneksel Çince Gboard tam genişlikli （） parantezlerin
         <translation locale="nl">Plakken</translation>
         <translation locale="sw">Bandika</translation>
     </string>
+    <string name="gboard_text_shortcuts_view_all">
+        <translation locale="en">View all</translation>
+        <translation locale="ru">Все ярлыки</translation>
+        <translation locale="uk">Усі ярлики</translation>
+        <translation locale="es">Ver todos</translation>
+        <translation locale="pt">Ver todos</translation>
+        <translation locale="de">Alle ansehen</translation>
+        <translation locale="fr">Tout voir</translation>
+        <translation locale="it">Vedi tutti</translation>
+        <translation locale="pl">Zobacz wszystkie</translation>
+        <translation locale="tr">Tümünü gör</translation>
+        <translation locale="ar">عرض الكل</translation>
+        <translation locale="fa">مشاهده همه</translation>
+        <translation locale="hi">सभी देखें</translation>
+        <translation locale="zh">查看全部</translation>
+        <translation locale="ja">すべて表示</translation>
+        <translation locale="ko">모두 보기</translation>
+        <translation locale="id">Lihat semua</translation>
+        <translation locale="vi">Xem tất cả</translation>
+        <translation locale="nl">Alles bekijken</translation>
+        <translation locale="sw">Angalia zote</translation>
+    </string>
     <string name="gboard_text_shortcuts_open_settings">
         <translation locale="en">Settings</translation>
         <translation locale="ru">Настройки</translation>

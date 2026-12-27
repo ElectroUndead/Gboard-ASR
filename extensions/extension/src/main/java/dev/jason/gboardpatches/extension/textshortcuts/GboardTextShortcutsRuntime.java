@@ -134,6 +134,14 @@ public final class GboardTextShortcutsRuntime {
             return false;
         }
 
+        if (lastExpandedText != null
+                && SystemClock.uptimeMillis() - lastExpansionTimeMs <= UNDO_WINDOW_MS) {
+            logDiag("undoWindow event action=" + actionTypeName
+                    + " code=" + selectedCode
+                    + " press=" + pressText
+                    + " isBackspace=" + isBackspaceEvent(selectedCode, pressText));
+        }
+
         if (isBackspaceEvent(selectedCode, pressText)) {
             if (snapshot.autoExpandsOnSpace()
                     && maybeUndoLastExpansion(service.getCurrentInputConnection())) {
@@ -183,16 +191,23 @@ public final class GboardTextShortcutsRuntime {
                 return false;
             }
             String replacement = phrase + trigger;
+            boolean deleted = false;
             boolean replaced = false;
             ic.beginBatchEdit();
             try {
                 ic.finishComposingText();
-                if (ic.deleteSurroundingText(token.length(), 0)) {
+                deleted = ic.deleteSurroundingText(token.length(), 0);
+                if (deleted) {
                     replaced = ic.commitText(replacement, 1);
                 }
             } finally {
                 ic.endBatchEdit();
             }
+            logDiag("expand tokenLen=" + token.length()
+                    + " triggerCode=" + (trigger.isEmpty() ? -1 : (int) trigger.charAt(0))
+                    + " replacementLen=" + replacement.length()
+                    + " deleted=" + deleted
+                    + " replaced=" + replaced);
             if (!replaced) {
                 return false;
             }
@@ -200,7 +215,8 @@ public final class GboardTextShortcutsRuntime {
             lastOriginalShortcut = token;
             lastExpansionTimeMs = SystemClock.uptimeMillis();
             return true;
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logDiag("expand failed: " + failure.getClass().getSimpleName());
             return false;
         }
     }
@@ -233,6 +249,10 @@ public final class GboardTextShortcutsRuntime {
         }
         CharSequence before;
         try {
+            if (hasActiveSelection(ic)) {
+                hideSuggestionChip();
+                return;
+            }
             before = ic.getTextBeforeCursor(Math.max(snapshot.maxShortcutLength + 2, 16), 0);
         } catch (Throwable ignored) {
             hideSuggestionChip();
@@ -703,27 +723,54 @@ public final class GboardTextShortcutsRuntime {
             return false;
         }
         try {
-            if (hasActiveSelection(ic)) {
+            boolean hasSelection = hasActiveSelection(ic);
+            if (hasSelection) {
+                logDiag("undo skip: activeSelection");
                 return false;
             }
             CharSequence before = ic.getTextBeforeCursor(expanded.length(), 0);
-            if (before == null || !expanded.equals(before.toString())) {
+            boolean matches = before != null && expanded.equals(before.toString());
+            if (!matches) {
+                logDiag("undo skip: mismatch expectedLen=" + expanded.length()
+                        + " beforeLen=" + (before == null ? -1 : before.length())
+                        + " expectedTail='" + tail(expanded) + "'"
+                        + " beforeTail='" + (before == null ? "null" : tail(before.toString())) + "'");
                 return false;
             }
+            boolean deleted = false;
+            boolean committed = false;
             ic.beginBatchEdit();
             try {
                 ic.finishComposingText();
-                if (!ic.deleteSurroundingText(expanded.length(), 0)) {
-                    return false;
+                deleted = ic.deleteSurroundingText(expanded.length(), 0);
+                if (deleted) {
+                    committed = ic.commitText(original, 1);
                 }
-                ic.commitText(original, 1);
             } finally {
                 ic.endBatchEdit();
             }
-            return true;
-        } catch (Throwable ignored) {
+            logDiag("undo deleted=" + deleted + " committed=" + committed);
+            return deleted;
+        } catch (Throwable failure) {
+            logDiag("undo failed: " + failure.getClass().getSimpleName());
             return false;
         }
+    }
+
+    private static String tail(String text) {
+        if (text == null) {
+            return "";
+        }
+        int len = text.length();
+        return len <= 8 ? text : text.substring(len - 8);
+    }
+
+    private static void logDiag(String message) {
+        if (!dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.isEnabled()) {
+            return;
+        }
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                .log("TextShortcuts", message);
     }
 
     private static boolean hasActiveSelection(InputConnection ic) {
