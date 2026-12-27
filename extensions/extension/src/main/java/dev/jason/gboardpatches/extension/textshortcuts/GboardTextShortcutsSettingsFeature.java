@@ -107,7 +107,8 @@ public final class GboardTextShortcutsSettingsFeature
                 text(ctx, R.string.gboard_text_shortcuts_mode_title),
                 modeLabel(ctx, mode),
                 enabled,
-                () -> showModeDialog(host, mode)));
+                () -> showModeDialog(host, mode),
+                buildModesPreviewSpec(ctx, mode)));
         controlRows.add(new GboardPatchesSettingsContract.CommandRow(
                 text(ctx, R.string.gboard_text_shortcuts_add_title),
                 text(ctx, R.string.gboard_text_shortcuts_add_summary),
@@ -187,6 +188,31 @@ public final class GboardTextShortcutsSettingsFeature
             return text(ctx, R.string.gboard_text_shortcuts_mode_both);
         }
         return text(ctx, R.string.gboard_text_shortcuts_mode_suggestion);
+    }
+
+    private static GboardPatchesSettingsContract.PreviewSpec buildModesPreviewSpec(
+            Context ctx, int currentMode) {
+        String samsungCaption = modeCaption(
+                ctx, GboardTextShortcutsSettings.MODE_SUGGESTION, currentMode);
+        String autoCaption = modeCaption(
+                ctx, GboardTextShortcutsSettings.MODE_AUTO_SPACE, currentMode);
+        String bothCaption = modeCaption(
+                ctx, GboardTextShortcutsSettings.MODE_BOTH, currentMode);
+        return new GboardPatchesSettingsContract.PreviewSpec(
+                text(ctx, R.string.gboard_text_shortcuts_mode_title),
+                "",
+                GboardPatchesSettingsContract.PreviewLayout.STACKED,
+                GboardPatchesSettingsContract.PreviewVideo.fromAsset(
+                        "settings-previews/textshortcuts/mode_samsung.mp4", samsungCaption),
+                GboardPatchesSettingsContract.PreviewVideo.fromAsset(
+                        "settings-previews/textshortcuts/mode_auto_space.mp4", autoCaption),
+                GboardPatchesSettingsContract.PreviewVideo.fromAsset(
+                        "settings-previews/textshortcuts/mode_both.mp4", bothCaption));
+    }
+
+    private static String modeCaption(Context ctx, int mode, int currentMode) {
+        String label = modeLabel(ctx, mode);
+        return mode == currentMode ? "✓ " + label : label;
     }
 
     private static void showEditorDialog(
