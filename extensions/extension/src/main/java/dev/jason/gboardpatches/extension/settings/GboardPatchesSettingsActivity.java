@@ -2623,8 +2623,10 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private void syncKeyboardPreviewBottomOffset(boolean animate) {
         if (keyboardPreviewController != null) {
+            boolean hasPrimaryAction = screenActionExtraOffsetPx > 0;
+            keyboardPreviewController.setVisible(!hasPrimaryAction);
             keyboardPreviewController.setExtraBottomOffset(
-                    restartBannerExtraPaddingPx + screenActionExtraOffsetPx, animate);
+                    hasPrimaryAction ? 0 : restartBannerExtraPaddingPx, animate);
         }
     }
 

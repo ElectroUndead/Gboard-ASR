@@ -109,6 +109,14 @@ public final class GboardKeyboardPreviewController {
         });
     }
 
+    public void setVisible(boolean visible) {
+        runSafely("update keyboard preview visibility", () -> {
+            if (launcher != null) {
+                launcher.setVisibility(visible ? View.VISIBLE : View.GONE);
+            }
+        });
+    }
+
     public int contentBottomPadding(int bottomInset) {
         try {
             return Math.max(0, bottomInset) + dp(CONTENT_CLEARANCE_DP);
