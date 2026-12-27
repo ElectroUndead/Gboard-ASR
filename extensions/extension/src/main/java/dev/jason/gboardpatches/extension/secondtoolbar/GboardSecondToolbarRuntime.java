@@ -541,7 +541,8 @@ public final class GboardSecondToolbarRuntime {
         }
         try {
             host.maybeSyncCatalog(service);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("maybeSyncCatalog failed", failure);
         }
         if (nextState.buttons.isEmpty()) {
             return previousState;
@@ -689,7 +690,8 @@ public final class GboardSecondToolbarRuntime {
         if (holder != null && listener != null) {
             try {
                 holder.removeOnLayoutChangeListener(listener);
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("removeOnLayoutChangeListener failed", failure);
             }
         }
     }
@@ -2302,14 +2304,16 @@ public final class GboardSecondToolbarRuntime {
                 }
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 host.triggerButton(service, button.token);
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("triggerButton failed", failure);
             }
         });
 
         container.setOnLongClickListener(view -> {
             try {
                 Toast.makeText(context, button.label, Toast.LENGTH_SHORT).show();
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("show button tooltip toast failed", failure);
             }
             return true;
         });
@@ -2418,8 +2422,14 @@ public final class GboardSecondToolbarRuntime {
     private static void runSafely(Runnable action) {
         try {
             action.run();
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("runSafely failed", failure);
         }
+    }
+
+    private static void logError(String message, Throwable failure) {
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                .logError("SecondToolbar", message, failure);
     }
 
     private static int dp(Context context, int value) {

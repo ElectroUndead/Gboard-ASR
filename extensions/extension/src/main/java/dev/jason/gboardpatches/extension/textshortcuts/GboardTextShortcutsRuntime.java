@@ -169,6 +169,9 @@ public final class GboardTextShortcutsRuntime {
             GboardTextShortcutsSettings.Snapshot snapshot,
             String trigger) {
         try {
+            if (hasActiveSelection(ic)) {
+                return false;
+            }
             int lookback = Math.max(snapshot.maxShortcutLength + 2, 16);
             CharSequence before = ic.getTextBeforeCursor(lookback, 0);
             String token = extractTrailingToken(before);
@@ -180,13 +183,18 @@ public final class GboardTextShortcutsRuntime {
                 return false;
             }
             String replacement = phrase + trigger;
+            boolean replaced = false;
             ic.beginBatchEdit();
             try {
                 ic.finishComposingText();
-                ic.deleteSurroundingText(token.length(), 0);
-                ic.commitText(replacement, 1);
+                if (ic.deleteSurroundingText(token.length(), 0)) {
+                    replaced = ic.commitText(replacement, 1);
+                }
             } finally {
                 ic.endBatchEdit();
+            }
+            if (!replaced) {
+                return false;
             }
             lastExpandedText = replacement;
             lastOriginalShortcut = token;
@@ -282,13 +290,19 @@ public final class GboardTextShortcutsRuntime {
             InputConnection ic = service.getCurrentInputConnection();
             if (ic != null) {
                 try {
-                    ic.beginBatchEdit();
-                    try {
-                        ic.finishComposingText();
-                        ic.deleteSurroundingText(shortcut.length(), 0);
-                        ic.commitText(phrase, 1);
-                    } finally {
-                        ic.endBatchEdit();
+                    if (!hasActiveSelection(ic)) {
+                        CharSequence before = ic.getTextBeforeCursor(shortcut.length(), 0);
+                        if (before != null && shortcut.equals(before.toString())) {
+                            ic.beginBatchEdit();
+                            try {
+                                ic.finishComposingText();
+                                if (ic.deleteSurroundingText(shortcut.length(), 0)) {
+                                    ic.commitText(phrase, 1);
+                                }
+                            } finally {
+                                ic.endBatchEdit();
+                            }
+                        }
                     }
                 } catch (Throwable ignored) {
                 }
@@ -689,6 +703,9 @@ public final class GboardTextShortcutsRuntime {
             return false;
         }
         try {
+            if (hasActiveSelection(ic)) {
+                return false;
+            }
             CharSequence before = ic.getTextBeforeCursor(expanded.length(), 0);
             if (before == null || !expanded.equals(before.toString())) {
                 return false;
@@ -696,7 +713,9 @@ public final class GboardTextShortcutsRuntime {
             ic.beginBatchEdit();
             try {
                 ic.finishComposingText();
-                ic.deleteSurroundingText(expanded.length(), 0);
+                if (!ic.deleteSurroundingText(expanded.length(), 0)) {
+                    return false;
+                }
                 ic.commitText(original, 1);
             } finally {
                 ic.endBatchEdit();
@@ -705,6 +724,11 @@ public final class GboardTextShortcutsRuntime {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static boolean hasActiveSelection(InputConnection ic) {
+        CharSequence selected = ic.getSelectedText(0);
+        return selected != null && selected.length() > 0;
     }
 
     private static void clearUndoState() {

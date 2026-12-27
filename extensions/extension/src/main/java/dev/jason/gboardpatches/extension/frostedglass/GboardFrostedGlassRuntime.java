@@ -113,8 +113,9 @@ public final class GboardFrostedGlassRuntime {
             ensureHiddenApiAccess();
             if (canUseBackgroundBlur(service)) scheduleApply(window, service);
             else prepareBeforeDraw(window, service);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Lifecycle entry points must fail closed and never crash the IME.
+            logError("onWindowAttached failed", failure);
         }
     }
 
@@ -140,8 +141,9 @@ public final class GboardFrostedGlassRuntime {
             ensureHiddenApiAccess();
             if (canUseBackgroundBlur(context)) scheduleApply(window, context);
             else prepareBeforeDraw(window, context);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Lifecycle entry points must fail closed and never crash the IME.
+            logError("afterConfigureWindow failed", failure);
         }
     }
 
@@ -166,8 +168,9 @@ public final class GboardFrostedGlassRuntime {
             ensureHiddenApiAccess();
             if (canUseBackgroundBlur(service)) scheduleApply(window, service);
             else prepareBeforeDraw(window, service);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Lifecycle entry points must fail closed and never crash the IME.
+            logError("onWindowShown failed", failure);
         }
     }
 
@@ -242,6 +245,7 @@ public final class GboardFrostedGlassRuntime {
             state.hideRestoreHost.removeCallbacks(state.hideRestore);
         }
         state.hideRestore = null;
+        state.hideRestoreHost = null;
     }
 
     /** A show during the hide animation keeps the existing glass; no restore/reapply flash. */
@@ -253,18 +257,32 @@ public final class GboardFrostedGlassRuntime {
     }
 
     private static void detachObservers(State state) {
-        if (state.preDrawTree != null && state.preDrawTree.isAlive())
-            state.preDrawTree.removeOnPreDrawListener(state.preDrawObserver);
-        if (state.observedDecor != null && state.preDrawObserver != null) {
-            ViewTreeObserver currentTree = state.observedDecor.getViewTreeObserver();
-            if (currentTree.isAlive()) currentTree.removeOnPreDrawListener(state.preDrawObserver);
-        }
-        if (state.decorLayoutObserverInstalled && state.observedDecor != null)
-            state.observedDecor.removeOnLayoutChangeListener(state.decorLayoutObserver);
+        ViewTreeObserver preDrawTree = state.preDrawTree;
+        ViewTreeObserver.OnPreDrawListener preDrawObserver = state.preDrawObserver;
+        View observedDecor = state.observedDecor;
+        boolean decorLayoutObserverInstalled = state.decorLayoutObserverInstalled;
+        View.OnLayoutChangeListener decorLayoutObserver = state.decorLayoutObserver;
+
         state.preDrawTree = null;
         state.preDrawObserver = null;
         state.decorLayoutObserverInstalled = false;
         state.decorLayoutObserver = null;
+        state.observedDecor = null;
+
+        if (preDrawObserver != null && preDrawTree != null && preDrawTree.isAlive()) {
+            cleanupStep(() -> preDrawTree.removeOnPreDrawListener(preDrawObserver));
+        }
+        if (preDrawObserver != null && observedDecor != null) {
+            cleanupStep(() -> {
+                ViewTreeObserver currentTree = observedDecor.getViewTreeObserver();
+                if (currentTree != null && currentTree.isAlive()) {
+                    currentTree.removeOnPreDrawListener(preDrawObserver);
+                }
+            });
+        }
+        if (decorLayoutObserverInstalled && observedDecor != null && decorLayoutObserver != null) {
+            cleanupStep(() -> observedDecor.removeOnLayoutChangeListener(decorLayoutObserver));
+        }
     }
 
     static boolean isUserUnlocked(Context context) {
@@ -279,8 +297,9 @@ public final class GboardFrostedGlassRuntime {
         }
         try {
             verifyAndApply(window, context, state);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
             // Delayed theme reapplication must remain fail closed.
+            logError("reapplyAfterLayout failed", failure);
         }
     }
 
@@ -385,8 +404,9 @@ public final class GboardFrostedGlassRuntime {
                     installPreDrawObserver(window, context, view, state);
                 }
                 if (!state.ready) scheduleFallback(view, window, context, state, generation);
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
                 // OEM/old-platform observer failures must not escape a layout traversal.
+                logError("decorLayoutObserver failed", failure);
                 cleanupStep(() -> disable(window));
             }
         };
@@ -405,7 +425,7 @@ public final class GboardFrostedGlassRuntime {
     private static void installPreDrawObserver(Window window, Context context,
             View decor, State state) {
         ViewTreeObserver tree = decor.getViewTreeObserver();
-        if (state.preDrawTree == tree) return;
+        if (state.preDrawTree == tree && state.preDrawObserver != null && tree.isAlive()) return;
         if (state.preDrawTree != null && state.preDrawTree.isAlive()) {
             state.preDrawTree.removeOnPreDrawListener(state.preDrawObserver);
         }
@@ -422,7 +442,8 @@ public final class GboardFrostedGlassRuntime {
                         scheduleBlurCommitRedraw(window, decor, state);
                     }
                 }
-            } catch (Throwable ignored) {
+            } catch (Throwable failure) {
+                logError("preDrawObserver failed", failure);
                 cleanupStep(() -> disable(window));
             }
             // Never delay showing a keyboard while waiting for an OEM compositor.
@@ -461,7 +482,8 @@ public final class GboardFrostedGlassRuntime {
                 return;
             }
             prepareBeforeDraw(window, context);
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("scheduleApply failed", failure);
             disable(window);
         }
     }
@@ -548,7 +570,8 @@ public final class GboardFrostedGlassRuntime {
             applyWindowBlur(window, root, shape, radiusPx, customOpacity, state);
             reconcileWindowStrip(window, root, customOpacity, state);
             state.ready = true;
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logError("applyUnlocked failed", failure);
             disable(window);
         }
     }
@@ -1772,8 +1795,17 @@ public final class GboardFrostedGlassRuntime {
     }
 
     private static void cleanupStep(Runnable step) {
-        try { step.run(); }
-        catch (Throwable ignored) { /* Cleanup must not escape a draw or lifecycle callback. */ }
+        try {
+            step.run();
+        } catch (Throwable failure) {
+            /* Cleanup must not escape a draw or lifecycle callback. */
+            logError("cleanupStep failed", failure);
+        }
+    }
+
+    private static void logError(String message, Throwable failure) {
+        dev.jason.gboardpatches.extension.diagnostics.GboardLogManager
+                .logError("FrostedGlass", message, failure);
     }
 
     private static void ensureHiddenApiAccess() {
