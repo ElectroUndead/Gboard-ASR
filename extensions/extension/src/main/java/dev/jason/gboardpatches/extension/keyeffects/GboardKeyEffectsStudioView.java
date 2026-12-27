@@ -487,7 +487,10 @@ public final class GboardKeyEffectsStudioView {
                     .setTitle(GboardSettingsText.get(
                             context, R.string.gboard_patches_key_effects_palette_custom))
                     .setView(container)
-                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNegativeButton(
+                            dev.jason.gboardpatches.extension.settings.GboardSettingsText.get(
+                                    context, dev.jason.gboardpatches.extension.R.string.gboard_patches_dialog_cancel),
+                            null)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
                         if (forKey) {
                             GboardKeyEffectsSettings.writeKeyColorCustomColors(context, colors);

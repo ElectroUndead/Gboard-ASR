@@ -163,6 +163,12 @@ public final class GboardTextShortcutsRuntime {
             }
         }
 
+        // Gboard emits internal negative non-character PRESS events (e.g. -10181, press=null)
+        // shortly after text commits; do not wipe the Backspace undo state for them.
+        if (selectedCode < 0 && pressText == null) {
+            return false;
+        }
+
         clearUndoState();
         if (snapshot.showsSuggestionChip()) {
             scheduleSuggestionRefresh();
@@ -543,7 +549,7 @@ public final class GboardTextShortcutsRuntime {
                 .setView(root)
                 .setNeutralButton(text(service, R.string.gboard_text_shortcuts_open_settings),
                         (d, w) -> openFullSettings(service))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(text(service, R.string.gboard_patches_dialog_cancel), null)
                 .create();
 
         Runnable[] rebuildList = new Runnable[1];
