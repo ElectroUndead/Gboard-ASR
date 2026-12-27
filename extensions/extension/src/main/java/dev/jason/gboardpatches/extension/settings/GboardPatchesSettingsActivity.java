@@ -1623,9 +1623,15 @@ public final class GboardPatchesSettingsActivity extends Activity
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(inset, inset, inset, dp(compact ? 10 : 12));
+        boolean selected = previewMedia.isSelected();
         GradientDrawable cardBackground = new GradientDrawable();
-        cardBackground.setColor(palette.previewCard);
+        cardBackground.setColor(selected
+                ? blendColors(palette.previewCard, palette.accentContainer, 0.35f)
+                : palette.previewCard);
         cardBackground.setCornerRadius(cardRadius);
+        if (selected) {
+            cardBackground.setStroke(Math.max(2, dp(2)), palette.accent);
+        }
         card.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(palette.pressedOverlay), cardBackground, null));
         card.setClickable(true);
@@ -1652,7 +1658,9 @@ public final class GboardPatchesSettingsActivity extends Activity
         GradientDrawable frameOutline = new GradientDrawable();
         frameOutline.setColor(Color.TRANSPARENT);
         frameOutline.setCornerRadius(mediaRadius);
-        frameOutline.setStroke(Math.max(1, dp(1)), palette.previewMediaStroke);
+        frameOutline.setStroke(
+                Math.max(1, dp(1)),
+                selected ? blendAlpha(palette.accent, 0.55f) : palette.previewMediaStroke);
         frame.setForeground(frameOutline);
         frame.setClipToOutline(true);
 
@@ -1690,7 +1698,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             captionView.setText(caption);
             captionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 13f : 14f);
             captionView.setTypeface(mediumTypeface());
-            captionView.setTextColor(palette.textPrimary);
+            captionView.setTextColor(selected ? palette.accent : palette.textPrimary);
             captionView.setGravity(Gravity.CENTER_HORIZONTAL);
             captionView.setLineSpacing(0f, 1.15f);
             LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(

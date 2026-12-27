@@ -490,13 +490,23 @@ public final class GboardPatchesSettingsContract {
 
     public abstract static class PreviewMedia {
         private final String caption;
+        private final boolean selected;
 
         protected PreviewMedia(String caption) {
+            this(caption, false);
+        }
+
+        protected PreviewMedia(String caption, boolean selected) {
             this.caption = caption;
+            this.selected = selected;
         }
 
         public String getCaption() {
             return caption;
+        }
+
+        public boolean isSelected() {
+            return selected;
         }
     }
 
@@ -517,11 +527,15 @@ public final class GboardPatchesSettingsContract {
         private final String assetPath;
 
         public static PreviewVideo fromAsset(String assetPath, String caption) {
-            return new PreviewVideo(assetPath, caption);
+            return new PreviewVideo(assetPath, caption, false);
         }
 
-        private PreviewVideo(String assetPath, String caption) {
-            super(caption);
+        public static PreviewVideo fromAsset(String assetPath, String caption, boolean selected) {
+            return new PreviewVideo(assetPath, caption, selected);
+        }
+
+        private PreviewVideo(String assetPath, String caption, boolean selected) {
+            super(caption, selected);
             this.assetPath = assetPath;
         }
 

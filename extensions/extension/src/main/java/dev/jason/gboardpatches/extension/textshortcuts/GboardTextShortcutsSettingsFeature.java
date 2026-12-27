@@ -203,11 +203,17 @@ public final class GboardTextShortcutsSettingsFeature
                 "",
                 GboardPatchesSettingsContract.PreviewLayout.STACKED,
                 GboardPatchesSettingsContract.PreviewVideo.fromAsset(
-                        "settings-previews/textshortcuts/mode_samsung.mp4", samsungCaption),
+                        "settings-previews/textshortcuts/mode_samsung.mp4",
+                        samsungCaption,
+                        currentMode == GboardTextShortcutsSettings.MODE_SUGGESTION),
                 GboardPatchesSettingsContract.PreviewVideo.fromAsset(
-                        "settings-previews/textshortcuts/mode_auto_space.mp4", autoCaption),
+                        "settings-previews/textshortcuts/mode_auto_space.mp4",
+                        autoCaption,
+                        currentMode == GboardTextShortcutsSettings.MODE_AUTO_SPACE),
                 GboardPatchesSettingsContract.PreviewVideo.fromAsset(
-                        "settings-previews/textshortcuts/mode_both.mp4", bothCaption));
+                        "settings-previews/textshortcuts/mode_both.mp4",
+                        bothCaption,
+                        currentMode == GboardTextShortcutsSettings.MODE_BOTH));
     }
 
     private static String modeCaption(Context ctx, int mode, int currentMode) {

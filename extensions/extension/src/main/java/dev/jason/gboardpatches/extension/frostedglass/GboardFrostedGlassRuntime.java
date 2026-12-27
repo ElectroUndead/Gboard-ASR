@@ -1405,7 +1405,13 @@ public final class GboardFrostedGlassRuntime {
         if (background == null) return;
         SurfaceAlpha saved = state.originalSurfaceAlphas.get(background);
         if (saved == null) {
-            saved = new SurfaceAlpha(background.getAlpha());
+            int initialAlpha = background.getAlpha();
+            Object rawTag = view.getTag();
+            if (initialAlpha == 0 && rawTag instanceof String tag
+                    && tag.startsWith("gboard-second-toolbar-surface")) {
+                return;
+            }
+            saved = new SurfaceAlpha(initialAlpha);
             state.originalSurfaceAlphas.put(background, saved);
         }
         int alpha = customOpacity >= 0 ? customOpacity : saved.original;

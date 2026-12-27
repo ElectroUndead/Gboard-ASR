@@ -92,6 +92,8 @@ public final class GboardSecondToolbarRuntime {
     private static volatile int cachedIconTintUiMode = -1;
     private static volatile Integer lastValidLiquidGlassScrim;
     private static volatile int lastValidLiquidGlassUiMode = -1;
+    private static volatile Integer lastValidFrostedScrim;
+    private static volatile int lastValidFrostedUiMode = -1;
     private static long sessionGeneration;
     private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static WeakReference<EditorInfo> activeEditor = new WeakReference<>(null);
@@ -1174,6 +1176,10 @@ public final class GboardSecondToolbarRuntime {
 
     private static void syncFrostedGlassSurface(
             View surfaceView, View toolbarView, View headerHolder, Context ctx) {
+        int uiMode = ctx != null
+                ? (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                : -1;
+        int customAlpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
         Drawable source = findTaggedAreaBackground(headerHolder, HEADER_AREA_TAG_MARKER, 0);
         if (source == null) {
             ViewParent parent = toolbarView.getParent();
@@ -1200,25 +1206,42 @@ public final class GboardSecondToolbarRuntime {
             }
         }
         Drawable currentBg = surfaceView.getBackground();
-        if (rgbSource == null) {
-            // Transient frame during typing/layout swap: keep the last-good tinted background
-            // instead of clearing to null (prevents black or raw untinted strip flashes).
-            if (currentBg == null && ctx != null) {
-                int fallbackAlpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
-                if (fallbackAlpha < 0) {
-                    fallbackAlpha = isNightMode(ctx) ? 0xA8 : 0xCC;
-                }
-                int fallbackRgb = isNightMode(ctx) ? 0x1F2428 : 0xEEF1F6;
-                surfaceView.setBackground(new ColorDrawable((fallbackAlpha << 24) | fallbackRgb));
+        // In theme-transparency mode (customAlpha < 0), ignore transient fully/nearly transparent
+        // frames (e.g. alpha=0 during dialog/IME open) so the backdrop never turns into a hole.
+        boolean sampleUsable = rgbSource != null && (customAlpha >= 0 || sourceAlpha >= 0x20);
+        int targetColor;
+        if (sampleUsable) {
+            int alpha = customAlpha >= 0
+                    ? customAlpha
+                    : (sourceAlpha >= 0 ? sourceAlpha : Color.alpha(rgbSource.intValue()));
+            alpha = Math.max(0, Math.min(255, alpha));
+            targetColor = (alpha << 24) | (rgbSource.intValue() & 0x00FFFFFF);
+            if (alpha >= 0x20) {
+                lastValidFrostedScrim = targetColor;
+                lastValidFrostedUiMode = uiMode;
             }
+        } else if (lastValidFrostedScrim != null && lastValidFrostedUiMode == uiMode) {
+            int cachedRgb = lastValidFrostedScrim.intValue() & 0x00FFFFFF;
+            int alpha = customAlpha >= 0
+                    ? Math.max(0, Math.min(255, customAlpha))
+                    : Color.alpha(lastValidFrostedScrim.intValue());
+            targetColor = (alpha << 24) | cachedRgb;
+        } else if (currentBg instanceof ColorDrawable existing
+                && (customAlpha >= 0 || Color.alpha(existing.getColor()) >= 0x20)) {
+            if (customAlpha < 0) {
+                return;
+            }
+            int alpha = Math.max(0, Math.min(255, customAlpha));
+            targetColor = (alpha << 24) | (existing.getColor() & 0x00FFFFFF);
+        } else if (ctx != null) {
+            int fallbackAlpha = customAlpha >= 0
+                    ? Math.max(0, Math.min(255, customAlpha))
+                    : (isNightMode(ctx) ? 0xA8 : 0xCC);
+            int fallbackRgb = isNightMode(ctx) ? 0x1F2428 : 0xEEF1F6;
+            targetColor = (fallbackAlpha << 24) | fallbackRgb;
+        } else {
             return;
         }
-        int alpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
-        if (alpha < 0) {
-            alpha = sourceAlpha >= 0 ? sourceAlpha : Color.alpha(rgbSource.intValue());
-        }
-        alpha = Math.max(0, Math.min(255, alpha));
-        int targetColor = (alpha << 24) | (rgbSource.intValue() & 0x00FFFFFF);
         if (currentBg instanceof ColorDrawable existing) {
             if (existing.getColor() != targetColor) {
                 existing.setColor(targetColor);
