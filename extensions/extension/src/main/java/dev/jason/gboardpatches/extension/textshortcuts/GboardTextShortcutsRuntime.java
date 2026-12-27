@@ -659,6 +659,9 @@ public final class GboardTextShortcutsRuntime {
             navPath.add(GboardTextShortcutsSettingsFeature.class.getName());
             Intent intent = new Intent(context, GboardPatchesSettingsActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (pendingQuickAddDialog) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            }
             intent.putStringArrayListExtra(
                     GboardPatchesSettingsActivity.EXTRA_NAVIGATION_PATH, navPath);
             context.startActivity(intent);

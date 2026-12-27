@@ -108,16 +108,12 @@ public final class GboardTextShortcutsSettingsFeature
                 modeLabel(ctx, mode),
                 enabled,
                 () -> showModeDialog(host, mode)));
-        GboardPatchesSettingsContract.NavigationRow previewRow =
-                new GboardPatchesSettingsContract.NavigationRow(
-                        text(ctx, R.string.gboard_patches_preview_label),
-                        text(ctx, R.string.gboard_text_shortcuts_mode_title),
-                        enabled,
-                        () -> GboardPatchesSettingsContract.showPreviewDialog(
-                                host, buildModesPreviewSpec(ctx, mode)));
-        previewRow.setDecoration(new GboardPatchesSettingsContract.RowDecoration()
-                .leadingIcon(GboardPatchesIcons.PLAY, "indigo"));
-        controlRows.add(previewRow);
+        controlRows.add(new GboardPatchesSettingsContract.NavigationRow(
+                text(ctx, R.string.gboard_patches_preview_label),
+                text(ctx, R.string.gboard_text_shortcuts_mode_title),
+                enabled,
+                () -> GboardPatchesSettingsContract.showPreviewDialog(
+                        host, buildModesPreviewSpec(ctx, mode))));
         controlRows.add(new GboardPatchesSettingsContract.CommandRow(
                 text(ctx, R.string.gboard_text_shortcuts_add_title),
                 text(ctx, R.string.gboard_text_shortcuts_add_summary),
@@ -288,14 +284,21 @@ public final class GboardTextShortcutsSettingsFeature
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             boolean[] keepScreenOpen = new boolean[] {false};
             Dialog[] dialogRef = new Dialog[1];
+            android.view.View activityContent = (finishOnDismiss && existing == null && ctx instanceof Activity act)
+                    ? act.findViewById(android.R.id.content)
+                    : null;
+            if (activityContent != null) {
+                activityContent.setAlpha(0f);
+            }
 
-            int tonalBg = dark ? Color.parseColor("#2B2F36") : Color.parseColor("#ECEFF3");
-            int tonalFg = dark ? Color.parseColor("#E3E7ED") : Color.parseColor("#1F242B");
-            int cancelBg = dark ? Color.parseColor("#422321") : Color.parseColor("#FCE8E6");
-            int cancelFg = dark ? Color.parseColor("#F2B8B5") : Color.parseColor("#B3261E");
-            int saveBg = dark ? Color.parseColor("#8AB4F8") : Color.parseColor("#1A73E8");
-            int saveFg = dark ? Color.parseColor("#062E6F") : Color.WHITE;
-            int rippleColor = dark ? Color.parseColor("#33FFFFFF") : Color.parseColor("#1F000000");
+            int tonalBg = dark ? Color.parseColor("#263244") : Color.parseColor("#E4EBF7");
+            int tonalFg = dark ? Color.parseColor("#EDF1F7") : Color.parseColor("#141820");
+            int tonalStroke = dark ? Color.parseColor("#3B4C66") : Color.parseColor("#C7D6EE");
+            int cancelBg = dark ? Color.parseColor("#C62828") : Color.parseColor("#D93025");
+            int cancelFg = Color.WHITE;
+            int saveBg = dark ? Color.parseColor("#2979FF") : Color.parseColor("#0A66FF");
+            int saveFg = Color.WHITE;
+            int rippleColor = dark ? Color.parseColor("#3DFFFFFF") : Color.parseColor("#26000000");
             int gap = dp(ctx, 10);
 
             LinearLayout utilityRow = new LinearLayout(ctx);
@@ -311,10 +314,14 @@ public final class GboardTextShortcutsSettingsFeature
                         text(ctx, R.string.gboard_text_shortcuts_view_all),
                         tonalBg,
                         tonalFg,
+                        tonalStroke,
                         rippleColor,
                         42);
                 viewAllBtn.setOnClickListener(v -> {
                     keepScreenOpen[0] = true;
+                    if (activityContent != null) {
+                        activityContent.setAlpha(1f);
+                    }
                     Dialog active = dialogRef[0];
                     if (active != null) {
                         active.dismiss();
@@ -331,6 +338,7 @@ public final class GboardTextShortcutsSettingsFeature
                     text(ctx, R.string.gboard_text_shortcuts_from_clipboard),
                     tonalBg,
                     tonalFg,
+                    tonalStroke,
                     rippleColor,
                     42);
             pasteBtn.setOnClickListener(v -> {
@@ -364,6 +372,7 @@ public final class GboardTextShortcutsSettingsFeature
                     text(ctx, R.string.gboard_patches_dialog_cancel),
                     cancelBg,
                     cancelFg,
+                    0,
                     rippleColor,
                     44);
             cancelBtn.setOnClickListener(v -> {
@@ -382,6 +391,7 @@ public final class GboardTextShortcutsSettingsFeature
                     text(ctx, R.string.gboard_text_shortcuts_save),
                     saveBg,
                     saveFg,
+                    0,
                     rippleColor,
                     44);
             saveBtn.setOnClickListener(v -> {
@@ -406,12 +416,13 @@ public final class GboardTextShortcutsSettingsFeature
             container.addView(primaryRow, primaryRowLp);
 
             if (existing != null) {
-                int deleteStroke = dark ? Color.parseColor("#6E3A36") : Color.parseColor("#F1C0BC");
+                int deleteStroke = dark ? Color.parseColor("#EF5350") : Color.parseColor("#D93025");
+                int deleteFg = dark ? Color.parseColor("#FF8A80") : Color.parseColor("#D93025");
                 Button deleteBtn = createDialogOutlinedButton(
                         ctx,
                         text(ctx, R.string.gboard_text_shortcuts_delete),
                         deleteStroke,
-                        cancelFg,
+                        deleteFg,
                         rippleColor,
                         40);
                 deleteBtn.setOnClickListener(v -> {
@@ -447,6 +458,12 @@ public final class GboardTextShortcutsSettingsFeature
                         && !activity.isFinishing()
                         && !activity.isDestroyed()) {
                     activity.finish();
+                    try {
+                        activity.overridePendingTransition(0, 0);
+                    } catch (Throwable ignored) {
+                    }
+                } else if (activityContent != null) {
+                    activityContent.setAlpha(1f);
                 }
             });
             Window win = dialog.getWindow();
@@ -464,6 +481,7 @@ public final class GboardTextShortcutsSettingsFeature
             String label,
             int bgColor,
             int fgColor,
+            int strokeColor,
             int rippleColor,
             int heightDp) {
         Button button = new Button(ctx);
@@ -483,6 +501,9 @@ public final class GboardTextShortcutsSettingsFeature
         button.setStateListAnimator(null);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(bgColor);
+        if (strokeColor != 0) {
+            shape.setStroke(Math.max(1, dp(ctx, 1)), strokeColor);
+        }
         shape.setCornerRadius(dp(ctx, Math.max(12, heightDp / 2)));
         button.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(rippleColor), shape, shape));
@@ -497,7 +518,7 @@ public final class GboardTextShortcutsSettingsFeature
             int rippleColor,
             int heightDp) {
         Button button = createDialogPillButton(
-                ctx, label, Color.TRANSPARENT, fgColor, rippleColor, heightDp);
+                ctx, label, Color.TRANSPARENT, fgColor, 0, rippleColor, heightDp);
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(Color.TRANSPARENT);
         shape.setStroke(Math.max(1, dp(ctx, 1)), strokeColor);

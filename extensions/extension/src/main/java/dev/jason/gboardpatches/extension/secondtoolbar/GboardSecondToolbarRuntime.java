@@ -94,6 +94,7 @@ public final class GboardSecondToolbarRuntime {
     private static volatile int lastValidLiquidGlassUiMode = -1;
     private static volatile Integer lastValidFrostedScrim;
     private static volatile int lastValidFrostedUiMode = -1;
+    private static volatile Integer lastLoggedFrostedScrim;
     private static long sessionGeneration;
     private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static WeakReference<EditorInfo> activeEditor = new WeakReference<>(null);
@@ -1255,7 +1256,9 @@ public final class GboardSecondToolbarRuntime {
             surfaceView.setBackground(new ColorDrawable(targetColor));
             changed = true;
         }
-        if (changed && dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.isEnabled()) {
+        if (changed && dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.isEnabled()
+                && (lastLoggedFrostedScrim == null || lastLoggedFrostedScrim.intValue() != targetColor)) {
+            lastLoggedFrostedScrim = targetColor;
             dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
                     "SecondToolbar",
                     "frostedScrim color=#" + Integer.toHexString(targetColor)
