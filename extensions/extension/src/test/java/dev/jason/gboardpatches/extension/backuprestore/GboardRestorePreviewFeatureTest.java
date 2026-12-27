@@ -42,6 +42,16 @@ public final class GboardRestorePreviewFeatureTest {
                                         "string · old",
                                         "string · new"),
                                 new GboardPatchesBackupManager.KeyChange(
+                                        "user_contacts_count",
+                                        GboardPatchesBackupManager.ChangeStatus.CHANGED,
+                                        "int · 3344",
+                                        "int · 2776"),
+                                new GboardPatchesBackupManager.KeyChange(
+                                        "clipboard_pinned_item_char_number",
+                                        GboardPatchesBackupManager.ChangeStatus.CHANGED,
+                                        "string · 1 2 3",
+                                        "string · 1 2"),
+                                new GboardPatchesBackupManager.KeyChange(
                                         "pref_frosted_glass_enabled",
                                         GboardPatchesBackupManager.ChangeStatus.UNCHANGED,
                                         "boolean · false",
@@ -58,7 +68,7 @@ public final class GboardRestorePreviewFeatureTest {
                                         "boolean · true")));
         GboardPatchesBackupManager.RestorePreview preview =
                 new GboardPatchesBackupManager.RestorePreview(
-                        Arrays.asList(core, clipboard), 0, 2, 0, 2);
+                        Arrays.asList(core, clipboard), 0, 4, 0, 2);
 
         Set<String> selected = new LinkedHashSet<>(Arrays.asList("core", "clipboard"));
         GboardPatchesRestorePreviewFeature feature =
@@ -77,13 +87,25 @@ public final class GboardRestorePreviewFeatureTest {
         assertNotNull(screen.getPrimaryAction());
         assertTrue(screen.getPrimaryAction().isEnabled());
 
-        // Deselecting the only module with changes disables primary action in-place
+        // Deselecting the only module with changes disables primary action with clear "No changes" label
         feature.toggleModuleSelection(host, "core");
         assertFalse(feature.canRestoreNow());
         assertFalse(host.lastPrimaryEnabled);
+        assertEquals("No changes", host.lastPrimaryTitle);
 
         // Selecting all restores primary action
         feature.setModulesSelected(host, Arrays.asList("core", "clipboard"), true);
+        assertTrue(feature.canRestoreNow());
+        assertTrue(host.lastPrimaryEnabled);
+
+        // Switching to Custom mode enables per-key selection
+        feature.switchPickerMode(host, GboardRestorePickerView.PickerMode.CUSTOM);
+        assertEquals(GboardRestorePickerView.PickerMode.CUSTOM, feature.getPickerMode());
+        assertTrue(feature.canRestoreNow());
+        feature.toggleKeySelection(host, "core", "pref_amoled_black_enabled");
+        assertFalse(feature.canRestoreNow());
+        assertFalse(host.lastPrimaryEnabled);
+        feature.toggleKeySelection(host, "core", "pref_amoled_black_enabled");
         assertTrue(feature.canRestoreNow());
         assertTrue(host.lastPrimaryEnabled);
     }

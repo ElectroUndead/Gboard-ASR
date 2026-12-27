@@ -3619,8 +3619,10 @@ public final class GboardPatchesSettingsActivity extends Activity
             return;
         }
         int horizontal = fullBleed ? 0 : dp(16);
-        contentColumn.setPadding(
-                horizontal, 0, horizontal, contentBottomPaddingPx + restartBannerExtraPaddingPx);
+        int bottom = screenActionExtraOffsetPx > 0
+                ? dp(16)
+                : contentBottomPaddingPx + restartBannerExtraPaddingPx;
+        contentColumn.setPadding(horizontal, 0, horizontal, bottom);
     }
 
     private void scheduleDeferredRender() {
@@ -3989,6 +3991,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             screenActionContainer.setVisibility(View.VISIBLE);
             screenActionExtraOffsetPx = dp(PRIMARY_ACTION_FAB_CLEARANCE_DP);
         }
+        applyContentColumnPadding(contentFullBleed);
         applyScreenActionContainerPadding();
         syncKeyboardPreviewBottomOffset(false);
         toolbarTitleForced = fullBleed;
@@ -6277,6 +6280,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             primaryActionTitleView = null;
             primaryActionSummaryView = null;
             screenActionExtraOffsetPx = 0;
+            applyContentColumnPadding(contentFullBleed);
             syncKeyboardPreviewBottomOffset(false);
         }
 

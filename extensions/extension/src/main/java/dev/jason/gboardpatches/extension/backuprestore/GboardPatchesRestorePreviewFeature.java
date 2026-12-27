@@ -73,7 +73,10 @@ final class GboardPatchesRestorePreviewFeature
             "pref_settings_homepage_force_new_guard_recovered",
             "pref_settings_homepage_force_new_trial_armed",
             "pref_settings_homepage_force_new_trial_expired",
-            "pref_settings_homepage_force_new_trial_expires_at"
+            "pref_settings_homepage_force_new_trial_expires_at",
+            "clipboard_pinned_item_char_number",
+            "clipboard_pinned_item_word_number",
+            "user_contacts_count"
     ));
 
     private static final Map<String, Integer> KEY_TITLE_RES = new HashMap<>();
@@ -265,16 +268,19 @@ final class GboardPatchesRestorePreviewFeature
         KEY_TITLE_RES.put("one_handed_keyboard_mode_data", R.string.gboard_backup_key_one_handed_layout);
         KEY_TITLE_RES.put("recent_theme_spec_json_array", R.string.gboard_backup_key_recent_themes);
         KEY_TITLE_RES.put("previously_enabled_entries", R.string.gboard_backup_key_previous_layouts);
+        KEY_TITLE_RES.put("enable_fast_access_bar", R.string.gboard_patches_fast_access_bar_title);
     }
 
     private final Context context;
     private final String json;
     private final Set<String> allModuleIds;
     private final Set<String> selectedModuleIds;
+    private final Map<String, Set<String>> selectedKeysByModule = new HashMap<>();
     private final Set<String> expandedModuleIds = new HashSet<>();
     private final Map<GboardPatchesBackupManager.RestoreMode, GboardPatchesBackupManager.RestorePreview>
             previewCache = new EnumMap<>(GboardPatchesBackupManager.RestoreMode.class);
     private GboardPatchesBackupManager.RestoreMode restoreMode;
+    private GboardRestorePickerView.PickerMode pickerMode;
     private GboardPatchesBackupManager.RestorePreview preview;
     private String searchQuery = "";
     private GboardRestorePickerView activePickerView;
@@ -304,6 +310,9 @@ final class GboardPatchesRestorePreviewFeature
         this.restoreMode = restoreMode == null
                 ? GboardPatchesBackupManager.RestoreMode.MERGE
                 : restoreMode;
+        this.pickerMode = this.restoreMode == GboardPatchesBackupManager.RestoreMode.REPLACE
+                ? GboardRestorePickerView.PickerMode.REPLACE
+                : GboardRestorePickerView.PickerMode.MERGE;
         this.preview = preview;
         if (preview != null) {
             previewCache.put(this.restoreMode, preview);
@@ -331,13 +340,18 @@ final class GboardPatchesRestorePreviewFeature
                             new GboardRestorePickerView.Callbacks() {
                                 @Override
                                 public void onModeChanged(
-                                        GboardPatchesBackupManager.RestoreMode mode) {
-                                    switchRestoreMode(viewHost, mode);
+                                        GboardRestorePickerView.PickerMode mode) {
+                                    switchPickerMode(viewHost, mode);
                                 }
 
                                 @Override
                                 public void onModuleSelectionToggled(String moduleId) {
                                     toggleModuleSelection(viewHost, moduleId);
+                                }
+
+                                @Override
+                                public void onKeySelectionToggled(String moduleId, String rawKey) {
+                                    toggleKeySelection(viewHost, moduleId, rawKey);
                                 }
 
                                 @Override
@@ -365,9 +379,10 @@ final class GboardPatchesRestorePreviewFeature
                             });
                     activePickerView = picker;
                     picker.renderState(
-                            restoreMode,
+                            pickerMode,
                             buildModuleItems(),
                             selectedModuleIds,
+                            selectedKeysByModule,
                             expandedModuleIds,
                             searchQuery);
                     return picker;
@@ -400,6 +415,10 @@ final class GboardPatchesRestorePreviewFeature
         return restoreMode;
     }
 
+    GboardRestorePickerView.PickerMode getPickerMode() {
+        return pickerMode;
+    }
+
     Set<String> getSelectedModuleIds() {
         return Collections.unmodifiableSet(selectedModuleIds);
     }
@@ -429,6 +448,7 @@ final class GboardPatchesRestorePreviewFeature
                     }
                 }
                 visibleChanges.add(new GboardRestorePickerView.KeyItem(
+                        key.getKey(),
                         formatKeyTitle(context, key.getKey()),
                         changeStatus(key.getStatus()),
                         changeValueDetail(key),
@@ -448,6 +468,9 @@ final class GboardPatchesRestorePreviewFeature
     }
 
     boolean canRestoreNow() {
+        if (pickerMode == GboardRestorePickerView.PickerMode.CUSTOM) {
+            return countSelectedCustomKeys() > 0;
+        }
         if (selectedModuleIds.isEmpty()) {
             return false;
         }
@@ -459,8 +482,29 @@ final class GboardPatchesRestorePreviewFeature
         return false;
     }
 
+    private int countSelectedCustomKeys() {
+        int total = 0;
+        for (GboardRestorePickerView.ModuleItem item : buildModuleItems()) {
+            Set<String> keys = selectedKeysByModule.get(item.moduleId);
+            if (keys == null || keys.isEmpty()) {
+                continue;
+            }
+            for (GboardRestorePickerView.KeyItem change : item.visibleChanges) {
+                if (keys.contains(change.rawKey)) {
+                    total++;
+                }
+            }
+        }
+        return total;
+    }
+
     private String buildPrimaryActionTitle() {
-        int count = selectedModuleIds.size();
+        if (!canRestoreNow()) {
+            return text(R.string.gboard_patches_backup_restore_preview_no_changes);
+        }
+        int count = pickerMode == GboardRestorePickerView.PickerMode.CUSTOM
+                ? countSelectedCustomKeys()
+                : selectedModuleIds.size();
         if (count > 0) {
             return text(R.string.gboard_patches_backup_restore_action_count, count);
         }
@@ -468,40 +512,103 @@ final class GboardPatchesRestorePreviewFeature
     }
 
     private String currentModeShortLabel() {
-        return restoreMode == GboardPatchesBackupManager.RestoreMode.MERGE
-                ? text(R.string.gboard_patches_backup_mode_merge_short)
-                : text(R.string.gboard_patches_backup_mode_replace_short);
+        return switch (pickerMode) {
+            case MERGE -> text(R.string.gboard_patches_backup_mode_merge_short);
+            case REPLACE -> text(R.string.gboard_patches_backup_mode_replace_short);
+            case CUSTOM -> text(R.string.gboard_patches_backup_mode_custom_short);
+        };
     }
 
-    void switchRestoreMode(
+    void switchPickerMode(
             GboardPatchesSettingsContract.FeatureHost host,
-            GboardPatchesBackupManager.RestoreMode newMode) {
-        if (newMode == null || newMode == restoreMode) {
+            GboardRestorePickerView.PickerMode newPickerMode) {
+        if (newPickerMode == null || newPickerMode == pickerMode) {
             return;
         }
-        GboardPatchesBackupManager.RestorePreview cached = previewCache.get(newMode);
-        if (cached == null) {
-            try {
-                cached = GboardPatchesBackupManager.inspectRestore(
-                        host.getContext(), json, allModuleIds, newMode);
-                previewCache.put(newMode, cached);
-            } catch (Throwable failure) {
-                GboardPatchesSettingsContract.showMessage(
-                        host, text(R.string.gboard_patches_backup_restore_failed));
-                return;
+        GboardPatchesBackupManager.RestoreMode targetBackendMode =
+                newPickerMode == GboardRestorePickerView.PickerMode.REPLACE
+                        ? GboardPatchesBackupManager.RestoreMode.REPLACE
+                        : GboardPatchesBackupManager.RestoreMode.MERGE;
+        if (targetBackendMode != restoreMode) {
+            GboardPatchesBackupManager.RestorePreview cached = previewCache.get(targetBackendMode);
+            if (cached == null) {
+                try {
+                    cached = GboardPatchesBackupManager.inspectRestore(
+                            host.getContext(), json, allModuleIds, targetBackendMode);
+                    previewCache.put(targetBackendMode, cached);
+                } catch (Throwable failure) {
+                    GboardPatchesSettingsContract.showMessage(
+                            host, text(R.string.gboard_patches_backup_restore_failed));
+                    return;
+                }
+            }
+            restoreMode = targetBackendMode;
+            preview = cached;
+        }
+        pickerMode = newPickerMode;
+        if (pickerMode == GboardRestorePickerView.PickerMode.CUSTOM
+                && selectedKeysByModule.isEmpty()) {
+            initializeCustomKeySelectionFromModules();
+        }
+        renderPickerAndPrimaryAction(host);
+    }
+
+    private void initializeCustomKeySelectionFromModules() {
+        selectedKeysByModule.clear();
+        for (GboardRestorePickerView.ModuleItem item : buildModuleItems()) {
+            if (!selectedModuleIds.contains(item.moduleId)) {
+                continue;
+            }
+            Set<String> keys = new LinkedHashSet<>();
+            for (GboardRestorePickerView.KeyItem change : item.visibleChanges) {
+                keys.add(change.rawKey);
+            }
+            if (!keys.isEmpty()) {
+                selectedKeysByModule.put(item.moduleId, keys);
             }
         }
-        restoreMode = newMode;
-        preview = cached;
-        renderPickerAndPrimaryAction(host);
     }
 
     void toggleModuleSelection(GboardPatchesSettingsContract.FeatureHost host, String moduleId) {
         if (moduleId == null) {
             return;
         }
-        if (!selectedModuleIds.remove(moduleId)) {
+        if (pickerMode == GboardRestorePickerView.PickerMode.CUSTOM) {
+            Set<String> existing = selectedKeysByModule.get(moduleId);
+            if (existing != null && !existing.isEmpty()) {
+                selectedKeysByModule.remove(moduleId);
+            } else {
+                Set<String> keys = new LinkedHashSet<>();
+                for (GboardRestorePickerView.ModuleItem item : buildModuleItems()) {
+                    if (moduleId.equals(item.moduleId)) {
+                        for (GboardRestorePickerView.KeyItem change : item.visibleChanges) {
+                            keys.add(change.rawKey);
+                        }
+                        break;
+                    }
+                }
+                if (!keys.isEmpty()) {
+                    selectedKeysByModule.put(moduleId, keys);
+                }
+            }
+        } else if (!selectedModuleIds.remove(moduleId)) {
             selectedModuleIds.add(moduleId);
+        }
+        renderPickerAndPrimaryAction(host);
+    }
+
+    void toggleKeySelection(
+            GboardPatchesSettingsContract.FeatureHost host, String moduleId, String rawKey) {
+        if (moduleId == null || rawKey == null) {
+            return;
+        }
+        Set<String> keys = selectedKeysByModule.computeIfAbsent(
+                moduleId, id -> new LinkedHashSet<>());
+        if (!keys.remove(rawKey)) {
+            keys.add(rawKey);
+        }
+        if (keys.isEmpty()) {
+            selectedKeysByModule.remove(moduleId);
         }
         renderPickerAndPrimaryAction(host);
     }
@@ -513,7 +620,27 @@ final class GboardPatchesRestorePreviewFeature
         if (moduleIds == null) {
             return;
         }
-        if (select) {
+        if (pickerMode == GboardRestorePickerView.PickerMode.CUSTOM) {
+            if (!select) {
+                for (String moduleId : moduleIds) {
+                    selectedKeysByModule.remove(moduleId);
+                }
+            } else {
+                Set<String> targetSet = new HashSet<>(moduleIds);
+                for (GboardRestorePickerView.ModuleItem item : buildModuleItems()) {
+                    if (!targetSet.contains(item.moduleId)) {
+                        continue;
+                    }
+                    Set<String> keys = new LinkedHashSet<>();
+                    for (GboardRestorePickerView.KeyItem change : item.visibleChanges) {
+                        keys.add(change.rawKey);
+                    }
+                    if (!keys.isEmpty()) {
+                        selectedKeysByModule.put(item.moduleId, keys);
+                    }
+                }
+            }
+        } else if (select) {
             selectedModuleIds.addAll(moduleIds);
         } else {
             selectedModuleIds.removeAll(moduleIds);
@@ -550,9 +677,10 @@ final class GboardPatchesRestorePreviewFeature
     private void renderPickerAndPrimaryAction(GboardPatchesSettingsContract.FeatureHost host) {
         if (activePickerView != null) {
             activePickerView.renderState(
-                    restoreMode,
+                    pickerMode,
                     buildModuleItems(),
                     selectedModuleIds,
+                    selectedKeysByModule,
                     expandedModuleIds,
                     searchQuery);
         }
@@ -567,8 +695,10 @@ final class GboardPatchesRestorePreviewFeature
         return new GboardRestorePickerView.Labels(
                 text(R.string.gboard_patches_backup_mode_merge_short),
                 text(R.string.gboard_patches_backup_mode_replace_short),
+                text(R.string.gboard_patches_backup_mode_custom_short),
                 text(R.string.gboard_patches_backup_mode_merge_desc),
                 text(R.string.gboard_patches_backup_mode_replace_desc),
+                text(R.string.gboard_patches_backup_mode_custom_warning),
                 text(R.string.gboard_patches_backup_restore_search_hint),
                 text(R.string.gboard_patches_backup_restore_select_all),
                 text(R.string.gboard_patches_backup_restore_deselect_all),
@@ -744,14 +874,28 @@ final class GboardPatchesRestorePreviewFeature
     }
 
     private void restore(GboardPatchesSettingsContract.FeatureHost host) {
-        if (selectedModuleIds.isEmpty()) {
+        if (!canRestoreNow()) {
             return;
         }
         try {
-            Set<String> targetModules = new LinkedHashSet<>(selectedModuleIds);
-            GboardPatchesBackupManager.RestoreResult result =
-                    GboardPatchesBackupManager.restoreBackup(
-                            host.getContext(), json, targetModules, restoreMode);
+            GboardPatchesBackupManager.RestoreResult result;
+            if (pickerMode == GboardRestorePickerView.PickerMode.CUSTOM) {
+                Map<String, Set<String>> snapshot = new HashMap<>();
+                for (Map.Entry<String, Set<String>> entry : selectedKeysByModule.entrySet()) {
+                    if (entry.getValue() != null && !entry.getValue().isEmpty()) {
+                        snapshot.put(entry.getKey(), new LinkedHashSet<>(entry.getValue()));
+                    }
+                }
+                if (snapshot.isEmpty()) {
+                    return;
+                }
+                result = GboardPatchesBackupManager.restoreBackup(
+                        host.getContext(), json, snapshot);
+            } else {
+                Set<String> targetModules = new LinkedHashSet<>(selectedModuleIds);
+                result = GboardPatchesBackupManager.restoreBackup(
+                        host.getContext(), json, targetModules, restoreMode);
+            }
             previewCache.clear();
             try {
                 preview = GboardPatchesBackupManager.inspectRestore(
