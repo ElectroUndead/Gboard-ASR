@@ -1180,15 +1180,17 @@ public final class GboardSecondToolbarRuntime {
                 ? (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 : -1;
         int customAlpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
-        Drawable source = findTaggedAreaBackground(headerHolder, HEADER_AREA_TAG_MARKER, 0);
+        Drawable source = unwrapThemeBackground(
+                findTaggedAreaBackground(headerHolder, HEADER_AREA_TAG_MARKER, 0));
         if (source == null) {
             ViewParent parent = toolbarView.getParent();
             if (parent instanceof View parentView) {
-                source = findTaggedAreaBackground(parentView, BODY_AREA_TAG_MARKER, 0);
+                source = unwrapThemeBackground(
+                        findTaggedAreaBackground(parentView, BODY_AREA_TAG_MARKER, 0));
             }
         }
         if (source == null) {
-            source = headerHolder.getBackground();
+            source = unwrapThemeBackground(headerHolder.getBackground());
         }
         Integer rgbSource = null;
         int sourceAlpha = -1;
@@ -1242,14 +1244,47 @@ public final class GboardSecondToolbarRuntime {
         } else {
             return;
         }
+        boolean changed = false;
         if (currentBg instanceof ColorDrawable existing) {
             if (existing.getColor() != targetColor) {
                 existing.setColor(targetColor);
                 surfaceView.invalidate();
+                changed = true;
             }
         } else {
             surfaceView.setBackground(new ColorDrawable(targetColor));
+            changed = true;
         }
+        if (changed && dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.isEnabled()) {
+            dev.jason.gboardpatches.extension.diagnostics.GboardLogManager.log(
+                    "SecondToolbar",
+                    "frostedScrim color=#" + Integer.toHexString(targetColor)
+                            + " src=" + (source == null ? "fallback" : source.getClass().getSimpleName()));
+        }
+    }
+
+    private static Drawable unwrapThemeBackground(Drawable drawable) {
+        Drawable current = drawable;
+        for (int depth = 0; depth < 8 && current != null; depth++) {
+            if (current instanceof RippleDrawable) {
+                return null;
+            }
+            String name = current.getClass().getName();
+            if (name.contains("GboardKeyEffectsBackgroundDrawable")) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                        && current instanceof android.graphics.drawable.DrawableWrapper wrapper) {
+                    current = wrapper.getDrawable();
+                    continue;
+                }
+                return null;
+            }
+            if (name.contains("GboardLiquidGlassKeyDrawable")
+                    || name.contains("FrostedGlass")) {
+                return null;
+            }
+            return current;
+        }
+        return null;
     }
 
     private static Drawable findTaggedAreaBackground(View current, String tagMarker, int depth) {

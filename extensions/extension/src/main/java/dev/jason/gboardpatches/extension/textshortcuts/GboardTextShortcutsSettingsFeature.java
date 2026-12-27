@@ -103,12 +103,21 @@ public final class GboardTextShortcutsSettingsFeature
                     GboardTextShortcutsSettings.setEnabled(ctx, checked);
                     GboardPatchesSettingsContract.refresh(host);
                 }));
-        controlRows.add(new GboardPatchesSettingsContract.CommandRow(
+        controlRows.add(new GboardPatchesSettingsContract.NavigationRow(
                 text(ctx, R.string.gboard_text_shortcuts_mode_title),
                 modeLabel(ctx, mode),
                 enabled,
-                () -> showModeDialog(host, mode),
-                buildModesPreviewSpec(ctx, mode)));
+                () -> showModeDialog(host, mode)));
+        GboardPatchesSettingsContract.NavigationRow previewRow =
+                new GboardPatchesSettingsContract.NavigationRow(
+                        text(ctx, R.string.gboard_patches_preview_label),
+                        text(ctx, R.string.gboard_text_shortcuts_mode_title),
+                        enabled,
+                        () -> GboardPatchesSettingsContract.showPreviewDialog(
+                                host, buildModesPreviewSpec(ctx, mode)));
+        previewRow.setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                .leadingIcon(GboardPatchesIcons.PLAY, "indigo"));
+        controlRows.add(previewRow);
         controlRows.add(new GboardPatchesSettingsContract.CommandRow(
                 text(ctx, R.string.gboard_text_shortcuts_add_title),
                 text(ctx, R.string.gboard_text_shortcuts_add_summary),

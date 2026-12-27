@@ -1043,6 +1043,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout cardsContainer = new LinearLayout(this);
         cardsContainer.setOrientation(LinearLayout.VERTICAL);
         cardsContainer.setPadding(dp(20), dp(4), dp(20), dp(4));
+        cardsContainer.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         List<GboardPatchesSettingsContract.PreviewMedia> previewMedia =
                 previewSpec.getMediaItems();
         List<VideoView> previewVideoViews = new ArrayList<VideoView>();
@@ -1097,7 +1098,8 @@ public final class GboardPatchesSettingsActivity extends Activity
                 cardsContainer.addView(previewRow);
             }
         }
-        sheet.addView(buildCappedScrollView(cardsContainer, 0.65f));
+        ScrollView previewScroll = buildCappedScrollView(cardsContainer, 0.65f);
+        sheet.addView(previewScroll);
 
         LinearLayout foot = new LinearLayout(this);
         foot.setOrientation(LinearLayout.VERTICAL);
@@ -1130,6 +1132,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             dialog.show();
             onManagedDialogShown();
             matchSheetWindow(dialog);
+            previewScroll.post(() -> previewScroll.scrollTo(0, 0));
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to show preview sheet", throwable);
         }
@@ -1739,6 +1742,8 @@ public final class GboardPatchesSettingsActivity extends Activity
                 compact ? dp(160) : dp(240)));
 
         VideoView videoView = new VideoView(this);
+        videoView.setFocusable(false);
+        videoView.setFocusableInTouchMode(false);
         videoView.setVideoURI(videoUri);
         videoView.setContentDescription(dialogTitle);
         videoView.setOnPreparedListener(mediaPlayer ->
