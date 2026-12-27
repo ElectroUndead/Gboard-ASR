@@ -8,6 +8,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -20,7 +21,12 @@ import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
-/** Immutable pre-restore difference review for the selected backup modules. */
+/**
+ * Unified One UI-inspired pre-restore screen:
+ * lets the user switch between Merge and Full replace, select/deselect whole modules
+ * safely (never half-splitting interdependent keys), search and inspect differences,
+ * and restore with a sticky bottom primary action.
+ */
 final class GboardPatchesRestorePreviewFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final int MAX_VALUE_CHARS = 72;
@@ -263,9 +269,15 @@ final class GboardPatchesRestorePreviewFeature
 
     private final Context context;
     private final String json;
+    private final Set<String> allModuleIds;
     private final Set<String> selectedModuleIds;
-    private final GboardPatchesBackupManager.RestoreMode restoreMode;
+    private final Set<String> expandedModuleIds = new HashSet<>();
+    private final Map<GboardPatchesBackupManager.RestoreMode, GboardPatchesBackupManager.RestorePreview>
+            previewCache = new EnumMap<>(GboardPatchesBackupManager.RestoreMode.class);
+    private GboardPatchesBackupManager.RestoreMode restoreMode;
     private GboardPatchesBackupManager.RestorePreview preview;
+    private String searchQuery = "";
+    private GboardRestorePickerView activePickerView;
 
     GboardPatchesRestorePreviewFeature(Context context, String json,
             Set<String> selectedModuleIds,
@@ -280,12 +292,22 @@ final class GboardPatchesRestorePreviewFeature
             GboardPatchesBackupManager.RestoreMode restoreMode) {
         this.context = context;
         this.json = json;
-        this.selectedModuleIds = Collections.unmodifiableSet(
-                new LinkedHashSet<>(selectedModuleIds));
-        this.preview = preview;
+        this.selectedModuleIds = new LinkedHashSet<>(selectedModuleIds);
+        LinkedHashSet<String> discoveredIds = new LinkedHashSet<>();
+        if (preview != null) {
+            for (GboardPatchesBackupManager.ModuleChange module : preview.getModules()) {
+                discoveredIds.add(module.getModuleId());
+            }
+        }
+        discoveredIds.addAll(this.selectedModuleIds);
+        this.allModuleIds = Collections.unmodifiableSet(discoveredIds);
         this.restoreMode = restoreMode == null
                 ? GboardPatchesBackupManager.RestoreMode.MERGE
                 : restoreMode;
+        this.preview = preview;
+        if (preview != null) {
+            previewCache.put(this.restoreMode, preview);
+        }
     }
 
     @Override
@@ -301,65 +323,265 @@ final class GboardPatchesRestorePreviewFeature
     @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
-        String modeName = restoreMode == GboardPatchesBackupManager.RestoreMode.MERGE
-                ? text(R.string.gboard_patches_backup_mode_merge)
-                : text(R.string.gboard_patches_backup_mode_replace);
-        List<GboardPatchesSettingsContract.StatusBlock> status = Collections.singletonList(
-                new GboardPatchesSettingsContract.StatusBlock(
-                        text(R.string.gboard_patches_backup_restore_preview_overall) + " · " + modeName,
-                        text(R.string.gboard_patches_backup_restore_preview_summary,
-                                preview.getAddedCount(), preview.getChangedCount(),
-                                preview.getRemovedCount(), preview.getUnchangedCount()),
-                        GboardPatchesSettingsContract.StatusTone.INFO));
-        List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
+        GboardPatchesSettingsContract.Row pickerRow =
+                new GboardPatchesSettingsContract.CustomViewRow(viewHost -> {
+                    GboardRestorePickerView picker = new GboardRestorePickerView(
+                            viewHost.getContext(),
+                            buildPickerLabels(),
+                            new GboardRestorePickerView.Callbacks() {
+                                @Override
+                                public void onModeChanged(
+                                        GboardPatchesBackupManager.RestoreMode mode) {
+                                    switchRestoreMode(viewHost, mode);
+                                }
+
+                                @Override
+                                public void onModuleSelectionToggled(String moduleId) {
+                                    toggleModuleSelection(viewHost, moduleId);
+                                }
+
+                                @Override
+                                public void onSelectModules(
+                                        List<String> moduleIds, boolean select) {
+                                    setModulesSelected(viewHost, moduleIds, select);
+                                }
+
+                                @Override
+                                public void onModuleExpandToggled(String moduleId) {
+                                    toggleModuleExpanded(viewHost, moduleId);
+                                }
+
+                                @Override
+                                public void onSetModulesExpanded(
+                                        List<String> moduleIds, boolean expanded) {
+                                    setModulesExpanded(viewHost, moduleIds, expanded);
+                                }
+
+                                @Override
+                                public void onSearchQueryChanged(String query) {
+                                    searchQuery = query == null ? "" : query;
+                                    renderPickerAndPrimaryAction(viewHost);
+                                }
+                            });
+                    activePickerView = picker;
+                    picker.renderState(
+                            restoreMode,
+                            buildModuleItems(),
+                            selectedModuleIds,
+                            expandedModuleIds,
+                            searchQuery);
+                    return picker;
+                });
+
+        List<GboardPatchesSettingsContract.Section> sections = Collections.singletonList(
+                new GboardPatchesSettingsContract.Section(
+                        null,
+                        null,
+                        GboardPatchesSettingsContract.SectionStyle.FULL_BLEED,
+                        Collections.singletonList(pickerRow)));
+
+        GboardPatchesSettingsContract.CommandRow primaryAction =
+                new GboardPatchesSettingsContract.CommandRow(
+                        buildPrimaryActionTitle(),
+                        currentModeShortLabel(),
+                        canRestoreNow(),
+                        () -> restore(host));
+
+        return new GboardPatchesSettingsContract.Screen(
+                getEntryTitle(), "Gboard", getEntryTitle(), null,
+                Collections.emptyList(),
+                sections,
+                GboardPatchesSettingsContract.RefreshPolicy.none(),
+                GboardPatchesSettingsContract.PanelStyle.FLAT,
+                primaryAction);
+    }
+
+    GboardPatchesBackupManager.RestoreMode getRestoreMode() {
+        return restoreMode;
+    }
+
+    Set<String> getSelectedModuleIds() {
+        return Collections.unmodifiableSet(selectedModuleIds);
+    }
+
+    List<GboardRestorePickerView.ModuleItem> buildModuleItems() {
+        List<GboardRestorePickerView.ModuleItem> items = new ArrayList<>();
+        if (preview == null) {
+            return items;
+        }
         for (GboardPatchesBackupManager.ModuleChange module : preview.getModules()) {
-            List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
-            int differenceCount = 0;
+            List<GboardRestorePickerView.KeyItem> visibleChanges = new ArrayList<>();
+            int added = 0;
+            int changed = 0;
+            int removed = 0;
+            int unchanged = 0;
             for (GboardPatchesBackupManager.KeyChange key : module.getKeys()) {
-                if (key.getStatus() == GboardPatchesBackupManager.ChangeStatus.UNCHANGED) {
-                    continue;
-                }
                 if (isTelemetryNoiseKey(key.getKey())) {
                     continue;
                 }
-                differenceCount++;
-                rows.add(new GboardPatchesSettingsContract.InfoRow(
-                        formatKeyTitle(context, key.getKey()), changeSummary(key), true));
+                switch (key.getStatus()) {
+                    case ADDED -> added++;
+                    case CHANGED -> changed++;
+                    case REMOVED -> removed++;
+                    case UNCHANGED -> {
+                        unchanged++;
+                        continue;
+                    }
+                }
+                visibleChanges.add(new GboardRestorePickerView.KeyItem(
+                        formatKeyTitle(context, key.getKey()),
+                        changeStatus(key.getStatus()),
+                        changeValueDetail(key),
+                        key.getStatus()));
             }
-            if (rows.isEmpty()) {
-                continue;
-            }
-            sections.add(new GboardPatchesSettingsContract.Section(
+            items.add(new GboardRestorePickerView.ModuleItem(
+                    module.getModuleId(),
                     GboardPatchesBackupManager.localizedModuleName(
                             context, module.getModuleId(), module.getModuleName()),
-                    text(R.string.gboard_patches_backup_restore_preview_module_summary,
-                            differenceCount),
-                    GboardPatchesSettingsContract.SectionStyle.DEFAULT,
-                    rows));
+                    visibleChanges,
+                    added,
+                    changed,
+                    removed,
+                    unchanged));
         }
-        if (sections.isEmpty()) {
-            sections.add(new GboardPatchesSettingsContract.Section(
-                    text(R.string.gboard_patches_backup_restore_preview_no_changes),
-                    null,
-                    GboardPatchesSettingsContract.SectionStyle.DEFAULT,
-                    Collections.singletonList(new GboardPatchesSettingsContract.InfoRow(
-                            text(R.string.gboard_patches_backup_restore_preview_no_changes),
-                            null,
-                            false))));
+        return items;
+    }
+
+    boolean canRestoreNow() {
+        if (selectedModuleIds.isEmpty()) {
+            return false;
         }
-        sections.add(new GboardPatchesSettingsContract.Section(
-                text(R.string.gboard_patches_backup_restore_action_title),
-                null,
-                GboardPatchesSettingsContract.SectionStyle.DEFAULT,
-                Collections.singletonList(
-                        GboardBackupActionCardFactory.create(
-                                text(R.string.gboard_patches_backup_restore_preview_action),
-                                null,
-                                preview.getDifferenceCount() > 0,
-                                () -> restore(host)))));
-        return new GboardPatchesSettingsContract.Screen(
-                getEntryTitle(), "Gboard", getEntryTitle(), null,
-                status, sections);
+        for (GboardRestorePickerView.ModuleItem item : buildModuleItems()) {
+            if (selectedModuleIds.contains(item.moduleId) && item.changeCount() > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String buildPrimaryActionTitle() {
+        int count = selectedModuleIds.size();
+        if (count > 0) {
+            return text(R.string.gboard_patches_backup_restore_action_count, count);
+        }
+        return text(R.string.gboard_patches_backup_restore_preview_action);
+    }
+
+    private String currentModeShortLabel() {
+        return restoreMode == GboardPatchesBackupManager.RestoreMode.MERGE
+                ? text(R.string.gboard_patches_backup_mode_merge_short)
+                : text(R.string.gboard_patches_backup_mode_replace_short);
+    }
+
+    void switchRestoreMode(
+            GboardPatchesSettingsContract.FeatureHost host,
+            GboardPatchesBackupManager.RestoreMode newMode) {
+        if (newMode == null || newMode == restoreMode) {
+            return;
+        }
+        GboardPatchesBackupManager.RestorePreview cached = previewCache.get(newMode);
+        if (cached == null) {
+            try {
+                cached = GboardPatchesBackupManager.inspectRestore(
+                        host.getContext(), json, allModuleIds, newMode);
+                previewCache.put(newMode, cached);
+            } catch (Throwable failure) {
+                GboardPatchesSettingsContract.showMessage(
+                        host, text(R.string.gboard_patches_backup_restore_failed));
+                return;
+            }
+        }
+        restoreMode = newMode;
+        preview = cached;
+        renderPickerAndPrimaryAction(host);
+    }
+
+    void toggleModuleSelection(GboardPatchesSettingsContract.FeatureHost host, String moduleId) {
+        if (moduleId == null) {
+            return;
+        }
+        if (!selectedModuleIds.remove(moduleId)) {
+            selectedModuleIds.add(moduleId);
+        }
+        renderPickerAndPrimaryAction(host);
+    }
+
+    void setModulesSelected(
+            GboardPatchesSettingsContract.FeatureHost host,
+            List<String> moduleIds,
+            boolean select) {
+        if (moduleIds == null) {
+            return;
+        }
+        if (select) {
+            selectedModuleIds.addAll(moduleIds);
+        } else {
+            selectedModuleIds.removeAll(moduleIds);
+        }
+        renderPickerAndPrimaryAction(host);
+    }
+
+    private void toggleModuleExpanded(
+            GboardPatchesSettingsContract.FeatureHost host, String moduleId) {
+        if (moduleId == null) {
+            return;
+        }
+        if (!expandedModuleIds.remove(moduleId)) {
+            expandedModuleIds.add(moduleId);
+        }
+        renderPickerAndPrimaryAction(host);
+    }
+
+    private void setModulesExpanded(
+            GboardPatchesSettingsContract.FeatureHost host,
+            List<String> moduleIds,
+            boolean expanded) {
+        if (moduleIds == null) {
+            return;
+        }
+        if (expanded) {
+            expandedModuleIds.addAll(moduleIds);
+        } else {
+            expandedModuleIds.removeAll(moduleIds);
+        }
+        renderPickerAndPrimaryAction(host);
+    }
+
+    private void renderPickerAndPrimaryAction(GboardPatchesSettingsContract.FeatureHost host) {
+        if (activePickerView != null) {
+            activePickerView.renderState(
+                    restoreMode,
+                    buildModuleItems(),
+                    selectedModuleIds,
+                    expandedModuleIds,
+                    searchQuery);
+        }
+        GboardPatchesSettingsContract.updatePrimaryAction(
+                host,
+                buildPrimaryActionTitle(),
+                currentModeShortLabel(),
+                canRestoreNow());
+    }
+
+    private GboardRestorePickerView.Labels buildPickerLabels() {
+        return new GboardRestorePickerView.Labels(
+                text(R.string.gboard_patches_backup_mode_merge_short),
+                text(R.string.gboard_patches_backup_mode_replace_short),
+                text(R.string.gboard_patches_backup_mode_merge_desc),
+                text(R.string.gboard_patches_backup_mode_replace_desc),
+                text(R.string.gboard_patches_backup_restore_search_hint),
+                text(R.string.gboard_patches_backup_restore_select_all),
+                text(R.string.gboard_patches_backup_restore_deselect_all),
+                text(R.string.gboard_patches_backup_restore_select_matches),
+                text(R.string.gboard_patches_backup_restore_clear_matches),
+                text(R.string.gboard_patches_backup_restore_expand_all),
+                text(R.string.gboard_patches_backup_restore_collapse_all),
+                text(R.string.gboard_patches_backup_restore_module_up_to_date),
+                text(R.string.gboard_patches_backup_restore_no_matches),
+                text(R.string.gboard_patches_backup_restore_preview_no_changes),
+                GboardSettingsText.get(context, R.string.gboard_patches_backup_restore_selected_modules),
+                GboardSettingsText.get(context, R.string.gboard_patches_backup_restore_preview_summary),
+                GboardSettingsText.get(context, R.string.gboard_patches_backup_restore_preview_module_summary));
     }
 
     private static boolean isTelemetryNoiseKey(String key) {
@@ -407,7 +629,7 @@ final class GboardPatchesRestorePreviewFeature
         return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 
-    private String changeSummary(GboardPatchesBackupManager.KeyChange key) {
+    private String changeValueDetail(GboardPatchesBackupManager.KeyChange key) {
         String rawKey = key.getKey();
         String current = key.getCurrentValue() == null
                 ? text(R.string.gboard_patches_backup_restore_preview_absent)
@@ -416,14 +638,13 @@ final class GboardPatchesRestorePreviewFeature
                 ? text(R.string.gboard_patches_backup_restore_preview_absent)
                 : formatValueDisplay(context, rawKey, key.getBackupValue());
         return switch (key.getStatus()) {
-            case ADDED -> changeStatus(key.getStatus()) + " · " + backup;
-            case REMOVED -> changeStatus(key.getStatus()) + " · " + current;
+            case ADDED -> backup;
+            case REMOVED -> current;
             case CHANGED, UNCHANGED -> {
                 if (current.length() <= 24 && backup.length() <= 24) {
-                    yield changeStatus(key.getStatus()) + " · " + current + " → " + backup;
+                    yield current + " → " + backup;
                 }
-                yield changeStatus(key.getStatus())
-                        + "\n" + text(R.string.gboard_patches_backup_restore_preview_current, current)
+                yield text(R.string.gboard_patches_backup_restore_preview_current, current)
                         + "\n" + text(R.string.gboard_patches_backup_restore_preview_backup, backup);
             }
         };
@@ -523,13 +744,19 @@ final class GboardPatchesRestorePreviewFeature
     }
 
     private void restore(GboardPatchesSettingsContract.FeatureHost host) {
+        if (selectedModuleIds.isEmpty()) {
+            return;
+        }
         try {
+            Set<String> targetModules = new LinkedHashSet<>(selectedModuleIds);
             GboardPatchesBackupManager.RestoreResult result =
                     GboardPatchesBackupManager.restoreBackup(
-                            host.getContext(), json, selectedModuleIds, restoreMode);
+                            host.getContext(), json, targetModules, restoreMode);
+            previewCache.clear();
             try {
                 preview = GboardPatchesBackupManager.inspectRestore(
-                        host.getContext(), json, selectedModuleIds, restoreMode);
+                        host.getContext(), json, allModuleIds, restoreMode);
+                previewCache.put(restoreMode, preview);
             } catch (Throwable ignored) {
                 // The restore result remains authoritative if refreshing the preview fails.
             }

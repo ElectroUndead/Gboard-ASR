@@ -172,6 +172,9 @@ public final class GboardPatchesSettingsContract {
 
         default void showMessage(String message) {
         }
+
+        default void updatePrimaryAction(String title, String summary, boolean enabled) {
+        }
     }
 
     public static void refresh(FeatureHost host) {
@@ -290,6 +293,11 @@ public final class GboardPatchesSettingsContract {
 
     public static void showMessage(FeatureHost host, String message) {
         submit(host, adapter -> adapter.showMessage(message));
+    }
+
+    public static void updatePrimaryAction(
+            FeatureHost host, String title, String summary, boolean enabled) {
+        submit(host, adapter -> adapter.updatePrimaryAction(title, summary, enabled));
     }
 
     private static void submit(FeatureHost host, Intent intent) {
