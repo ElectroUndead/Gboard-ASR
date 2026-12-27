@@ -3572,7 +3572,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                             dp(16), dp(8), dp(16), dp(16) + bottomInset);
                 }
                 if (keyboardPreviewController != null) {
-                    keyboardPreviewController.updateSafeAreaInsets(rightInset,
+                    keyboardPreviewController.updateSafeAreaInsets(resolveRightInset(insets),
                             bottomInset);
                 }
             } catch (Throwable throwable) {
