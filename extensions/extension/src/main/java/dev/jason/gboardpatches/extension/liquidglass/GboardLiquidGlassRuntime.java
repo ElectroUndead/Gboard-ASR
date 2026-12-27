@@ -66,7 +66,7 @@ public final class GboardLiquidGlassRuntime {
     private static final String SIDE_FRAME_TAG = ".side-frame-button";
 
     private static final long CONFIG_CACHE_TTL_MS = 250L;
-    private static final long PERIODIC_RECONCILE_INTERVAL_MS = 1000L;
+    private static final long PERIODIC_RECONCILE_INTERVAL_MS = 250L;
     private static final int DARK_ICON_TINT = 0xFFF1F3F4;
     private static final int LIGHT_ICON_TINT = 0xFF1F2329;
     private static final PorterDuffColorFilter DARK_ICON_FILTER =
