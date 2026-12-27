@@ -49,36 +49,189 @@ final class GboardPatchesRestorePreviewFeature
             "recent_backup",
             "recent_restore",
             "scribe_partial_commit_word_num",
-            "user_noticed_rounded_key"
+            "user_noticed_rounded_key",
+            "pref_liquid_glass_tuned_v20",
+            "pref_liquid_glass_warning_dismissed",
+            "pref_shift_case_cycling_default_off_v427",
+            "pref_v428_defaults_migrated",
+            "pref_last_seen_whats_new_version",
+            "pref_second_toolbar_catalog_json",
+            "pref_auto_backup_last_attempt_at",
+            "pref_auto_backup_last_error",
+            "pref_auto_backup_last_success_at",
+            "pref_restart_restore_crash_recovery_clean_flag",
+            "pref_samsung_haptics_saved_stock_vibrate",
+            "pref_custom_key_sounds_saved_stock",
+            "pref_settings_homepage_force_new_guard_pending",
+            "pref_settings_homepage_force_new_guard_pending_at",
+            "pref_settings_homepage_force_new_guard_recovered",
+            "pref_settings_homepage_force_new_trial_armed",
+            "pref_settings_homepage_force_new_trial_expired",
+            "pref_settings_homepage_force_new_trial_expires_at"
     ));
 
     private static final Map<String, Integer> KEY_TITLE_RES = new HashMap<>();
     static {
         KEY_TITLE_RES.put("pref_editing_access_points_select_all_when_unselected", R.string.gboard_patches_long_press_quick_actions_select_all_title);
         KEY_TITLE_RES.put("pref_force_split_keyboard_enabled", R.string.gboard_patches_split_keyboard_toggle_title);
+        KEY_TITLE_RES.put("pref_auto_split_keyboard_enabled", R.string.gboard_patches_split_keyboard_auto_title);
         KEY_TITLE_RES.put("pref_frosted_glass_enabled", R.string.gboard_patches_frosted_glass_enabled_title);
+        KEY_TITLE_RES.put("pref_frosted_glass_blur_radius_px", R.string.gboard_patches_frosted_glass_radius_title);
+        KEY_TITLE_RES.put("pref_frosted_glass_transparency_mode", R.string.gboard_patches_frosted_glass_transparency_title);
+        KEY_TITLE_RES.put("pref_frosted_glass_key_transparency_mode", R.string.gboard_patches_frosted_glass_key_transparency_title);
         KEY_TITLE_RES.put("pref_frosted_glass_body_alpha", R.string.gboard_patches_frosted_glass_transparency_title);
         KEY_TITLE_RES.put("pref_frosted_glass_custom_opacity", R.string.gboard_patches_frosted_glass_opacity_title);
         KEY_TITLE_RES.put("pref_frosted_glass_header_alpha", R.string.gboard_patches_frosted_glass_transparency_title);
         KEY_TITLE_RES.put("pref_frosted_glass_key_custom_opacity", R.string.gboard_patches_frosted_glass_key_opacity_title);
         KEY_TITLE_RES.put("pref_frosted_glass_keytop_alpha", R.string.gboard_patches_frosted_glass_key_transparency_title);
         KEY_TITLE_RES.put("pref_frosted_glass_seamless_nav_bar", R.string.gboard_patches_frosted_glass_seamless_nav_bar_title);
+        KEY_TITLE_RES.put("pref_seamless_nav_bar_enabled", R.string.gboard_patches_frosted_glass_seamless_nav_bar_title);
+        KEY_TITLE_RES.put("pref_amoled_black_enabled", R.string.gboard_patches_amoled_black_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_enabled", R.string.gboard_patches_liquid_glass_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_backdrop_opacity", R.string.gboard_patches_liquid_glass_backdrop_opacity_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_depth", R.string.gboard_patches_liquid_glass_depth_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_dispersion", R.string.gboard_patches_liquid_glass_dispersion_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_edge_intensity", R.string.gboard_patches_liquid_glass_edge_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_frost", R.string.gboard_patches_liquid_glass_frost_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_jelly_enabled", R.string.gboard_patches_liquid_glass_jelly_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_lens_enabled", R.string.gboard_patches_liquid_glass_lens_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_popup_opacity_enabled", R.string.gboard_patches_liquid_glass_popup_opacity_enabled_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_popup_opacity", R.string.gboard_patches_liquid_glass_popup_opacity_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_press_squish", R.string.gboard_patches_liquid_glass_squish_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_refraction", R.string.gboard_patches_liquid_glass_refraction_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_release_click", R.string.gboard_patches_liquid_glass_release_click_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_release_click_strength", R.string.gboard_patches_liquid_glass_release_click_strength_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_thickness", R.string.gboard_patches_liquid_glass_thickness_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_tilt_light_enabled", R.string.gboard_patches_liquid_glass_tilt_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_tint_intensity", R.string.gboard_patches_liquid_glass_tint_title);
+        KEY_TITLE_RES.put("pref_liquid_glass_translate_glow", R.string.gboard_patches_liquid_glass_translate_glow_title);
         KEY_TITLE_RES.put("pref_highlight_new_settings_days", R.string.gboard_patches_highlight_new_settings_title);
         KEY_TITLE_RES.put("pref_key_effects_enabled", R.string.gboard_patches_key_effects_enable_title);
+        KEY_TITLE_RES.put("pref_key_effects_master_enabled", R.string.gboard_patches_key_effects_enable_title);
         KEY_TITLE_RES.put("pref_key_effects_mode", R.string.gboard_patches_key_effects_mode_title);
         KEY_TITLE_RES.put("pref_key_effects_palette", R.string.gboard_patches_key_effects_palette_title);
         KEY_TITLE_RES.put("pref_key_effects_intensity", R.string.gboard_patches_key_effects_intensity_title);
         KEY_TITLE_RES.put("pref_key_effects_key_color_mode", R.string.gboard_patches_key_effects_keycolor_title);
+        KEY_TITLE_RES.put("pref_key_effects_key_color_palette", R.string.gboard_patches_key_effects_keycolor_title);
         KEY_TITLE_RES.put("pref_key_effects_key_motion", R.string.gboard_patches_key_effects_motion_title);
+        KEY_TITLE_RES.put("pref_key_effects_key_motion_mode", R.string.gboard_patches_key_effects_motion_title);
         KEY_TITLE_RES.put("pref_key_effects_suggestion_motion", R.string.gboard_patches_key_effects_motion_suggestions_title);
+        KEY_TITLE_RES.put("pref_key_effects_motion_on_suggestions", R.string.gboard_patches_key_effects_motion_suggestions_title);
+        KEY_TITLE_RES.put("pref_key_effects_delete_hold_sound_enabled", R.string.gboard_patches_custom_sounds_delete_hold_sound_title);
+        KEY_TITLE_RES.put("pref_key_effects_delete_hold_haptic_enabled", R.string.gboard_patches_custom_sounds_delete_hold_haptic_title);
+        KEY_TITLE_RES.put("pref_custom_key_sounds_enabled", R.string.gboard_patches_custom_sounds_title);
+        KEY_TITLE_RES.put("pref_custom_key_sounds_pack_name", R.string.gboard_patches_custom_sounds_pack_title);
+        KEY_TITLE_RES.put("pref_custom_key_sounds_volume", R.string.gboard_patches_custom_sounds_volume_title);
+        KEY_TITLE_RES.put("pref_custom_theme_enabled", R.string.gboard_patches_custom_theme_title);
         KEY_TITLE_RES.put("pref_long_press_quick_actions_enabled", R.string.gboard_patches_long_press_quick_actions_enabled_title);
+        KEY_TITLE_RES.put("pref_long_press_quick_actions_globe_drag_enabled", R.string.gboard_patches_long_press_quick_actions_globe_drag_title);
+        KEY_TITLE_RES.put("pref_long_press_quick_actions_all_layouts", R.string.gboard_patches_long_press_quick_actions_all_layouts_title);
         KEY_TITLE_RES.put("pref_long_press_quick_actions_disable_enter_one_handed", R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_title);
         KEY_TITLE_RES.put("pref_long_press_quick_actions_select_all_when_unselected", R.string.gboard_patches_long_press_quick_actions_select_all_title);
+        KEY_TITLE_RES.put("pref_long_press_quick_actions_whatsapp_enter_key", R.string.gboard_patches_whatsapp_enter_title);
+        KEY_TITLE_RES.put("pref_long_press_quick_actions_circle_to_search_enter_key", R.string.gboard_patches_circle_to_search_enter_title);
         KEY_TITLE_RES.put("pref_rounded_keyboard_enabled", R.string.gboard_patches_rounded_keyboard_enabled_title);
+        KEY_TITLE_RES.put("pref_rounded_keyboard_panel_enabled", R.string.gboard_patches_rounded_keyboard_enabled_title);
         KEY_TITLE_RES.put("pref_rounded_keyboard_mode", R.string.gboard_patches_rounded_keyboard_mode_title);
+        KEY_TITLE_RES.put("pref_rounded_keyboard_panel_mode", R.string.gboard_patches_rounded_keyboard_mode_title);
         KEY_TITLE_RES.put("pref_rounded_keyboard_panel_top_radius_dp", R.string.gboard_patches_rounded_keyboard_top_radius_title);
         KEY_TITLE_RES.put("pref_rounded_keyboard_panel_bottom_radius_dp", R.string.gboard_patches_rounded_keyboard_bottom_radius_title);
+        KEY_TITLE_RES.put("pref_clipboard_enabled", R.string.gboard_patches_clipboard_title);
+        KEY_TITLE_RES.put("pref_clipboard_ttl_ms", R.string.gboard_patches_pref_ttl);
+        KEY_TITLE_RES.put("pref_clipboard_ttl_custom_minutes", R.string.gboard_patches_custom_ttl_dialog_title);
+        KEY_TITLE_RES.put("pref_clipboard_max_count", R.string.gboard_patches_pref_max_count);
+        KEY_TITLE_RES.put("pref_clipboard_max_count_custom", R.string.gboard_patches_custom_max_count_dialog_title);
+        KEY_TITLE_RES.put("pref_clipboard_content_max_lines", R.string.gboard_patches_pref_content_max_lines);
+        KEY_TITLE_RES.put("pref_clipboard_content_max_lines_custom", R.string.gboard_patches_custom_content_max_lines_dialog_title);
+        KEY_TITLE_RES.put("pref_clipboard_column_count", R.string.gboard_patches_pref_clipboard_columns);
+        KEY_TITLE_RES.put("pref_clipboard_show_countdown", R.string.gboard_patches_pref_show_expiry_countdown);
+        KEY_TITLE_RES.put("pref_clipboard_show_creation_time", R.string.gboard_patches_pref_show_creation_time);
+        KEY_TITLE_RES.put("pref_clipboard_show_order_index", R.string.gboard_patches_pref_show_order_index);
+        KEY_TITLE_RES.put("pref_clipboard_order_index_mode", R.string.gboard_patches_pref_order_index_direction);
+        KEY_TITLE_RES.put("pref_clipboard_show_sensitive_content", R.string.gboard_patches_clipboard_show_sensitive_content_title);
+        KEY_TITLE_RES.put("pref_clipboard_samsung_mode", R.string.gboard_patches_clipboard_samsung_mode_title);
+        KEY_TITLE_RES.put("pref_clipboard_clear_all_button", R.string.gboard_patches_clipboard_clear_all_button_title);
         KEY_TITLE_RES.put("pref_clipboard_backspace_button", R.string.gboard_patches_clipboard_backspace_button_title);
+        KEY_TITLE_RES.put("pref_clipboard_card_preview_limit_enabled", R.string.gboard_patches_clipboard_card_preview_limit_title);
+        KEY_TITLE_RES.put("pref_clipboard_text_char_limit", R.string.gboard_patches_clipboard_content_limit_title);
+        KEY_TITLE_RES.put("pref_language_models_enabled", R.string.language_models_title);
+        KEY_TITLE_RES.put("pref_language_models_observation_enabled", R.string.language_models_observation_title);
+        KEY_TITLE_RES.put("pref_language_models_delight", R.string.language_models_delight_title);
+        KEY_TITLE_RES.put("pref_language_models_grammar", R.string.language_models_grammar_title);
+        KEY_TITLE_RES.put("pref_language_models_hmm", R.string.language_models_hmm_title);
+        KEY_TITLE_RES.put("pref_language_models_key_correction", R.string.language_models_key_correction_title);
+        KEY_TITLE_RES.put("pref_language_models_lang_id", R.string.language_models_langid_title);
+        KEY_TITLE_RES.put("pref_language_models_mozc", R.string.language_models_mozc_title);
+        KEY_TITLE_RES.put("pref_language_models_mozc_spell", R.string.language_models_mozc_spell_title);
+        KEY_TITLE_RES.put("pref_language_models_nwp", R.string.language_models_nwp_title);
+        KEY_TITLE_RES.put("pref_language_models_saft", R.string.language_models_saft_title);
+        KEY_TITLE_RES.put("pref_quick_insert_enabled", R.string.gboard_patches_quick_insert_title);
+        KEY_TITLE_RES.put("quick_insert_enabled", R.string.gboard_patches_quick_insert_title);
+        KEY_TITLE_RES.put("pref_spacebar_language_swipe_enabled", R.string.gboard_patches_spacebar_language_swipe_title);
+        KEY_TITLE_RES.put("pref_spacebar_language_swipe_mode", R.string.gboard_patches_spacebar_language_swipe_title);
+        KEY_TITLE_RES.put("pref_spacebar_language_chevrons_enabled", R.string.gboard_patches_spacebar_language_chevrons_title);
+        KEY_TITLE_RES.put("pref_hide_language_switch_key", R.string.gboard_patches_hide_language_switch_key_title);
+        KEY_TITLE_RES.put("pref_spacebar_logo_enabled", R.string.gboard_patches_spacebar_logo_title);
+        KEY_TITLE_RES.put("pref_spacebar_logo_icon", R.string.gboard_patches_spacebar_logo_icon_title);
+        KEY_TITLE_RES.put("pref_spacebar_logo_color", R.string.gboard_patches_spacebar_logo_color_title);
+        KEY_TITLE_RES.put("pref_spacebar_logo_color_selection", R.string.gboard_patches_spacebar_logo_color_title);
+        KEY_TITLE_RES.put("pref_spacebar_logo_custom_color", R.string.gboard_patches_spacebar_logo_color_title);
+        KEY_TITLE_RES.put("pref_spacebar_logo_size_dp", R.string.gboard_patches_spacebar_logo_size_title);
+        KEY_TITLE_RES.put("pref_spacebar_logo_size_percent", R.string.gboard_patches_spacebar_logo_size_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_enabled", R.string.gboard_patches_second_toolbar_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_alignment", R.string.gboard_patches_second_toolbar_alignment_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_icon_scale_percent", R.string.gboard_patches_second_toolbar_icon_size_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_position", R.string.gboard_patches_second_toolbar_position_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_row_height_percent", R.string.gboard_patches_second_toolbar_row_height_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_toggle_enabled", R.string.gboard_patches_second_toolbar_toggle_ap_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_visible_count", R.string.gboard_patches_second_toolbar_visible_count_title);
+        KEY_TITLE_RES.put("pref_second_toolbar_tokens_json", R.string.gboard_patches_second_toolbar_edit_buttons_title);
+        KEY_TITLE_RES.put("pref_toolbar_round_chips_enabled", R.string.gboard_patches_toolbar_round_chips_title);
+        KEY_TITLE_RES.put("pref_toolbar_round_chips_menu_grid_enabled", R.string.gboard_patches_toolbar_round_chips_menu_grid_title);
+        KEY_TITLE_RES.put("pref_toolbar_round_chips_smooth_suggestions", R.string.gboard_patches_smooth_suggestions_title);
+        KEY_TITLE_RES.put("pref_toolbar_round_chips_smooth_suggestions_style", R.string.gboard_patches_smooth_suggestions_title);
+        KEY_TITLE_RES.put("pref_modern_keypress_haptics_enabled", R.string.gboard_patches_keypress_haptics_title);
+        KEY_TITLE_RES.put("pref_samsung_haptics_profile", R.string.gboard_patches_keypress_haptics_profile_title);
+        KEY_TITLE_RES.put("pref_samsung_haptics_custom_duration_ms", R.string.gboard_patches_keypress_haptics_duration_title);
+        KEY_TITLE_RES.put("pref_samsung_haptics_delete_accent", R.string.gboard_patches_keypress_haptics_delete_accent_title);
+        KEY_TITLE_RES.put("pref_samsung_haptics_cursor_swipe", R.string.gboard_patches_keypress_haptics_cursor_swipe_title);
+        KEY_TITLE_RES.put("pref_shift_case_cycling_enabled", R.string.gboard_patches_shift_case_title);
+        KEY_TITLE_RES.put("pref_shift_case_cycling_mode", R.string.gboard_patches_shift_case_title);
+        KEY_TITLE_RES.put("pref_shift_case_cycling_selection_only", R.string.gboard_patches_shift_case_selection_only_title);
+        KEY_TITLE_RES.put("pref_hide_long_press_accents_enabled", R.string.gboard_patches_hide_long_press_accents_title);
+        KEY_TITLE_RES.put("pref_hide_top_row_number_hints_enabled", R.string.gboard_patches_top_row_number_hints_title);
+        KEY_TITLE_RES.put("pref_cursor_magnifier_enabled", R.string.gboard_patches_cursor_magnifier_title);
+        KEY_TITLE_RES.put("pref_cursor_magnifier_center_lock", R.string.gboard_patches_cursor_magnifier_center_title);
+        KEY_TITLE_RES.put("pref_cursor_magnifier_position_mode", R.string.gboard_patches_cursor_magnifier_title);
+        KEY_TITLE_RES.put("pref_swipe_down_dismiss_keyboard_enabled", R.string.gboard_patches_swipe_dismiss_title);
+        KEY_TITLE_RES.put("pref_ocr_engine", R.string.gboard_patches_ocr_engine_title);
+        KEY_TITLE_RES.put("pref_floating_web_search_enabled", R.string.gboard_patches_floating_web_search_title);
+        KEY_TITLE_RES.put("pref_floating_web_search_browser_provider", R.string.gboard_patches_floating_web_search_browser_title);
+        KEY_TITLE_RES.put("pref_floating_web_search_start_page_mode", R.string.gboard_patches_floating_web_search_start_page_title);
+        KEY_TITLE_RES.put("pref_floating_web_search_custom_start_page_url", R.string.gboard_patches_floating_web_search_custom_url_title);
+        KEY_TITLE_RES.put("pref_floating_web_search_initial_height_percent", R.string.gboard_patches_floating_web_search_height_title);
+        KEY_TITLE_RES.put("pref_manual_incognito_feature_enabled", R.string.gboard_patches_manual_incognito_title);
+        KEY_TITLE_RES.put("pref_incognito_allow_clipboard", R.string.gboard_patches_manual_incognito_clipboard_title);
+        KEY_TITLE_RES.put("pref_incognito_allow_voice_typing", R.string.gboard_patches_manual_incognito_voice_title);
+        KEY_TITLE_RES.put("pref_ai_writing_tools_enabled", R.string.gboard_patches_ai_writing_tools_title);
+        KEY_TITLE_RES.put("pref_ai_writing_tools_all_keyboards_enabled", R.string.gboard_patches_ai_writing_tools_all_keyboards_title);
+        KEY_TITLE_RES.put("pref_ai_writing_tools_backend_type", R.string.gboard_patches_ai_writing_tools_backend_type_title);
+        KEY_TITLE_RES.put("pref_advanced_voice_typing_enabled", R.string.gboard_patches_advanced_voice_title);
+        KEY_TITLE_RES.put("pref_advanced_voice_backend", R.string.gboard_patches_advanced_voice_backend_title);
+        KEY_TITLE_RES.put("pref_advanced_voice_disable_voice_beep", R.string.gboard_patches_advanced_voice_disable_beep_title);
+        KEY_TITLE_RES.put("pref_advanced_voice_zh_tw_punctuation_enabled", R.string.gboard_patches_advanced_voice_zh_tw_punctuation_title);
+        KEY_TITLE_RES.put("pref_rambler_auto_stop_seconds", R.string.gboard_patches_advanced_voice_rambler_auto_stop_title);
+        KEY_TITLE_RES.put("pref_use_bluetooth_microphone_override_enabled", R.string.gboard_patches_bluetooth_microphone_title);
+        KEY_TITLE_RES.put("pref_access_point_count_enabled", R.string.gboard_patches_access_point_count_title);
+        KEY_TITLE_RES.put("pref_access_point_count_value", R.string.gboard_patches_access_point_count_value_title);
+        KEY_TITLE_RES.put("pref_close_proactive_suggestions_access_point_enabled", R.string.gboard_patches_close_proactive_suggestions_title);
+        KEY_TITLE_RES.put("pref_disable_gifs_stickers_enabled", R.string.gboard_patches_disable_gifs_stickers_title);
+        KEY_TITLE_RES.put("pref_symbol_footer_order", R.string.gboard_patches_symbol_footer_title);
+        KEY_TITLE_RES.put("pref_settings_homepage_mode", R.string.gboard_patches_settings_homepage_mode_title);
+        KEY_TITLE_RES.put("pref_diagnostics_log_enabled", R.string.gboard_patches_log_enabled_title);
+        KEY_TITLE_RES.put("pref_auto_backup_schedule", R.string.gboard_patches_auto_backup_schedule_title);
+        KEY_TITLE_RES.put("pref_auto_backup_tree_uri", R.string.gboard_patches_auto_backup_folder_title);
+        KEY_TITLE_RES.put("pref_text_shortcuts_enabled", R.string.gboard_text_shortcuts_title);
         KEY_TITLE_RES.put("pref_text_shortcuts_entries", R.string.gboard_text_shortcuts_title);
         KEY_TITLE_RES.put("pref_text_shortcuts_mode", R.string.gboard_text_shortcuts_mode_title);
         KEY_TITLE_RES.put("pref_typing_stats_enabled", R.string.gboard_patches_typing_stats_enable_title);
@@ -255,10 +408,10 @@ final class GboardPatchesRestorePreviewFeature
         String rawKey = key.getKey();
         String current = key.getCurrentValue() == null
                 ? text(R.string.gboard_patches_backup_restore_preview_absent)
-                : formatValueDisplay(rawKey, key.getCurrentValue());
+                : formatValueDisplay(context, rawKey, key.getCurrentValue());
         String backup = key.getBackupValue() == null
                 ? text(R.string.gboard_patches_backup_restore_preview_absent)
-                : formatValueDisplay(rawKey, key.getBackupValue());
+                : formatValueDisplay(context, rawKey, key.getBackupValue());
         return switch (key.getStatus()) {
             case ADDED -> changeStatus(key.getStatus()) + " · " + backup;
             case REMOVED -> changeStatus(key.getStatus()) + " · " + current;
@@ -273,11 +426,25 @@ final class GboardPatchesRestorePreviewFeature
         };
     }
 
-    private static String formatValueDisplay(String key, String raw) {
+    private static String formatValueDisplay(Context context, String key, String raw) {
         if (raw == null) {
             return "";
         }
         String val = stripTypePrefix(raw).trim();
+        if (context != null) {
+            if ("true".equals(val)) {
+                return GboardSettingsText.get(context, R.string.gboard_backup_value_on);
+            }
+            if ("false".equals(val)) {
+                return GboardSettingsText.get(context, R.string.gboard_backup_value_off);
+            }
+            if ("custom".equals(val)) {
+                return GboardSettingsText.get(context, R.string.gboard_patches_option_custom);
+            }
+            if ("infinite".equals(val)) {
+                return GboardSettingsText.get(context, R.string.gboard_patches_option_infinite);
+            }
+        }
         if (key != null && key.startsWith("pack_file:")) {
             int approxBytes = Math.max(1, (val.length() * 3) / 4);
             if (approxBytes >= 1024) {

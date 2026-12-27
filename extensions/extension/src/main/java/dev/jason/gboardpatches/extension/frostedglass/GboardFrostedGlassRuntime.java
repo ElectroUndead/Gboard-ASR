@@ -2041,6 +2041,13 @@ public final class GboardFrostedGlassRuntime {
                             return null;
                         }
                     }
+                    if (Build.VERSION.SDK_INT >= 37) {
+                        // Android 17 (API 37) SurfaceFlinger blur pipeline deadlocks composition
+                        // of the underlying app window (~5s BLASTSyncEngine timeout) when a second
+                        // BackgroundBlurDrawable is attached to fullscreen InputView.getOverlay().
+                        rejectReason = "overlay blur disabled on API 37+";
+                        return null;
+                    }
                     return view;
                 }
                 parent = view.getParent();

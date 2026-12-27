@@ -108,6 +108,8 @@ final class GboardSettingsSearchIndexData {
             {"dev.jason.gboardpatches.extension.settings.GboardMoreSettingsGroupFeature",
                     "dev.jason.gboardpatches.extension.diagnostics.GboardDiagnosticsLogSettingsFeature"},
             {"dev.jason.gboardpatches.extension.settings.GboardSupportCoffeeFeature"},
+            {"dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature",
+                    "dev.jason.gboardpatches.extension.longpressquickactions.GboardDisableEnterOneHandedSettingsFeature"},
     };
 
     /** {path index, title, summary or 0, 1 when the entry names the page}. */
@@ -173,10 +175,10 @@ final class GboardSettingsSearchIndexData {
             {14, R.string.gboard_patches_long_press_quick_actions_enabled_title, R.string.gboard_patches_long_press_quick_actions_enabled_summary, 0},
             {14, R.string.gboard_patches_long_press_quick_actions_globe_drag_title, R.string.gboard_patches_long_press_quick_actions_globe_drag_summary, 0},
             {14, R.string.gboard_patches_long_press_quick_actions_select_all_title, R.string.gboard_patches_long_press_quick_actions_select_all_summary, 0},
-            {14, R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_title, R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_summary, 0},
             {14, R.string.gboard_patches_long_press_quick_actions_all_layouts_title, R.string.gboard_patches_long_press_quick_actions_all_layouts_summary, 0},
             {15, R.string.gboard_patches_whatsapp_enter_title, R.string.gboard_patches_whatsapp_enter_summary, 1},
             {16, R.string.gboard_patches_circle_to_search_enter_title, R.string.gboard_patches_circle_to_search_enter_summary, 1},
+            {53, R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_title, R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_summary, 1},
             {17, R.string.gboard_patches_swipe_dismiss_title, R.string.gboard_patches_swipe_dismiss_summary, 1},
             {17, R.string.gboard_patches_swipe_dismiss_enabled_title, R.string.gboard_patches_swipe_dismiss_enabled_summary, 0},
             {18, R.string.gboard_patches_autofill_title, R.string.gboard_patches_autofill_summary, 1},

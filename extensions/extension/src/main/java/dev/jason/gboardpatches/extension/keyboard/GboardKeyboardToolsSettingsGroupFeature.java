@@ -13,6 +13,7 @@ import dev.jason.gboardpatches.extension.fastaccessbar.GboardFastAccessBarSettin
 import dev.jason.gboardpatches.extension.calculator.GboardCalculatorSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardCircleToSearchEnterSettingsFeature;
+import dev.jason.gboardpatches.extension.longpressquickactions.GboardDisableEnterOneHandedSettingsFeature;
 import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
 import dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterSettingsFeature;
@@ -57,6 +58,7 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardLongPressQuickActionsSettingsFeature(context),
                         new GboardWhatsAppEnterSettingsFeature(context),
                         new GboardCircleToSearchEnterSettingsFeature(context),
+                        new GboardDisableEnterOneHandedSettingsFeature(context),
                         new GboardSwipeDismissSettingsFeature(context),
                         // 3. Tools & Shortcuts
                         new GboardAutofillSettingsFeature(context),

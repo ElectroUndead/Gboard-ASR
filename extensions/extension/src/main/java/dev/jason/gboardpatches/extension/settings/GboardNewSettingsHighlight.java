@@ -122,9 +122,9 @@ public final class GboardNewSettingsHighlight {
                     0),
             new Item(
                     ITEM_DISABLE_ENTER_ONE_HANDED,
-                    "dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature",
+                    "dev.jason.gboardpatches.extension.longpressquickactions.GboardDisableEnterOneHandedSettingsFeature",
                     "4.17.0",
-                    R.string.gboard_patches_long_press_quick_actions_disable_enter_one_handed_title),
+                    0),
             new Item(
                     ITEM_CLIPBOARD_BACKSPACE,
                     "dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettingsFeature",

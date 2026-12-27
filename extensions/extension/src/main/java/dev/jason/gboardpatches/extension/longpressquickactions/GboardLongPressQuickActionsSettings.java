@@ -165,6 +165,13 @@ public final class GboardLongPressQuickActionsSettings {
                 .commit();
     }
 
+    public static boolean isDisableEnterOneHandedEnabled(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                GboardLongPressQuickActionsSettings::readDisableEnterOneHanded,
+                DEFAULT_DISABLE_ENTER_ONE_HANDED);
+    }
+
     public static boolean writeDisableEnterOneHanded(Context context, boolean disabled) {
         return writeBoolean(context, PREF_KEY_DISABLE_ENTER_ONE_HANDED, disabled);
     }

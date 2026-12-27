@@ -113,6 +113,7 @@ public final class GboardSettingsGroupingTest {
                 "new GboardLongPressQuickActionsSettingsFeature(context)",
                 "new GboardWhatsAppEnterSettingsFeature(context)",
                 "new GboardCircleToSearchEnterSettingsFeature(context)",
+                "new GboardDisableEnterOneHandedSettingsFeature(context)",
                 "new GboardSwipeDismissSettingsFeature(context)",
                 "new GboardAutofillSettingsFeature(context)",
                 "new GboardOcrSettingsFeature(context)",

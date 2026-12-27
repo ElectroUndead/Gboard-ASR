@@ -20,7 +20,7 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
         String title = GboardSettingsText.get(context, R.string.gboard_patches_group_more_title);
         String summary = GboardSettingsText.get(context, R.string.gboard_patches_group_more_summary);
         delegate = new GboardFeatureGroup(title, summary,
-                GboardSettingsText.get(context, R.string.gboard_patches_header_badge), summary,
+                GboardSettingsText.get(context, R.string.gboard_patches_header_badge), null,
                 GboardSettingsText.get(context, R.string.gboard_patches_group_more_empty_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_group_more_empty_summary),
                 List.of(new GboardSettingsHomepageSettingsFeature(),
