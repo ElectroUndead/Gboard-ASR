@@ -4039,19 +4039,20 @@ public final class GboardPatchesSettingsActivity extends Activity
             if (!view.isEnabled()) {
                 return;
             }
-            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             runSafely("run primary action", primaryAction.getAction());
         });
         return button;
     }
 
-    private void applyPrimaryActionState(String title, String summary, boolean enabled) {
+    private void applyPrimaryActionState(
+            CharSequence title, CharSequence summary, boolean enabled) {
         if (primaryActionButtonView == null || primaryActionTitleView == null) {
             return;
         }
         primaryActionTitleView.setText(title == null ? "" : title);
         if (primaryActionSummaryView != null) {
-            boolean hasSummary = summary != null && !summary.isEmpty();
+            boolean hasSummary = summary != null && summary.length() > 0;
             primaryActionSummaryView.setText(hasSummary ? summary : "");
             primaryActionSummaryView.setVisibility(hasSummary ? View.VISIBLE : View.GONE);
         }
