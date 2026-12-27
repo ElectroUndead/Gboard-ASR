@@ -189,4 +189,44 @@ public class GboardAmoledBlackRuntimeTest {
         assertFalse(state.originalSurfaceBackgrounds.containsKey(ramblerGlowView));
         assertFalse(state.originalSurfaceBackgrounds.containsKey(untaggedCustomEffectHeader));
     }
+
+    private static final class FakeRecyclerView extends FrameLayout {
+        FakeRecyclerView(Context context) {
+            super(context);
+        }
+    }
+
+    @Test
+    public void recyclerViewCardsAreNeverRepaintedAsBackdrops() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout root = new FrameLayout(context);
+
+        FakeRecyclerView recyclerView = new FakeRecyclerView(context);
+        root.addView(recyclerView);
+
+        FrameLayout tallCard = new FrameLayout(context);
+        Drawable tallCardBg = new ColorDrawable(0xFF1D1A22);
+        tallCard.setBackground(tallCardBg);
+        recyclerView.addView(tallCard);
+
+        FrameLayout shortCard = new FrameLayout(context);
+        Drawable shortCardBg = new ColorDrawable(0xFF1D1A22);
+        shortCard.setBackground(shortCardBg);
+        recyclerView.addView(shortCard);
+
+        layoutView(root, 0, 0, 1080, 2000);
+        layoutView(recyclerView, 0, 1000, 1080, 2000);
+        layoutView(tallCard, 0, 0, 520, 420);
+        layoutView(shortCard, 540, 0, 1060, 220);
+
+        GboardAmoledBlackRuntime.State state = new GboardAmoledBlackRuntime.State();
+        GboardAmoledBlackRuntime.applyToHierarchy(root, state);
+
+        // Tall and short clipboard cards inside RecyclerView must keep their original background
+        // so ViewHolder recycling never causes random cards to turn pure #000000.
+        assertSame(tallCardBg, tallCard.getBackground());
+        assertSame(shortCardBg, shortCard.getBackground());
+        assertFalse(state.originalSurfaceBackgrounds.containsKey(tallCard));
+        assertFalse(state.originalSurfaceBackgrounds.containsKey(shortCard));
+    }
 }

@@ -613,6 +613,14 @@ public final class GboardFrostedGlassRuntime {
 
     private static boolean applyMiuiLocalBlur(Window window, View decor, View root, int radiusPx,
             int customOpacity, State state) {
+        if (Build.VERSION.SDK_INT >= 37 && state.navigationEnabled && root != null
+                && KEYBOARD_ROOT_TAG.equals(root.getTag())) {
+            Boolean unified = applyUnifiedApi37Blur(window, decor, root, radiusPx, customOpacity, state);
+            if (unified != null) {
+                return unified;
+            }
+        }
+        clearUnifiedApi37Blur(state);
         boolean applied = applyKeyboardLocalBlur(window, decor, root, radiusPx, customOpacity, state);
         boolean navigationApplied = false;
         if (applied && state.navigationEnabled) {
@@ -825,6 +833,190 @@ public final class GboardFrostedGlassRuntime {
         // shade. Continue the key area's actual palette and its live color filter.
         Drawable body = navigationTheme(root, state);
         return opacityTarget(body != null ? body : theme);
+    }
+
+    /**
+     * Android 17 (API 37) SurfaceFlinger blur deadlocks the app window behind the IME when a second
+     * BackgroundBlurDrawable is attached to InputView.getOverlay(). Use a single
+     * BackgroundBlurDrawable on InputView.setBackground() wrapped in an InsetDrawable spanning
+     * from the top of the docked keyboard panel down through the navigation bar strip.
+     *
+     * @return Boolean.TRUE/FALSE if handled on API 37+, or null to fall back to standard local blur.
+     */
+    private static Boolean applyUnifiedApi37Blur(Window window, View decor, View root,
+            int radiusPx, int customOpacity, State state) {
+        try {
+            Drawable currentRootBg = state.unifiedApi37Root == root && state.unifiedApi37RootBg != null
+                    ? state.unifiedApi37RootBg
+                    : (state.localBlurView == root && state.localBlurDrawable != null
+                            ? state.localOriginalBackground : root.getBackground());
+            resolveNavigation(root, currentRootBg, state);
+            View inputView = state.navInput;
+            if (inputView == null || NavigationSurface.isOemBottomBar(inputView)
+                    || !NavigationSurface.supportsTint(state.navTint)) {
+                return null;
+            }
+            ensureTargets(decor, root, state);
+            if (state.localBlurDrawable != null) {
+                restoreLocalBackground(state);
+                currentRootBg = root.getBackground();
+                resolveNavigation(root, currentRootBg, state);
+                inputView = state.navInput;
+                if (inputView == null || NavigationSurface.isOemBottomBar(inputView)
+                        || !NavigationSurface.supportsTint(state.navTint)) {
+                    return null;
+                }
+            }
+            GboardFrostedGlassShape shape = GboardFrostedGlassShape.resolve(root, currentRootBg);
+            if (shape == null) {
+                return null;
+            }
+            shape = keepThemeCorners(root, currentRootBg, shape, state).withoutBottomCorners();
+            applyThemeOpacity(decor, root, customOpacity, state);
+
+            root.getLocationInWindow(state.location);
+            inputView.getLocationInWindow(state.inputLocation);
+            int left = Math.max(0, state.location[0] - state.inputLocation[0]);
+            int top = Math.max(0, state.location[1] - state.inputLocation[1]);
+            int rightInset = Math.max(0, inputView.getWidth() - left - root.getWidth());
+
+            boolean needsRebuild = state.unifiedApi37Input != inputView
+                    || state.unifiedApi37Root != root
+                    || state.unifiedApi37Blur == null
+                    || state.unifiedApi37Surface == null
+                    || movedToAnotherWindow(inputView, state.unifiedApi37WindowToken)
+                    || inputView.getBackground() != state.unifiedApi37Surface;
+
+            if (needsRebuild) {
+                clearUnifiedApi37Blur(state);
+                Drawable tint = state.navTint.getConstantState().newDrawable().mutate();
+                if (tint instanceof GradientDrawable g) {
+                    g.setCornerRadii(new float[] {
+                            shape.topLeft, shape.topLeft,
+                            shape.topRight, shape.topRight,
+                            0f, 0f,
+                            0f, 0f
+                    });
+                }
+                Drawable blur = (Drawable) createBackgroundBlurDrawable(inputView, radiusPx, shape);
+                if (blur == null) {
+                    return null;
+                }
+                GboardFrostedGlassLayerDrawable layers = new GboardFrostedGlassLayerDrawable(
+                        new Drawable[] {blur, tint}, blur);
+                layers.setBlurFailureListener(blurFailureListener(window, state));
+                android.graphics.drawable.InsetDrawable insetSurface =
+                        new android.graphics.drawable.InsetDrawable(layers, left, top, rightInset, 0);
+
+                state.unifiedApi37Input = inputView;
+                state.unifiedApi37InputBg = inputView.getBackground();
+                state.unifiedApi37Root = root;
+                state.unifiedApi37RootBg = currentRootBg;
+                state.unifiedApi37Transparent = new ColorDrawable(Color.TRANSPARENT);
+                state.unifiedApi37WindowToken = inputView.getWindowToken();
+                state.unifiedApi37Blur = blur;
+                state.unifiedApi37Tint = tint;
+                state.unifiedApi37Surface = insetSurface;
+                state.unifiedApi37Left = left;
+                state.unifiedApi37Top = top;
+                state.unifiedApi37RightInset = rightInset;
+                state.unifiedApi37RadiusPx = radiusPx;
+                state.unifiedApi37Shape = shape;
+
+                inputView.setBackground(insetSurface);
+                root.setBackground(state.unifiedApi37Transparent);
+                state.blurCommitPending = true;
+                state.applied = true;
+                Log.i(TAG, "applied unified API 37+ blur radius=" + radiusPx
+                        + " insets=" + left + "," + top + "," + rightInset + ",0");
+            } else {
+                if (root.getBackground() != state.unifiedApi37Transparent) {
+                    state.unifiedApi37RootBg = root.getBackground();
+                    root.setBackground(state.unifiedApi37Transparent);
+                }
+                if (state.unifiedApi37RadiusPx != radiusPx
+                        || !shape.sameGeometry(state.unifiedApi37Shape)) {
+                    configureBlurDrawable(state.unifiedApi37Blur, radiusPx, shape);
+                    state.unifiedApi37RadiusPx = radiusPx;
+                    state.unifiedApi37Shape = shape;
+                }
+                if (state.unifiedApi37Left != left
+                        || state.unifiedApi37Top != top
+                        || state.unifiedApi37RightInset != rightInset) {
+                    GboardFrostedGlassLayerDrawable layers =
+                            (GboardFrostedGlassLayerDrawable)
+                                    ((android.graphics.drawable.InsetDrawable)
+                                            state.unifiedApi37Surface).getDrawable();
+                    android.graphics.drawable.InsetDrawable insetSurface =
+                            new android.graphics.drawable.InsetDrawable(
+                                    layers, left, top, rightInset, 0);
+                    state.unifiedApi37Surface = insetSurface;
+                    state.unifiedApi37Left = left;
+                    state.unifiedApi37Top = top;
+                    state.unifiedApi37RightInset = rightInset;
+                    inputView.setBackground(insetSurface);
+                }
+                if (state.unifiedApi37Tint != null && state.navTint != null) {
+                    if (state.unifiedApi37Tint.getAlpha() != state.navTint.getAlpha()) {
+                        setSurfaceAlpha(state.unifiedApi37Tint, state.navTint.getAlpha());
+                    }
+                    if (state.unifiedApi37Tint.getColorFilter() != state.navTint.getColorFilter()) {
+                        state.unifiedApi37Tint.setColorFilter(state.navTint.getColorFilter());
+                    }
+                }
+            }
+
+            if (!Boolean.TRUE.equals(state.seamlessGlass) || state.seamlessWindowAlpha >= 0
+                    || state.structurePass == state.pass) {
+                state.seamlessWindowAlpha = -1;
+                if (!GboardSeamlessNavBarRuntime.onFrostedSurfaceApplied(window)) {
+                    clearUnifiedApi37Blur(state);
+                    state.navigationEnabled = false;
+                    state.seamlessGlass = Boolean.FALSE;
+                    GboardSeamlessNavBarRuntime.restore(window);
+                    return null;
+                }
+                state.seamlessGlass = Boolean.TRUE;
+            }
+            return Boolean.TRUE;
+        } catch (Throwable throwable) {
+            Log.w(TAG, "unified API 37+ blur unavailable: " + throwable.getClass().getSimpleName(),
+                    throwable);
+            clearUnifiedApi37Blur(state);
+            return null;
+        }
+    }
+
+    private static void clearUnifiedApi37Blur(State state) {
+        View input = state.unifiedApi37Input;
+        Drawable inputBg = state.unifiedApi37InputBg;
+        Drawable surface = state.unifiedApi37Surface;
+        View root = state.unifiedApi37Root;
+        Drawable rootBg = state.unifiedApi37RootBg;
+        Drawable transparent = state.unifiedApi37Transparent;
+        Drawable blur = state.unifiedApi37Blur;
+        state.unifiedApi37Input = null;
+        state.unifiedApi37InputBg = null;
+        state.unifiedApi37Root = null;
+        state.unifiedApi37RootBg = null;
+        state.unifiedApi37Transparent = null;
+        state.unifiedApi37WindowToken = null;
+        state.unifiedApi37Blur = null;
+        state.unifiedApi37Tint = null;
+        state.unifiedApi37Surface = null;
+        state.unifiedApi37Shape = null;
+        state.unifiedApi37RadiusPx = 0;
+        if (input != null && input.getBackground() == surface) {
+            cleanupStep(() -> input.setBackground(inputBg));
+            cleanupStep(input::invalidate);
+        }
+        if (root != null && root.getBackground() == transparent) {
+            cleanupStep(() -> root.setBackground(rootBg));
+            cleanupStep(root::invalidate);
+        }
+        if (blur != null) {
+            cleanupStep(() -> blur.setVisible(false, false));
+        }
     }
 
     private static boolean applyKeyboardLocalBlur(Window window, View decor, View keyboardRoot,
@@ -1672,6 +1864,7 @@ public final class GboardFrostedGlassRuntime {
     }
 
     private static void restoreLocalBackground(State state) {
+        clearUnifiedApi37Blur(state);
         restoreKeyOpacity(state);
         state.margin = null;
         state.navigation.clear();
@@ -1860,6 +2053,10 @@ public final class GboardFrostedGlassRuntime {
                     return false;
                 }
                 boolean useBackground = isOemBottomBar(target);
+                if (!useBackground && Build.VERSION.SDK_INT >= 37) {
+                    clear();
+                    return false;
+                }
                 android.content.res.ColorStateList nextColor = theme instanceof GradientDrawable g
                         ? g.getColor() : null;
                 if (useBackground) {
@@ -2040,13 +2237,6 @@ public final class GboardFrostedGlassRuntime {
                                     + " top=" + child.getTop() + " bottom=" + child.getBottom();
                             return null;
                         }
-                    }
-                    if (Build.VERSION.SDK_INT >= 37) {
-                        // Android 17 (API 37) SurfaceFlinger blur pipeline deadlocks composition
-                        // of the underlying app window (~5s BLASTSyncEngine timeout) when a second
-                        // BackgroundBlurDrawable is attached to fullscreen InputView.getOverlay().
-                        rejectReason = "overlay blur disabled on API 37+";
-                        return null;
                     }
                     return view;
                 }
@@ -2245,6 +2435,20 @@ public final class GboardFrostedGlassRuntime {
         boolean blurDrawFailureCounted;
         String navReason = "";
         boolean hiding;
+        View unifiedApi37Input;
+        Drawable unifiedApi37InputBg;
+        View unifiedApi37Root;
+        Drawable unifiedApi37RootBg;
+        Drawable unifiedApi37Transparent;
+        Object unifiedApi37WindowToken;
+        Drawable unifiedApi37Blur;
+        Drawable unifiedApi37Tint;
+        Drawable unifiedApi37Surface;
+        GboardFrostedGlassShape unifiedApi37Shape;
+        int unifiedApi37Left;
+        int unifiedApi37Top;
+        int unifiedApi37RightInset;
+        int unifiedApi37RadiusPx;
         Runnable hideRestore;
         View hideRestoreHost;
         final int[] location = new int[2];

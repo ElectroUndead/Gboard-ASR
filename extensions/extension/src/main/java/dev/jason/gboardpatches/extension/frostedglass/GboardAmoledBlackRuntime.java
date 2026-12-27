@@ -377,16 +377,21 @@ public final class GboardAmoledBlackRuntime {
         }
         int rootWidth = view.getWidth();
         int rootHeight = view.getHeight();
-        applyToHierarchyInternal(view, rootWidth, rootHeight, false, state);
+        applyToHierarchyInternal(view, rootWidth, rootHeight, false, false, state);
     }
 
     private static void applyToHierarchyInternal(
-            View view, int rootWidth, int rootHeight, boolean insideSoftKey, State state) {
+            View view, int rootWidth, int rootHeight,
+            boolean insideSoftKey, boolean insideScrollList, State state) {
         if (view == null) {
             return;
         }
         String className = view.getClass().getName();
         boolean isSoftKey = insideSoftKey || className.contains("SoftKeyView");
+        boolean isScrollList = insideScrollList
+                || className.contains("RecyclerView")
+                || view instanceof android.widget.AbsListView
+                || view instanceof android.widget.GridView;
         boolean handledAsSurface = false;
         if (view.getTag() instanceof String tag) {
             if (isAmoledSurfaceTag(tag)) {
@@ -401,9 +406,10 @@ public final class GboardAmoledBlackRuntime {
             }
         }
         // Catch untagged / differently-tagged large keyboard & one-handed outer frame backdrops
-        // anywhere under the IME window, while skipping DecorView, keys, text views, and small
-        // side-panel circular buttons.
-        if (!handledAsSurface && !isSoftKey && view.getVisibility() == View.VISIBLE
+        // anywhere under the IME window, while skipping DecorView, keys, text views, scrollable
+        // list/grid items (e.g. recycled clipboard/emoji cards), and small circular buttons.
+        if (!handledAsSurface && !isSoftKey && !insideScrollList
+                && view.getVisibility() == View.VISIBLE
                 && !className.contains("DecorView")
                 && view.getId() != android.R.id.content
                 && !view.isClickable()
@@ -415,7 +421,7 @@ public final class GboardAmoledBlackRuntime {
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 applyToHierarchyInternal(
-                        group.getChildAt(i), rootWidth, rootHeight, isSoftKey, state);
+                        group.getChildAt(i), rootWidth, rootHeight, isSoftKey, isScrollList, state);
             }
         }
     }
