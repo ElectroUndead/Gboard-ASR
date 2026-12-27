@@ -112,7 +112,7 @@ public final class GboardKeyboardPreviewController {
     public void setVisible(boolean visible) {
         runSafely("update keyboard preview visibility", () -> {
             if (launcher != null) {
-                launcher.setVisibility(visible ? View.VISIBLE : View.GONE);
+                launcher.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.GONE);
             }
         });
     }
