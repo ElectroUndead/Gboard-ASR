@@ -187,6 +187,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private View restartButton;
     private TextView restartBadgeView;
     private LinearLayout restartBannerView;
+    private TextView restartBannerCountView;
     private TextView restartBannerMessageView;
     private TextView restartBannerButton;
     private int restartBannerBottomInsetPx;
@@ -2436,7 +2437,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                 float top = (getHeight() - iconSize) / 2f;
                 float scale = iconSize / 24f;
 
-                paint.setColor(restartPendingCount > 0 ? palette.restartPending : palette.accent);
+                paint.setColor(palette.accent);
                 path.reset();
                 path.moveTo(left + (4.48f * scale), top + (14.5f * scale));
                 path.cubicTo(
@@ -2518,36 +2519,45 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.HORIZONTAL);
         banner.setGravity(Gravity.CENTER_VERTICAL);
-        banner.setMinimumHeight(dp(56));
-        banner.setPadding(dp(16), dp(10), dp(10), dp(10));
+        banner.setMinimumHeight(dp(58));
+        banner.setPadding(dp(14), dp(10), dp(10), dp(10));
         banner.setClickable(true);
         banner.setFocusable(false);
 
         GradientDrawable bannerBg = new GradientDrawable();
-        bannerBg.setColor(palette.nightMode
-                ? Color.parseColor("#FF1C2433")
-                : Color.parseColor("#FFFFFFFF"));
+        bannerBg.setColor(palette.accentContainer);
         bannerBg.setCornerRadius(dp(24));
-        bannerBg.setStroke(dp(1), palette.nightMode
-                ? Color.parseColor("#337AB2FF")
-                : Color.parseColor("#290A66FF"));
+        bannerBg.setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density * 1.5f)),
+                palette.nightMode
+                        ? Color.parseColor("#667AB2FF")
+                        : Color.parseColor("#660A66FF"));
         banner.setBackground(bannerBg);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            banner.setElevation(dp(10));
+            banner.setElevation(dp(12));
         }
 
-        View dot = new View(this);
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(palette.restartPending);
-        dot.setBackground(dotBg);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(8), dp(8));
-        dotParams.rightMargin = dp(10);
-        banner.addView(dot, dotParams);
+        restartBannerCountView = new TextView(this);
+        restartBannerCountView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        restartBannerCountView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        restartBannerCountView.setTextColor(palette.onRestartPending);
+        restartBannerCountView.setGravity(Gravity.CENTER);
+        restartBannerCountView.setSingleLine(true);
+        restartBannerCountView.setIncludeFontPadding(false);
+        restartBannerCountView.setMinWidth(dp(24));
+        restartBannerCountView.setMinimumHeight(dp(24));
+        restartBannerCountView.setPadding(dp(6), 0, dp(6), 0);
+        GradientDrawable countBg = new GradientDrawable();
+        countBg.setColor(palette.restartPending);
+        countBg.setCornerRadius(dp(12));
+        restartBannerCountView.setBackground(countBg);
+        LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(24));
+        countParams.rightMargin = dp(10);
+        banner.addView(restartBannerCountView, countParams);
 
         restartBannerMessageView = new TextView(this);
         restartBannerMessageView.setText(text(R.string.gboard_patches_restart_banner_message));
-        restartBannerMessageView.setTextColor(palette.textPrimary);
+        restartBannerMessageView.setTextColor(palette.onAccentContainer);
         restartBannerMessageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         restartBannerMessageView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         restartBannerMessageView.setMaxLines(2);
@@ -2662,8 +2672,29 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     private void applyRestartPendingCount(int pendingCount, boolean animate) {
         try {
+            int previousCount = restartPendingCount;
             restartPendingCount = Math.max(0, pendingCount);
             boolean hasPending = restartPendingCount > 0;
+            String countText = restartPendingCount > 99
+                    ? "99+"
+                    : Integer.toString(restartPendingCount);
+            if (restartBannerCountView != null && hasPending) {
+                restartBannerCountView.setText(countText);
+                if (animate && restartPendingCount != previousCount) {
+                    restartBannerCountView.animate().cancel();
+                    restartBannerCountView.setScaleX(0.75f);
+                    restartBannerCountView.setScaleY(0.75f);
+                    restartBannerCountView.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(180L)
+                            .setInterpolator(new OvershootInterpolator(2f))
+                            .start();
+                } else if (!animate) {
+                    restartBannerCountView.setScaleX(1f);
+                    restartBannerCountView.setScaleY(1f);
+                }
+            }
             updateRestartBannerVisibility(hasPending, animate);
             if (restartButton == null || restartBadgeView == null) {
                 return;
@@ -2678,29 +2709,8 @@ public final class GboardPatchesSettingsActivity extends Activity
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 restartButton.setTooltipText(label);
             }
-            boolean wasVisible = restartBadgeView.getVisibility() == View.VISIBLE;
-            if (!hasPending) {
-                restartBadgeView.animate().cancel();
-                restartBadgeView.setVisibility(View.GONE);
-                return;
-            }
-            restartBadgeView.setText(restartPendingCount > 99
-                    ? "99+"
-                    : Integer.toString(restartPendingCount));
-            restartBadgeView.setVisibility(View.VISIBLE);
-            if (animate && !wasVisible) {
-                restartBadgeView.setScaleX(0.4f);
-                restartBadgeView.setScaleY(0.4f);
-                restartBadgeView.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(180L)
-                        .setInterpolator(new OvershootInterpolator(2f))
-                        .start();
-            } else if (!animate) {
-                restartBadgeView.setScaleX(1f);
-                restartBadgeView.setScaleY(1f);
-            }
+            restartBadgeView.animate().cancel();
+            restartBadgeView.setVisibility(View.GONE);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to update pending restart badge", throwable);
         }
@@ -4341,6 +4351,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         restartButton = null;
         restartBadgeView = null;
         restartBannerView = null;
+        restartBannerCountView = null;
         restartBannerMessageView = null;
         restartBannerButton = null;
         headerCardView = null;
