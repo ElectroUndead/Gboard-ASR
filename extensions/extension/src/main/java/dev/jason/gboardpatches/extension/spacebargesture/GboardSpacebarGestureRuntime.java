@@ -389,6 +389,46 @@ public final class GboardSpacebarGestureRuntime {
             resetSession(session);
             return;
         }
+        String longPressMode = GboardSpacebarGestureSettings.getSpacebarLongPressMode(
+                holder.getContext());
+        if (!GboardSpacebarGestureSettings.LONG_PRESS_MODE_CURSOR.equals(longPressMode)) {
+            EditText internalEditor = findVisibleInternalImeEditor(holder);
+            String selectedQuery = extractSelectedSearchQuery(
+                    internalEditor, service, currentEditor);
+            if (selectedQuery != null) {
+                GboardSpacebarGestureState.LongPressResult searchResult =
+                        session.state.onLongPressTimeout();
+                if (!searchResult.activated) {
+                    return;
+                }
+                if (searchResult.sendCancel) {
+                    dispatchSyntheticCancelFromTimeout(holder, session);
+                }
+                session.clearActiveEditor();
+                session.state.abortConsumedStream();
+                try {
+                    holder.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                } catch (Throwable ignored) {
+                }
+                String preferredApp = GboardSpacebarGestureSettings.getSpacebarSearchApp(
+                        holder.getContext());
+                Context launchContext = service != null ? service : holder.getContext();
+                GboardSpacebarWebSearch.launchSearch(launchContext, selectedQuery, preferredApp);
+                return;
+            }
+            if (GboardSpacebarGestureSettings.LONG_PRESS_MODE_WEB_SEARCH.equals(longPressMode)) {
+                GboardSpacebarGestureState.LongPressResult drainResult =
+                        session.state.onLongPressTimeout();
+                if (drainResult.activated) {
+                    if (drainResult.sendCancel) {
+                        dispatchSyntheticCancelFromTimeout(holder, session);
+                    }
+                    session.clearActiveEditor();
+                    session.state.abortConsumedStream();
+                }
+                return;
+            }
+        }
         GboardSpacebarGestureState.LongPressResult result = session.state.onLongPressTimeout();
         if (!result.activated) {
             return;
@@ -422,6 +462,35 @@ public final class GboardSpacebarGestureRuntime {
         }
         GboardSpacebarCursorOverlay.show(holder, service);
         GboardCursorMagnifierPopup.showOrUpdate(holder, service, null);
+    }
+
+    private static String extractSelectedSearchQuery(
+            EditText internalEditor, InputMethodService service, EditorInfo editorInfo) {
+        if (GboardSpacebarWebSearch.isPasswordEditor(editorInfo)) {
+            return null;
+        }
+        try {
+            if (internalEditor != null) {
+                int start = internalEditor.getSelectionStart();
+                int end = internalEditor.getSelectionEnd();
+                CharSequence text = internalEditor.getText();
+                if (text != null && start >= 0 && end >= 0 && start != end) {
+                    int from = Math.min(start, end);
+                    int to = Math.min(Math.max(start, end), text.length());
+                    if (from < to) {
+                        return GboardSpacebarWebSearch.normalizeQuery(text.subSequence(from, to));
+                    }
+                }
+                return null;
+            }
+            InputConnection connection = service == null ? null : service.getCurrentInputConnection();
+            if (connection == null) {
+                return null;
+            }
+            return GboardSpacebarWebSearch.normalizeQuery(connection.getSelectedText(0));
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static void dispatchSyntheticCancel(View holder, MotionEvent sourceEvent) {

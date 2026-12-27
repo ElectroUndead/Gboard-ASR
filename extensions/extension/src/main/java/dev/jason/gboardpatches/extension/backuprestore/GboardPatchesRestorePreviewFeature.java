@@ -171,6 +171,9 @@ final class GboardPatchesRestorePreviewFeature
         KEY_TITLE_RES.put("pref_spacebar_language_swipe_mode", R.string.gboard_patches_spacebar_language_swipe_title);
         KEY_TITLE_RES.put("pref_spacebar_language_chevrons_enabled", R.string.gboard_patches_spacebar_language_chevrons_title);
         KEY_TITLE_RES.put("pref_hide_language_switch_key", R.string.gboard_patches_hide_language_switch_key_title);
+        KEY_TITLE_RES.put("pref_spacebar_long_press_mode", R.string.gboard_patches_spacebar_long_press_mode_title);
+        KEY_TITLE_RES.put("pref_spacebar_search_app", R.string.gboard_patches_spacebar_search_app_title);
+        KEY_TITLE_RES.put("pref_spacebar_hidden_search_apps", R.string.gboard_patches_spacebar_hide_search_app_title);
         KEY_TITLE_RES.put("pref_spacebar_logo_enabled", R.string.gboard_patches_spacebar_logo_title);
         KEY_TITLE_RES.put("pref_spacebar_logo_icon", R.string.gboard_patches_spacebar_logo_icon_title);
         KEY_TITLE_RES.put("pref_spacebar_logo_color", R.string.gboard_patches_spacebar_logo_color_title);
