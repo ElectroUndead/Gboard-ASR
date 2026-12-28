@@ -885,7 +885,78 @@ public final class VoiceRuntime {
                 if (sPaused.get()) {
                     releaseRecorder(recorder);
                     recorder = null;
+                    if (localStreamEnabled && totalSamples >= SAMPLE_RATE / 5) {
+                        final float[] pausePcm = flattenPcm(chunks, totalSamples);
+                        final int pushedBeforePause = tinyPushedSamples;
+                        final int pauseEpoch = sChunkEpoch.incrementAndGet();
+                        chunks.clear();
+                        totalSamples = 0;
+                        lastPartialSamples = 0;
+                        tinyPushedSamples = 0;
+                        speechSeen = false;
+                        lastPartialAt = 0L;
+                        WORKER.execute(() -> {
+                            try {
+                                if (sDiscard.get() || sSessionSeq.get() != sessionId
+                                        || sChunkEpoch.get() != pauseEpoch) {
+                                    if (isTinyAsr) closeTinySession(sessionId);
+                                    return;
+                                }
+                                String rawText;
+                                if (isTinyAsr) {
+                                    TinyAsrNative.LiveSession session = sWorkerTinySessionId == sessionId ? sWorkerTinySession : null;
+                                    if (session != null) {
+                                        try {
+                                            int rem = pausePcm.length - pushedBeforePause;
+                                            if (rem > 0) {
+                                                session.push(pausePcm, pushedBeforePause, rem);
+                                            }
+                                            rawText = session.finish();
+                                        } finally {
+                                            sWorkerTinySession = null;
+                                            sWorkerTinySessionId = -1L;
+                                        }
+                                    } else {
+                                        rawText = transcribeWithTinyAsrLocal(ctx, pausePcm);
+                                    }
+                                } else {
+                                    StreamingTranscriptBuffer streamBuf = getOrCreateStreamBuffer(sessionId);
+                                    rawText = streamBuf.decodeFull(
+                                            pausePcm,
+                                            pausePcm.length,
+                                            slice -> transcribeWithGigaAmLocal(ctx, slice),
+                                            null);
+                                    clearStreamBuffer(sessionId);
+                                }
+                                String flushed = deduplicatePhrase(rawText);
+                                if (sDiscard.get() || sSessionSeq.get() != sessionId
+                                        || sChunkEpoch.get() != pauseEpoch) {
+                                    return;
+                                }
+                                if (!flushed.isEmpty()) {
+                                    commitPauseFlush(sessionId, pauseEpoch, directEditorInsert, flushed);
+                                }
+                            } catch (Throwable t) {
+                                Log.w(TAG, "[s=" + sessionId + "] pause flush failed", t);
+                            }
+                        });
+                    }
                     while (sRecording.get() && sPaused.get() && totalSamples < maxSamples) {
+                        if (sResetBufferRequested.compareAndSet(true, false)) {
+                            chunks.clear();
+                            totalSamples = 0;
+                            lastPartialSamples = 0;
+                            tinyPushedSamples = 0;
+                            speechSeen = false;
+                            lastPartialAt = 0L;
+                            WORKER.execute(() -> {
+                                if (localStreamEnabled && isTinyAsr) {
+                                    closeTinySession(sessionId);
+                                } else if (localStreamEnabled) {
+                                    clearStreamBuffer(sessionId);
+                                }
+                            });
+                        }
                         try {
                             Thread.sleep(25L);
                         } catch (InterruptedException ignored) {
@@ -1031,20 +1102,30 @@ public final class VoiceRuntime {
             Log.i(TAG, "[s=" + sessionId + "] aborted reason=" + stopReason
                     + " discard=" + sDiscard.get() + " dur=" + formatSec(totalSamples)
                     + "s peakRms=" + Math.round(sessionPeakRms));
-            if (localStreamEnabled && isTinyAsr) {
-                WORKER.execute(() -> closeTinySession(sessionId));
-            }
-            if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
-                if (directEditorInsert && (sSessionCommittedChars.get() > 0 || sActiveComposingLen.get() > 0)) {
-                    finishDirectSession(sessionId, null);
-                } else if (!directEditorInsert && !sModalCommittedPrefix.trim().isEmpty()) {
-                    commitTextToEditor(sessionId, sModalCommittedPrefix);
-                } else {
-                    toast(ctx, "Речь не распознана");
-                    InputMethodService ims = sImsRef.get();
-                    if (ims != null) VoiceDictationOverlay.dismiss(ims);
+            WORKER.execute(() -> {
+                if (localStreamEnabled && isTinyAsr) {
+                    closeTinySession(sessionId);
                 }
-            }
+                if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
+                    if (directEditorInsert) {
+                        MAIN.post(() -> {
+                            if (sSessionCommittedChars.get() > 0 || sActiveComposingLen.get() > 0) {
+                                finishDirectSession(sessionId, null);
+                            } else {
+                                toast(ctx, "Речь не распознана");
+                                InputMethodService ims = sImsRef.get();
+                                if (ims != null) VoiceDictationOverlay.dismiss(ims);
+                            }
+                        });
+                    } else if (!sModalCommittedPrefix.trim().isEmpty()) {
+                        commitTextToEditor(sessionId, sModalCommittedPrefix);
+                    } else {
+                        toast(ctx, "Речь не распознана");
+                        InputMethodService ims = sImsRef.get();
+                        if (ims != null) VoiceDictationOverlay.dismiss(ims);
+                    }
+                }
+            });
             return;
         }
 
@@ -1269,6 +1350,51 @@ public final class VoiceRuntime {
             throw new IllegalStateException("Модель GigaAM-Dev не скачана");
         }
         return TranscribeNative.transcribe(model, pcm, lang, VoiceSettings.getThreads(ctx));
+    }
+
+    private static void commitPauseFlush(long sessionId, int epoch, boolean directEditorInsert, String text) {
+        String trimmed = text == null ? "" : text.trim();
+        if (trimmed.isEmpty()) return;
+        if (!directEditorInsert) {
+            sModalCommittedPrefix = joinModalText(sModalCommittedPrefix, trimmed);
+            sModalCurrentPartial = "";
+            InputMethodService ims = sImsRef.get();
+            if (ims != null) {
+                VoiceDictationOverlay.updateTranscript(ims, sModalCommittedPrefix);
+            }
+            return;
+        }
+        MAIN.post(() -> {
+            if (sDiscard.get() || sSessionSeq.get() != sessionId || sChunkEpoch.get() != epoch) {
+                return;
+            }
+            InputMethodService ims = sImsRef.get();
+            if (ims == null) return;
+            try {
+                InputConnection ic = ims.getCurrentInputConnection();
+                if (ic != null) {
+                    int activeLen = sActiveComposingLen.getAndSet(0);
+                    if (activeLen == 0) {
+                        CharSequence before = ic.getTextBeforeCursor(2, 0);
+                        boolean needSpace = false;
+                        if (before != null && before.length() > 0) {
+                            char last = before.charAt(before.length() - 1);
+                            needSpace = !Character.isWhitespace(last) && last != '(' && last != '[' && last != '"';
+                        }
+                        sComposingNeedsSpace = needSpace;
+                    }
+                    String out = sComposingNeedsSpace ? (" " + trimmed) : trimmed;
+                    ic.setComposingText(out, 1);
+                    ic.finishComposingText();
+                    sSessionCommittedChars.addAndGet(out.length());
+                    sComposingNeedsSpace = false;
+                    VoiceSettings.addHistoryEntry(ims, trimmed);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "[s=" + sessionId + "] commitPauseFlush failed", t);
+            }
+            VoiceDictationOverlay.updateTranscript(ims, trimmed);
+        });
     }
 
     private static void onStreamPartial(long sessionId, int epoch, boolean directEditorInsert, String preview) {
