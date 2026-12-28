@@ -434,7 +434,7 @@ public final class VoiceRuntime {
         if (ims == null) return;
         try {
             requestPhraseBufferReset();
-            if (!sDirectEditorInsert && VoiceSettings.isStreamMode(ims)) {
+            if (!sDirectEditorInsert) {
                 String current = buildModalDisplayText();
                 sModalCommittedPrefix = current + "\n";
                 sModalCurrentPartial = "";
@@ -459,7 +459,7 @@ public final class VoiceRuntime {
         if (ims == null) return;
         try {
             requestPhraseBufferReset();
-            if (!sDirectEditorInsert && VoiceSettings.isStreamMode(ims)) {
+            if (!sDirectEditorInsert) {
                 String current = buildModalDisplayText();
                 if (!current.isEmpty()) {
                     int i = current.length() - 1;
@@ -768,7 +768,7 @@ public final class VoiceRuntime {
         final boolean streamMode = VoiceSettings.isStreamMode(ctx);
         final boolean localStreamSupported = streamMode && (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)
                 || VoiceSettings.PROVIDER_TINYASR.equals(provider));
-        final boolean directEditorInsert = !pushToTalk && localStreamSupported && VoiceSettings.isDirectEditorInsert(ctx);
+        final boolean directEditorInsert = !pushToTalk && VoiceSettings.isDirectEditorInsert(ctx);
         sChunkEpoch.incrementAndGet();
         sResetBufferRequested.set(false);
         sSessionCommittedChars.set(0);
@@ -885,7 +885,7 @@ public final class VoiceRuntime {
                 if (sPaused.get()) {
                     releaseRecorder(recorder);
                     recorder = null;
-                    if (localStreamEnabled && totalSamples >= SAMPLE_RATE / 5) {
+                    if (totalSamples >= SAMPLE_RATE / 5) {
                         final float[] pausePcm = flattenPcm(chunks, totalSamples);
                         final int pushedBeforePause = tinyPushedSamples;
                         final int pauseEpoch = sChunkEpoch.incrementAndGet();
@@ -895,15 +895,19 @@ public final class VoiceRuntime {
                         tinyPushedSamples = 0;
                         speechSeen = false;
                         lastPartialAt = 0L;
+                        InputMethodService pauseIms = sImsRef.get();
+                        if (pauseIms != null) {
+                            VoiceDictationOverlay.setStatus(pauseIms, "Распознаю…");
+                        }
                         WORKER.execute(() -> {
                             try {
                                 if (sDiscard.get() || sSessionSeq.get() != sessionId
                                         || sChunkEpoch.get() != pauseEpoch) {
-                                    if (isTinyAsr) closeTinySession(sessionId);
+                                    if (localStreamEnabled && isTinyAsr) closeTinySession(sessionId);
                                     return;
                                 }
                                 String rawText;
-                                if (isTinyAsr) {
+                                if (localStreamEnabled && isTinyAsr) {
                                     TinyAsrNative.LiveSession session = sWorkerTinySessionId == sessionId ? sWorkerTinySession : null;
                                     if (session != null) {
                                         try {
@@ -919,7 +923,7 @@ public final class VoiceRuntime {
                                     } else {
                                         rawText = transcribeWithTinyAsrLocal(ctx, pausePcm);
                                     }
-                                } else {
+                                } else if (localStreamEnabled) {
                                     StreamingTranscriptBuffer streamBuf = getOrCreateStreamBuffer(sessionId);
                                     rawText = streamBuf.decodeFull(
                                             pausePcm,
@@ -927,6 +931,8 @@ public final class VoiceRuntime {
                                             slice -> transcribeWithGigaAmLocal(ctx, slice),
                                             null);
                                     clearStreamBuffer(sessionId);
+                                } else {
+                                    rawText = transcribeWithConfiguredProvider(ctx, pausePcm);
                                 }
                                 String flushed = deduplicatePhrase(rawText);
                                 if (sDiscard.get() || sSessionSeq.get() != sessionId
@@ -935,9 +941,20 @@ public final class VoiceRuntime {
                                 }
                                 if (!flushed.isEmpty()) {
                                     commitPauseFlush(sessionId, pauseEpoch, directEditorInsert, flushed);
+                                } else if (sPaused.get()) {
+                                    InputMethodService curIms = sImsRef.get();
+                                    if (curIms != null) {
+                                        VoiceDictationOverlay.setStatus(curIms, "На паузе");
+                                    }
                                 }
                             } catch (Throwable t) {
                                 Log.w(TAG, "[s=" + sessionId + "] pause flush failed", t);
+                                if (sPaused.get()) {
+                                    InputMethodService curIms = sImsRef.get();
+                                    if (curIms != null) {
+                                        VoiceDictationOverlay.setStatus(curIms, "На паузе");
+                                    }
+                                }
                             }
                         });
                     }
@@ -1361,6 +1378,9 @@ public final class VoiceRuntime {
             InputMethodService ims = sImsRef.get();
             if (ims != null) {
                 VoiceDictationOverlay.updateTranscript(ims, sModalCommittedPrefix);
+                if (sPaused.get()) {
+                    VoiceDictationOverlay.setStatus(ims, "На паузе");
+                }
             }
             return;
         }

@@ -232,25 +232,23 @@ public final class VoiceDictationOverlay {
                 mpLp.rightMargin = dp(ims, 6);
                 topBar.addView(modePill, mpLp);
 
-                if (localStreamSupported) {
-                    TextView targetPill = new TextView(ims);
-                    targetPill.setText(directEditorInsert ? "В поле" : "В окно");
-                    targetPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                    targetPill.setTextColor(directEditorInsert ? COLOR_DONE_BLUE : subCol);
-                    targetPill.setTypeface(Typeface.DEFAULT_BOLD);
-                    targetPill.setSingleLine(true);
-                    targetPill.setPadding(dp(ims, 8), dp(ims, 5), dp(ims, 8), dp(ims, 5));
-                    targetPill.setBackground(pill(ims, cardCol,
-                            directEditorInsert ? COLOR_DONE_BLUE : strokeCol, 12));
-                    targetPill.setClickable(true);
-                    targetPill.setFocusable(false);
-                    targetPill.setOnClickListener(v -> {
-                        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                        VoiceRuntime.toggleInsertTargetFromOverlay();
-                    });
-                    topBar.addView(targetPill, new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                }
+                TextView targetPill = new TextView(ims);
+                targetPill.setText(directEditorInsert ? "В поле" : "В окно");
+                targetPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                targetPill.setTextColor(directEditorInsert ? COLOR_DONE_BLUE : subCol);
+                targetPill.setTypeface(Typeface.DEFAULT_BOLD);
+                targetPill.setSingleLine(true);
+                targetPill.setPadding(dp(ims, 8), dp(ims, 5), dp(ims, 8), dp(ims, 5));
+                targetPill.setBackground(pill(ims, cardCol,
+                        directEditorInsert ? COLOR_DONE_BLUE : strokeCol, 12));
+                targetPill.setClickable(true);
+                targetPill.setFocusable(false);
+                targetPill.setOnClickListener(v -> {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    VoiceRuntime.toggleInsertTargetFromOverlay();
+                });
+                topBar.addView(targetPill, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 View spacer = new View(ims);
                 topBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
@@ -292,7 +290,7 @@ public final class VoiceDictationOverlay {
                 centerLp.topMargin = dp(ims, 8);
                 centerLp.bottomMargin = dp(ims, 10);
 
-                boolean showModalPreviewBox = streamMode && !directEditorInsert;
+                boolean showModalPreviewBox = !directEditorInsert;
                 if (showModalPreviewBox) {
                     ScrollView previewScroll = new ScrollView(ims);
                     previewScroll.setTag(TAG_PREVIEW_SCROLL);
@@ -308,7 +306,7 @@ public final class VoiceDictationOverlay {
                     preview.setText("");
                     preview.setHint(localStreamSupported
                             ? "Говорите… текст появится здесь"
-                            : "Для облачного движка текст появится после «Готово»");
+                            : "Текст появится после «Паузы» или «Готово»");
                     preview.setHintTextColor(subCol);
                     preview.setTextColor(fgCol);
                     preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
