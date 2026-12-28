@@ -195,6 +195,20 @@ public final class GboardClipboardSettingsFeature
                 generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
                         GboardSettingsText.get(
                                 context,
+                                R.string.gboard_patches_clipboard_search_button_title),
+                        GboardSettingsText.get(
+                                context,
+                                R.string.gboard_patches_clipboard_search_button_summary),
+                        clipboardEnabled,
+                        GboardClipboardSettings.readClipboardSearchButton(preferences),
+                        value -> preferences.edit()
+                                .putBoolean(
+                                        GboardClipboardSettings.PREF_KEY_CLIPBOARD_SEARCH_BUTTON,
+                                        value)
+                                .apply()));
+                generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                        GboardSettingsText.get(
+                                context,
                                 R.string.gboard_patches_clipboard_show_sensitive_content_title),
                         GboardSettingsText.get(
                                 context,

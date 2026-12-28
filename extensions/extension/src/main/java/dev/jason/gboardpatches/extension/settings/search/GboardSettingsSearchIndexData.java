@@ -296,6 +296,7 @@ final class GboardSettingsSearchIndexData {
             {45, R.string.gboard_patches_clipboard_title, R.string.gboard_patches_clipboard_summary, 1},
             {45, R.string.gboard_patches_clipboard_samsung_mode_title, R.string.gboard_patches_clipboard_samsung_mode_summary, 0},
             {45, R.string.gboard_patches_clipboard_clear_all_button_title, R.string.gboard_patches_clipboard_clear_all_button_summary, 0},
+            {45, R.string.gboard_patches_clipboard_search_button_title, R.string.gboard_patches_clipboard_search_button_summary, 0},
             {45, R.string.gboard_patches_clipboard_backspace_button_title, R.string.gboard_patches_clipboard_backspace_button_summary, 0},
             {45, R.string.gboard_patches_clipboard_show_sensitive_content_title, R.string.gboard_patches_clipboard_show_sensitive_content_summary, 0},
             {45, R.string.gboard_patches_clipboard_card_preview_limit_title, R.string.gboard_patches_clipboard_card_preview_limit_summary, 0},

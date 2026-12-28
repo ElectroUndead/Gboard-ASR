@@ -465,7 +465,7 @@ final class GboardClipboardClearAllButton {
         return button;
     }
 
-    private static void applySiblingChipStyle(
+    static void applySiblingChipStyle(
             ViewGroup headerContainer, ImageButton button, int iconColor) {
         Context context = headerContainer.getContext();
         if (GboardToolbarRoundChipsRuntime.isToolbarChipsEnabled(context)) {
@@ -488,7 +488,7 @@ final class GboardClipboardClearAllButton {
     private static Drawable findSiblingChipBackground(ViewGroup headerContainer) {
         for (int i = headerContainer.getChildCount() - 1; i >= 0; i--) {
             View child = headerContainer.getChildAt(i);
-            if (child == null || BUTTON_TAG.equals(child.getTag())
+            if (child == null || isOwnInjectedButton(child)
                     || child.getVisibility() != View.VISIBLE) {
                 continue;
             }
@@ -526,7 +526,7 @@ final class GboardClipboardClearAllButton {
     private static View findReferenceSibling(ViewGroup headerContainer) {
         for (int i = headerContainer.getChildCount() - 1; i >= 0; i--) {
             View child = headerContainer.getChildAt(i);
-            if (child != null && !BUTTON_TAG.equals(child.getTag())
+            if (child != null && !isOwnInjectedButton(child)
                     && child.getVisibility() == View.VISIBLE && child.isClickable()) {
                 return child;
             }
@@ -534,7 +534,7 @@ final class GboardClipboardClearAllButton {
         return null;
     }
 
-    private static void attachButton(ViewGroup headerContainer, ImageButton button) {
+    static void attachButton(ViewGroup headerContainer, ImageButton button) {
         int sizePx = dpToPx(headerContainer.getContext(), BUTTON_SIZE_DP);
         View sibling = findReferenceSibling(headerContainer);
         if (sibling != null) {
@@ -604,7 +604,7 @@ final class GboardClipboardClearAllButton {
         return checkBoxRoot != null && hasVisibleSelectionCheckBox(checkBoxRoot);
     }
 
-    private static ViewGroup findHeaderScope(
+    static ViewGroup findHeaderScope(
             ViewGroup headerContainer, ViewGroup fallbackRoot, View recycler) {
         if (headerContainer == null) {
             return fallbackRoot;
@@ -638,7 +638,9 @@ final class GboardClipboardClearAllButton {
             return false;
         }
         Object tag = view.getTag();
-        return BUTTON_TAG.equals(tag) || GboardClipboardBackspaceButton.BUTTON_TAG.equals(tag);
+        return BUTTON_TAG.equals(tag)
+                || GboardClipboardSearchButton.BUTTON_TAG.equals(tag)
+                || GboardClipboardBackspaceButton.BUTTON_TAG.equals(tag);
     }
 
     private static boolean hasSelectionCountHeaderText(View view) {
@@ -878,7 +880,7 @@ final class GboardClipboardClearAllButton {
         }
     }
 
-    private static ViewGroup findClipboardRoot(View recycler) {
+    static ViewGroup findClipboardRoot(View recycler) {
         View current = recycler;
         ViewGroup topCandidate = null;
         List<ViewGroup> ancestors = new ArrayList<>();
@@ -921,7 +923,7 @@ final class GboardClipboardClearAllButton {
         return null;
     }
 
-    private static ViewGroup findHeaderButtonContainer(ViewGroup root, View recycler) {
+    static ViewGroup findHeaderButtonContainer(ViewGroup root, View recycler) {
         ViewGroup named = findNamedHeaderButtonContainer(root, recycler);
         if (named != null) {
             return named;
@@ -1014,7 +1016,7 @@ final class GboardClipboardClearAllButton {
         return false;
     }
 
-    private static View findTaggedView(View view, String tag) {
+    static View findTaggedView(View view, String tag) {
         if (view == null) {
             return null;
         }
@@ -1032,10 +1034,10 @@ final class GboardClipboardClearAllButton {
         return null;
     }
 
-    private static int resolveHeaderIconColor(ViewGroup headerContainer, Context context) {
+    static int resolveHeaderIconColor(ViewGroup headerContainer, Context context) {
         for (int i = 0; i < headerContainer.getChildCount(); i++) {
             View child = headerContainer.getChildAt(i);
-            if (BUTTON_TAG.equals(child.getTag())) {
+            if (isOwnInjectedButton(child)) {
                 continue;
             }
             if (child instanceof ImageView imageView) {

@@ -277,6 +277,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     private SpeechRecognizer offlineSpeechRecognizer;
     private int offlineSpeechLanguageQueryGeneration;
     private Runnable offlineSpeechLanguageQueryTimeoutRunnable;
+    private boolean clipboardSearchMode;
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -287,6 +288,16 @@ public final class GboardPatchesSettingsActivity extends Activity
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(resolveActivityTheme());
         super.onCreate(savedInstanceState);
+        Intent launchIntent = getIntent();
+        if (launchIntent != null && launchIntent.getBooleanExtra(
+                dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
+                        .EXTRA_CLIPBOARD_SEARCH_MODE,
+                false)) {
+            clipboardSearchMode = true;
+            setContentView(dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
+                    .buildSearchActivityView(this));
+            return;
+        }
         try {
             scheduleRestartCrashRecoveryGuardRestore();
             palette = Palette.forConfiguration(getResources().getConfiguration());
@@ -307,6 +318,19 @@ public final class GboardPatchesSettingsActivity extends Activity
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(
+                dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
+                        .EXTRA_CLIPBOARD_SEARCH_MODE,
+                false)) {
+            clipboardSearchMode = true;
+            setContentView(dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
+                    .buildSearchActivityView(this));
+            return;
+        }
+        if (clipboardSearchMode) {
+            recreate();
+            return;
+        }
         setRestartButtonPending(false);
         initialFeatureFromIntentHandled = false;
         scheduleDeferredRender();
@@ -315,6 +339,9 @@ public final class GboardPatchesSettingsActivity extends Activity
     @Override
     protected void onResume() {
         super.onResume();
+        if (clipboardSearchMode) {
+            return;
+        }
         featureLifecycleEnabled = true;
         GboardRestartPendingChanges.addListener(restartPendingListener);
         applyRestartPendingCount(GboardRestartPendingChanges.pendingCount(), false);
@@ -330,6 +357,10 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     @Override
     protected void onPause() {
+        if (clipboardSearchMode) {
+            super.onPause();
+            return;
+        }
         featureLifecycleEnabled = false;
         GboardRestartPendingChanges.removeListener(restartPendingListener);
         applyOrchestration(settingsOrchestrator.accept(
@@ -342,6 +373,12 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     @Override
     protected void onDestroy() {
+        if (clipboardSearchMode) {
+            dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
+                    .onSearchActivityClosed();
+            super.onDestroy();
+            return;
+        }
         featureLifecycleEnabled = false;
         GboardRestartPendingChanges.removeListener(restartPendingListener);
         applyOrchestration(settingsOrchestrator.accept(

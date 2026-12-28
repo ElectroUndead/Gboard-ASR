@@ -160,6 +160,7 @@ final class GboardPatchesRestorePreviewFeature
         KEY_TITLE_RES.put("pref_clipboard_show_sensitive_content", R.string.gboard_patches_clipboard_show_sensitive_content_title);
         KEY_TITLE_RES.put("pref_clipboard_samsung_mode", R.string.gboard_patches_clipboard_samsung_mode_title);
         KEY_TITLE_RES.put("pref_clipboard_clear_all_button", R.string.gboard_patches_clipboard_clear_all_button_title);
+        KEY_TITLE_RES.put("pref_clipboard_search_button", R.string.gboard_patches_clipboard_search_button_title);
         KEY_TITLE_RES.put("pref_clipboard_backspace_button", R.string.gboard_patches_clipboard_backspace_button_title);
         KEY_TITLE_RES.put("pref_clipboard_card_preview_limit_enabled", R.string.gboard_patches_clipboard_card_preview_limit_title);
         KEY_TITLE_RES.put("pref_clipboard_text_char_limit", R.string.gboard_patches_clipboard_content_limit_title);

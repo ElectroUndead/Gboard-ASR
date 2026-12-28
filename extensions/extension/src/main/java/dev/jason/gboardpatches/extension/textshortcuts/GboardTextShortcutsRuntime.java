@@ -73,6 +73,8 @@ public final class GboardTextShortcutsRuntime {
     public static void onInputSessionStarted(Object inputMethodService, EditorInfo editorInfo) {
         if (inputMethodService instanceof InputMethodService ims) {
             activeServiceRef = new WeakReference<>(ims);
+            dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
+                    .maybeConsumePendingPaste(ims);
         }
         passwordFieldActive = isPasswordEditor(editorInfo);
         clearUndoState();
