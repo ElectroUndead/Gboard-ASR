@@ -305,12 +305,14 @@ public final class VoiceRuntime {
                     int start = Math.max(0, end - dictated);
                     if (end > start) {
                         ic.setSelection(start, end);
+                        VoiceDictationOverlay.setStatus(ims, "Выделено надиктованное");
                         toast(ims, "Выделено надиктованное");
                         return;
                     }
                 }
             }
             ic.performContextMenuAction(android.R.id.selectAll);
+            VoiceDictationOverlay.setStatus(ims, "Выделено всё");
             toast(ims, "Выделено всё");
         } catch (Throwable ignored) {}
     }
@@ -325,13 +327,17 @@ public final class VoiceRuntime {
                     ClipboardManager cm = (ClipboardManager) ims.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("dictation", modalText));
+                        VoiceDictationOverlay.flashCopyFeedback(ims, "Скопировано в буфер");
                         toast(ims, "Скопировано");
                         return;
                     }
                 }
             }
             InputConnection ic = ims.getCurrentInputConnection();
-            if (ic == null) return;
+            if (ic == null) {
+                VoiceDictationOverlay.setStatus(ims, "Нет текста для копирования");
+                return;
+            }
             if (sDirectEditorInsert) {
                 int promoted = sActiveComposingLen.getAndSet(0);
                 if (promoted > 0) {
@@ -351,15 +357,23 @@ public final class VoiceRuntime {
                     }
                 }
             }
+            if (toCopy == null) {
+                ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
+                if (et != null && et.text != null && et.text.length() > 0) {
+                    toCopy = et.text.toString();
+                }
+            }
             if (toCopy != null && !toCopy.isEmpty()) {
                 ClipboardManager cm = (ClipboardManager) ims.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
                     cm.setPrimaryClip(ClipData.newPlainText("dictation", toCopy));
+                    VoiceDictationOverlay.flashCopyFeedback(ims, "Скопировано в буфер");
                     toast(ims, "Скопировано");
                     return;
                 }
             }
             ic.performContextMenuAction(android.R.id.copy);
+            VoiceDictationOverlay.setStatus(ims, "Нет текста для копирования");
         } catch (Throwable ignored) {}
     }
 

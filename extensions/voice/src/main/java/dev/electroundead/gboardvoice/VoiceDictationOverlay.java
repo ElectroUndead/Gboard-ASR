@@ -38,6 +38,7 @@ public final class VoiceDictationOverlay {
     private static final String TAG_WAVEFORM = "gigaam_dictation_waveform";
     private static final String TAG_PAUSE_BOX = "gigaam_dictation_pause_box";
     private static final String TAG_PAUSE_ICON = "gigaam_dictation_pause_icon";
+    private static final String TAG_COPY_BTN = "gigaam_dictation_copy_btn";
     private static final String TAG_PTT_HINT = "gigaam_dictation_ptt_hint";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -389,6 +390,7 @@ public final class VoiceDictationOverlay {
                 toolsBar.addView(selBtn, t1);
 
                 TextView copyBtn = makeToolBtn(ims, "Копировать", cardCol, strokeCol, fgCol);
+                copyBtn.setTag(TAG_COPY_BTN);
                 copyBtn.setOnClickListener(v -> {
                     v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     VoiceRuntime.copyFromOverlay();
@@ -830,6 +832,36 @@ public final class VoiceDictationOverlay {
                     if (status instanceof TextView && text != null && !text.isEmpty()) {
                         ((TextView) status).setText(text);
                     }
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    public static void flashCopyFeedback(InputMethodService ims, String statusText) {
+        if (ims == null) return;
+        MAIN.post(() -> {
+            try {
+                Dialog window = ims.getWindow();
+                if (window == null || window.getWindow() == null) return;
+                View decorView = window.getWindow().getDecorView();
+                if (!(decorView instanceof ViewGroup)) return;
+                View modal = ((ViewGroup) decorView).findViewWithTag(TAG_MODAL);
+                if (modal == null) return;
+                View status = modal.findViewWithTag(TAG_STATUS);
+                if (status instanceof TextView && statusText != null) {
+                    ((TextView) status).setText(statusText);
+                }
+                View copyBtn = modal.findViewWithTag(TAG_COPY_BTN);
+                if (copyBtn instanceof TextView) {
+                    final TextView tv = (TextView) copyBtn;
+                    tv.setText("\u2713 Скопировано");
+                    MAIN.postDelayed(() -> {
+                        try {
+                            if (tv.isAttachedToWindow()) {
+                                tv.setText("Копировать");
+                            }
+                        } catch (Throwable ignored) {}
+                    }, 1500L);
                 }
             } catch (Throwable ignored) {}
         });
