@@ -79,6 +79,7 @@ public final class VoiceSettingsActivity extends Activity {
     private View tinyLangRowView;
     private View tinyLangDividerView;
     private TextView modeValueView;
+    private TextView insertTargetValueView;
     private TextView historySummaryView;
     private TextView cloudSummaryView;
     private TextView modelStatusView;
@@ -115,6 +116,7 @@ public final class VoiceSettingsActivity extends Activity {
         refreshVariantLabel();
         refreshTinyLangVisibilityAndLabel();
         refreshModeLabel();
+        refreshInsertTargetLabel();
         refreshHistorySummary();
         refreshCloudSummary();
         refreshModelStatus();
@@ -217,6 +219,8 @@ public final class VoiceSettingsActivity extends Activity {
         tinyLangRowView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
         addDivider(voiceCard);
         modeValueView = addMenuRow(voiceCard, "Режим диктовки", "", this::showDictationModeDialog);
+        addDivider(voiceCard);
+        insertTargetValueView = addMenuRow(voiceCard, "Режим вставки текста", "", this::showInsertTargetDialog);
         addDivider(voiceCard);
 
         // Model status + progress + action buttons inside card
@@ -396,6 +400,7 @@ public final class VoiceSettingsActivity extends Activity {
         refreshVariantLabel();
         refreshTinyLangVisibilityAndLabel();
         refreshModeLabel();
+        refreshInsertTargetLabel();
         refreshHistorySummary();
         refreshCloudSummary();
         refreshModelStatus();
@@ -570,8 +575,30 @@ public final class VoiceSettingsActivity extends Activity {
         if (modeValueView == null) return;
         boolean stream = VoiceSettings.isStreamMode(this);
         modeValueView.setText(stream
-                ? "Стриминг (экспериментально) • текст в окне во время речи"
-                : "Модалка (рекомендуется) • вставка по «Готово»");
+                ? "Стриминг • живое распознавание во время речи"
+                : "По кнопке «Готово» • распознавание после остановки");
+    }
+
+    private void showInsertTargetDialog() {
+        boolean direct = VoiceSettings.isDirectEditorInsert(this);
+        String subtitle = "Выберите, куда попадает текст во время диктовки в режиме стриминга.";
+        String[] labels = {
+                "Сразу в поле набора (как в SwiftKey)",
+                "Сначала в модальное окно (вставка по «Готово»)"
+        };
+        showMorpheChoiceDialog("Режим вставки текста", subtitle, labels, direct ? 0 : 1, which -> {
+            VoiceSettings.setInsertTarget(this,
+                    which == 0 ? VoiceSettings.INSERT_TARGET_EDITOR : VoiceSettings.INSERT_TARGET_MODAL);
+            refreshInsertTargetLabel();
+        });
+    }
+
+    private void refreshInsertTargetLabel() {
+        if (insertTargetValueView == null) return;
+        boolean direct = VoiceSettings.isDirectEditorInsert(this);
+        insertTargetValueView.setText(direct
+                ? "Сразу в поле набора • живой ввод и правка на лету"
+                : "Сначала в модальное окно • вставка в поле по «Готово»");
     }
 
     private void refreshHistorySummary() {

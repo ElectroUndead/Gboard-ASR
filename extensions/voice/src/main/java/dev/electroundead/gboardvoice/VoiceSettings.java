@@ -24,11 +24,15 @@ public final class VoiceSettings {
     public static final String DICTATION_MODE_MODAL = "modal";
     public static final String DICTATION_MODE_STREAM = "stream";
 
+    public static final String INSERT_TARGET_EDITOR = "editor";
+    public static final String INSERT_TARGET_MODAL = "modal";
+
     public static final String KEY_PROVIDER = "provider";
     public static final String KEY_MODEL_VARIANT = "model_variant";
     public static final String KEY_TINYASR_PACK = "tinyasr_pack";
     public static final String KEY_TINYASR_LANGUAGE = "tinyasr_language";
     public static final String KEY_DICTATION_MODE = "dictation_mode";
+    public static final String KEY_INSERT_TARGET = "dictation_insert_target";
     public static final String KEY_SHARED_FOLDER = "use_shared_folder";
     public static final String KEY_LANGUAGE = "language";
     public static final String KEY_THREADS = "threads";
@@ -105,6 +109,20 @@ public final class VoiceSettings {
 
     public static boolean isStreamMode(Context ctx) {
         return DICTATION_MODE_STREAM.equals(getDictationMode(ctx));
+    }
+
+    public static String getInsertTarget(Context ctx) {
+        String target = prefs(ctx).getString(KEY_INSERT_TARGET, INSERT_TARGET_EDITOR);
+        return INSERT_TARGET_MODAL.equals(target) ? INSERT_TARGET_MODAL : INSERT_TARGET_EDITOR;
+    }
+
+    public static void setInsertTarget(Context ctx, String target) {
+        String normalized = INSERT_TARGET_MODAL.equals(target) ? INSERT_TARGET_MODAL : INSERT_TARGET_EDITOR;
+        prefs(ctx).edit().putString(KEY_INSERT_TARGET, normalized).apply();
+    }
+
+    public static boolean isDirectEditorInsert(Context ctx) {
+        return INSERT_TARGET_EDITOR.equals(getInsertTarget(ctx));
     }
 
     public static boolean isUseSharedFolder(Context ctx) {

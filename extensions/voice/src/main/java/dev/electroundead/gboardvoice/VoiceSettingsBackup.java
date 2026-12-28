@@ -16,6 +16,7 @@ public final class VoiceSettingsBackup {
         root.put(VoiceSettings.KEY_TINYASR_PACK, VoiceSettings.getTinyAsrPack(ctx));
         root.put(VoiceSettings.KEY_TINYASR_LANGUAGE, VoiceSettings.getTinyAsrLanguage(ctx));
         root.put(VoiceSettings.KEY_DICTATION_MODE, VoiceSettings.getDictationMode(ctx));
+        root.put(VoiceSettings.KEY_INSERT_TARGET, VoiceSettings.getInsertTarget(ctx));
         root.put(VoiceSettings.KEY_SHARED_FOLDER, VoiceSettings.isUseSharedFolder(ctx));
         root.put(VoiceSettings.KEY_LANGUAGE, VoiceSettings.getLanguage(ctx));
         root.put(VoiceSettings.KEY_THREADS, VoiceSettings.getThreads(ctx));
@@ -35,6 +36,7 @@ public final class VoiceSettingsBackup {
         if (root.has(VoiceSettings.KEY_TINYASR_PACK)) VoiceSettings.setTinyAsrPack(ctx, root.getString(VoiceSettings.KEY_TINYASR_PACK));
         if (root.has(VoiceSettings.KEY_TINYASR_LANGUAGE)) VoiceSettings.setTinyAsrLanguage(ctx, root.getString(VoiceSettings.KEY_TINYASR_LANGUAGE));
         if (root.has(VoiceSettings.KEY_DICTATION_MODE)) VoiceSettings.setDictationMode(ctx, root.getString(VoiceSettings.KEY_DICTATION_MODE));
+        if (root.has(VoiceSettings.KEY_INSERT_TARGET)) VoiceSettings.setInsertTarget(ctx, root.getString(VoiceSettings.KEY_INSERT_TARGET));
         if (root.has(VoiceSettings.KEY_SHARED_FOLDER)) VoiceSettings.setUseSharedFolder(ctx, root.getBoolean(VoiceSettings.KEY_SHARED_FOLDER));
         if (root.has(VoiceSettings.KEY_LANGUAGE)) VoiceSettings.setLanguage(ctx, root.getString(VoiceSettings.KEY_LANGUAGE));
         if (root.has(VoiceSettings.KEY_THREADS)) VoiceSettings.setThreads(ctx, root.getInt(VoiceSettings.KEY_THREADS));
