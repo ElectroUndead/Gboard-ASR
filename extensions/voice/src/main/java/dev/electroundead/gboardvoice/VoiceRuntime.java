@@ -1313,12 +1313,19 @@ public final class VoiceRuntime {
         }
     }
 
+    private static String resolveGigaAmLanguage(Context ctx) {
+        if (VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ctx))) {
+            return VoiceModelManager.resolveMultilingualEffectiveLanguage(ctx);
+        }
+        return VoiceSettings.getLanguage(ctx);
+    }
+
     private static String transcribeWithGigaAmLocal(Context ctx, float[] pcm) {
         File model = VoiceModelManager.resolveActiveModelFile(ctx);
         if (model == null) {
             throw new IllegalStateException("Модель GigaAM-Dev не скачана");
         }
-        return TranscribeNative.transcribe(model, pcm, VoiceSettings.getLanguage(ctx), VoiceSettings.getThreads(ctx));
+        return TranscribeNative.transcribe(model, pcm, resolveGigaAmLanguage(ctx), VoiceSettings.getThreads(ctx));
     }
 
     private static String transcribeWithTinyAsrLocal(Context ctx, float[] pcm) {
@@ -1380,7 +1387,7 @@ public final class VoiceRuntime {
         if (model == null) {
             throw new IllegalStateException("Модель GigaAM-Dev не скачана");
         }
-        return TranscribeNative.transcribe(model, pcm, lang, VoiceSettings.getThreads(ctx));
+        return TranscribeNative.transcribe(model, pcm, resolveGigaAmLanguage(ctx), VoiceSettings.getThreads(ctx));
     }
 
     private static void commitPauseFlush(long sessionId, int epoch, boolean directEditorInsert, String text) {

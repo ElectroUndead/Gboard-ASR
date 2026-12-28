@@ -19,7 +19,10 @@ public final class VoiceSettings {
 
     public static final String VARIANT_DEFAULT = "default";
     public static final String VARIANT_10K = "10k";
+    public static final String VARIANT_MULTI_V2_Q4 = "multi_v2_q4";
+    public static final String VARIANT_MULTI_V2_Q8 = "multi_v2_q8";
     public static final String TINYASR_PACK_DEFAULT = "en-ru-uk";
+    public static final String GIGAAM_MULTI_LANG_AUTO = "auto";
 
     public static final String DICTATION_MODE_MODAL = "modal";
     public static final String DICTATION_MODE_STREAM = "stream";
@@ -29,6 +32,7 @@ public final class VoiceSettings {
 
     public static final String KEY_PROVIDER = "provider";
     public static final String KEY_MODEL_VARIANT = "model_variant";
+    public static final String KEY_GIGAAM_MULTI_LANGUAGE = "gigaam_multi_language";
     public static final String KEY_TINYASR_PACK = "tinyasr_pack";
     public static final String KEY_TINYASR_LANGUAGE = "tinyasr_language";
     public static final String KEY_DICTATION_MODE = "dictation_mode";
@@ -77,6 +81,19 @@ public final class VoiceSettings {
 
     public static void setModelVariant(Context ctx, String variant) {
         prefs(ctx).edit().putString(KEY_MODEL_VARIANT, variant).apply();
+    }
+
+    public static boolean isMultilingualVariant(String variant) {
+        return VARIANT_MULTI_V2_Q4.equals(variant) || VARIANT_MULTI_V2_Q8.equals(variant);
+    }
+
+    public static String getGigaAmMultiLanguage(Context ctx) {
+        return prefs(ctx).getString(KEY_GIGAAM_MULTI_LANGUAGE, GIGAAM_MULTI_LANG_AUTO);
+    }
+
+    public static void setGigaAmMultiLanguage(Context ctx, String lang) {
+        String normalized = (lang == null || lang.trim().isEmpty()) ? GIGAAM_MULTI_LANG_AUTO : lang.trim();
+        prefs(ctx).edit().putString(KEY_GIGAAM_MULTI_LANGUAGE, normalized).apply();
     }
 
     public static String getTinyAsrPack(Context ctx) {

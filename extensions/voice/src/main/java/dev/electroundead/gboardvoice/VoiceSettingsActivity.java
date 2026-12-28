@@ -75,6 +75,9 @@ public final class VoiceSettingsActivity extends Activity {
 
     private TextView providerValueView;
     private TextView variantValueView;
+    private TextView multiLangValueView;
+    private View multiLangRowView;
+    private View multiLangDividerView;
     private TextView tinyLangValueView;
     private View tinyLangRowView;
     private View tinyLangDividerView;
@@ -114,6 +117,7 @@ public final class VoiceSettingsActivity extends Activity {
         super.onResume();
         refreshProviderLabel();
         refreshVariantLabel();
+        refreshMultiLangVisibilityAndLabel();
         refreshTinyLangVisibilityAndLabel();
         refreshModeLabel();
         refreshInsertTargetLabel();
@@ -213,6 +217,10 @@ public final class VoiceSettingsActivity extends Activity {
         providerValueView = addMenuRow(voiceCard, "Активный движок", "", this::showProviderDialog);
         addDivider(voiceCard);
         variantValueView = addMenuRow(voiceCard, "Вариант офлайн-модели", "", this::showVariantDialog);
+        addDivider(voiceCard);
+        multiLangDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
+        multiLangValueView = addMenuRow(voiceCard, "Язык GigaAM Multilingual v2", "", this::showMultiLangDialog);
+        multiLangRowView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
         addDivider(voiceCard);
         tinyLangDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
         tinyLangValueView = addMenuRow(voiceCard, "Язык TinyASR", "", this::showTinyAsrLangDialog);
@@ -412,6 +420,7 @@ public final class VoiceSettingsActivity extends Activity {
         setContentView(outer);
         refreshProviderLabel();
         refreshVariantLabel();
+        refreshMultiLangVisibilityAndLabel();
         refreshTinyLangVisibilityAndLabel();
         refreshModeLabel();
         refreshInsertTargetLabel();
@@ -423,6 +432,11 @@ public final class VoiceSettingsActivity extends Activity {
 
     private boolean isTinyAsrSelected() {
         return VoiceSettings.PROVIDER_TINYASR.equals(VoiceSettings.getProvider(this));
+    }
+
+    private boolean isGigaAmMultilingualSelected() {
+        return VoiceSettings.PROVIDER_GIGAAM_DEV.equals(VoiceSettings.getProvider(this))
+                && VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(this));
     }
 
     private void showProviderDialog() {
@@ -437,6 +451,7 @@ public final class VoiceSettingsActivity extends Activity {
             VoiceSettings.setProvider(this, PROVIDERS[which][0]);
             refreshProviderLabel();
             refreshVariantLabel();
+            refreshMultiLangVisibilityAndLabel();
             refreshTinyLangVisibilityAndLabel();
             refreshModelStatus();
         });
@@ -447,17 +462,59 @@ public final class VoiceSettingsActivity extends Activity {
             showTinyAsrPackDialog();
             return;
         }
-        String[] labels = {
-                "GigaAM-Dev Q8_0 (рекомендуемая, 255 МБ)",
-                "GigaAM-Dev 10K Q8_0 (больше IT-терминов)"
+        final String[] variantIds = {
+                VoiceSettings.VARIANT_DEFAULT,
+                VoiceSettings.VARIANT_10K,
+                VoiceSettings.VARIANT_MULTI_V2_Q4,
+                VoiceSettings.VARIANT_MULTI_V2_Q8
         };
-        int checked = VoiceSettings.VARIANT_10K.equals(VoiceSettings.getModelVariant(this)) ? 1 : 0;
-        showMorpheChoiceDialog("Вариант модели GigaAM-Dev", null, labels, checked, which -> {
-            VoiceSettings.setModelVariant(this, which == 1 ? VoiceSettings.VARIANT_10K : VoiceSettings.VARIANT_DEFAULT);
+        String[] labels = {
+                "GigaAM-Dev Q8_0 (RU, рекомендуемая, 255 МБ)",
+                "GigaAM-Dev 10K Q8_0 (RU, больше IT-терминов, 255 МБ)",
+                "GigaAM Multilingual v2 Q4_K_M (21 язык, ~445 МБ)",
+                "GigaAM Multilingual v2 Q8_0 (21 язык, макс. точность, ~795 МБ)"
+        };
+        String current = VoiceSettings.getModelVariant(this);
+        int checked = 0;
+        for (int i = 0; i < variantIds.length; i++) {
+            if (variantIds[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        showMorpheChoiceDialog("Вариант модели GigaAM", null, labels, checked, which -> {
+            VoiceSettings.setModelVariant(this, variantIds[which]);
             TranscribeNative.unload();
             refreshVariantLabel();
+            refreshMultiLangVisibilityAndLabel();
             refreshModelStatus();
         });
+    }
+
+    private void showMultiLangDialog() {
+        String[][] langs = VoiceModelManager.MULTILINGUAL_LANGUAGES;
+        String current = VoiceSettings.getGigaAmMultiLanguage(this);
+        String[] labels = new String[langs.length];
+        int checked = 0;
+        for (int i = 0; i < langs.length; i++) {
+            labels[i] = langs[i][1];
+            if (langs[i][0].equalsIgnoreCase(current)) checked = i;
+        }
+        showMorpheChoiceDialog("Язык GigaAM Multilingual v2", null, labels, checked, which -> {
+            VoiceSettings.setGigaAmMultiLanguage(this, langs[which][0]);
+            refreshMultiLangVisibilityAndLabel();
+        });
+    }
+
+    private void refreshMultiLangVisibilityAndLabel() {
+        boolean show = isGigaAmMultilingualSelected();
+        int vis = show ? View.VISIBLE : View.GONE;
+        if (multiLangRowView != null) multiLangRowView.setVisibility(vis);
+        if (multiLangDividerView != null) multiLangDividerView.setVisibility(vis);
+        if (multiLangValueView != null && show) {
+            multiLangValueView.setText(
+                    VoiceModelManager.getMultilingualLanguageLabel(VoiceSettings.getGigaAmMultiLanguage(this)));
+        }
     }
 
     private void showTinyAsrPackDialog() {
@@ -568,8 +625,16 @@ public final class VoiceSettingsActivity extends Activity {
             variantValueView.setText("TinyASR • " + pack.label);
             return;
         }
-        boolean is10k = VoiceSettings.VARIANT_10K.equals(VoiceSettings.getModelVariant(this));
-        variantValueView.setText(is10k ? "GigaAM-Dev 10K Q8_0" : "GigaAM-Dev Q8_0 (рекомендуемая)");
+        String variant = VoiceSettings.getModelVariant(this);
+        if (VoiceSettings.VARIANT_10K.equals(variant)) {
+            variantValueView.setText("GigaAM-Dev 10K Q8_0 (RU)");
+        } else if (VoiceSettings.VARIANT_MULTI_V2_Q4.equals(variant)) {
+            variantValueView.setText("GigaAM Multilingual v2 Q4_K_M (~445 МБ)");
+        } else if (VoiceSettings.VARIANT_MULTI_V2_Q8.equals(variant)) {
+            variantValueView.setText("GigaAM Multilingual v2 Q8_0 (~795 МБ)");
+        } else {
+            variantValueView.setText("GigaAM-Dev Q8_0 (RU, рекомендуемая)");
+        }
     }
 
     private void showDictationModeDialog() {
@@ -1147,6 +1212,8 @@ public final class VoiceSettingsActivity extends Activity {
         }
 
         final AlertDialog[] holder = new AlertDialog[1];
+        LinearLayout listContainer = new LinearLayout(this);
+        listContainer.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             boolean selected = (i == checkedIndex);
@@ -1180,7 +1247,18 @@ public final class VoiceSettingsActivity extends Activity {
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             if (i > 0) ilp.topMargin = dp(8);
-            content.addView(item, ilp);
+            listContainer.addView(item, ilp);
+        }
+
+        if (labels.length > 6) {
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(listContainer);
+            int maxH = (int) (getResources().getDisplayMetrics().heightPixels * 0.55f);
+            content.addView(scroll, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, Math.min(maxH, dp(labels.length * 56))));
+        } else {
+            content.addView(listContainer, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
         LinearLayout actions = makeDialogActionsRow();

@@ -17,7 +17,7 @@
 
 ### Основные возможности
 - **Офлайн-диктовка TinyASR (~32 МБ):** лёгкое офлайн-распознавание с живым стримингом, 14 языковыми пакетами (по умолчанию `en-ru-uk`), расширенной модалкой и переключением движка на лету.
-- **Офлайн-диктовка GigaAM-Dev (`transcribe.cpp`):** быстрое локальное распознавание русской речи без интернета, с выбором варианта модели и общей папкой `/sdcard/GigaAM`.
+- **Офлайн-диктовка GigaAM-Dev и GigaAM Multilingual v2 (`transcribe.cpp`):** быстрое локальное распознавание речи без интернета с выбором модели (`GigaAM-Dev Q8_0`, `GigaAM-Dev 10K`, `Multilingual v2 Q4_K_M` ~445 МБ и `Q8_0` ~795 МБ — 21 язык + автоопределение) и общей папкой `/sdcard/GigaAM`.
 - **Два режима диктовки:** обычная (вывод текста после остановки) и **стриминг** с живым превью в модалке, автопрокруткой и защитой стыков слов.
 - **Облачные провайдеры ASR:** **ElevenLabs (`scribe_v2`)**, **Deepgram (`nova-3`)**, **Groq (`whisper-large-v3-turbo`)** — работают через ту же модалку, историю и автокопирование в буфер обмена.
 - **Плитка GigaAM в меню инструментов:** короткий тап открывает полные настройки, удержание (500 мс) — быстрое меню переключения режима стриминга и провайдера.
@@ -42,7 +42,7 @@ https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.j
 
 ### Key Features
 - **Offline TinyASR (~32 MB):** lightweight offline speech recognition with live streaming, 14 language packs (`en-ru-uk` default), upgraded dictation modal, and quick provider switching.
-- **Offline GigaAM-Dev (`transcribe.cpp`):** fast local Russian ASR with model variant selection and shared `/sdcard/GigaAM` storage.
+- **Offline GigaAM-Dev & GigaAM Multilingual v2 (`transcribe.cpp`):** fast local ASR with model selector (`GigaAM-Dev Q8_0`, `GigaAM-Dev 10K`, `Multilingual v2 Q4_K_M` ~445 MB and `Q8_0` ~795 MB — 21 languages + auto-detect) and shared `/sdcard/GigaAM` storage.
 - **Two Dictation Modes:** standard (text inserted on stop) and **streaming** with live modal preview, auto-scroll, and seam-word guard.
 - **Cloud ASR Providers:** **ElevenLabs (`scribe_v2`)**, **Deepgram (`nova-3`)**, and **Groq (`whisper-large-v3-turbo`)** routed through the same unified dictation modal, history, and clipboard flow.
 - **GigaAM Quick-Access Tile:** short tap opens full settings; long-press (500 ms) opens the quick-switch menu for streaming mode and provider.

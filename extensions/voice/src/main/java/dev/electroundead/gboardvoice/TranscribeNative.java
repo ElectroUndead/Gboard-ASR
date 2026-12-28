@@ -70,7 +70,13 @@ public final class TranscribeNative {
 
         synchronized (LOCK) {
             ensureHandleLocked(modelFile, absPath, effectiveThreads);
-            String effectiveLang = lang == null ? "ru" : lang;
+            String effectiveLang;
+            if (lang == null) {
+                effectiveLang = "ru";
+            } else {
+                String trimmed = lang.trim();
+                effectiveLang = (trimmed.isEmpty() || "auto".equalsIgnoreCase(trimmed)) ? "" : trimmed;
+            }
             if (pcm.length <= DIRECT_MAX_SAMPLES) {
                 String res = nativeTranscribe(sHandle, pcm, effectiveLang);
                 return res == null ? "" : res.trim();

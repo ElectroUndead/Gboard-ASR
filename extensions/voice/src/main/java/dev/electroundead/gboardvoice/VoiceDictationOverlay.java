@@ -487,6 +487,10 @@ public final class VoiceDictationOverlay {
         } else if (VoiceSettings.PROVIDER_GROQ.equals(provider)) {
             return "Groq";
         }
+        if (VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ctx))) {
+            String lang = VoiceModelManager.resolveMultilingualEffectiveLanguage(ctx);
+            return "GigaAM v2 (" + (lang.isEmpty() ? "авто" : lang) + ")";
+        }
         return "GigaAM";
     }
 
