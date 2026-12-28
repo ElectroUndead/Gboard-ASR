@@ -5,8 +5,8 @@
 <h1 align="center">Gboard ASR</h1>
 
 <p align="center">
-  <b>Офлайн и облачное распознавание речи (GigaAM-Dev, ElevenLabs, Deepgram, Groq) + YDIC + все патчи GboardSamsung для Gboard</b><br/>
-  <i>Offline &amp; Cloud ASR (GigaAM-Dev, ElevenLabs, Deepgram, Groq) + YDIC + all GboardSamsung patches for Gboard</i>
+  <b>Офлайн и облачное распознавание речи (GigaAM-Dev, TinyASR, ElevenLabs, Deepgram, Groq) + YDIC + все патчи GboardSamsung для Gboard</b><br/>
+  <i>Offline &amp; Cloud ASR (GigaAM-Dev, TinyASR, ElevenLabs, Deepgram, Groq) + YDIC + all GboardSamsung patches for Gboard</i>
 </p>
 
 ---
@@ -16,6 +16,7 @@
 **Gboard ASR** — форк [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) с интегрированным голосовым вводом, офлайн-словарем YDIC и собственным пакетом `gboardasr.com.google.android.inputmethod.latin`.
 
 ### Основные возможности
+- **Офлайн-диктовка TinyASR (~32 МБ):** лёгкое офлайн-распознавание с живым стримингом, 14 языковыми пакетами (по умолчанию `en-ru-uk`), расширенной модалкой и переключением движка на лету.
 - **Офлайн-диктовка GigaAM-Dev (`transcribe.cpp`):** быстрое локальное распознавание русской речи без интернета, с выбором варианта модели и общей папкой `/sdcard/GigaAM`.
 - **Два режима диктовки:** обычная (вывод текста после остановки) и **стриминг** с живым превью в модалке, автопрокруткой и защитой стыков слов.
 - **Облачные провайдеры ASR:** **ElevenLabs (`scribe_v2`)**, **Deepgram (`nova-3`)**, **Groq (`whisper-large-v3-turbo`)** — работают через ту же модалку, историю и автокопирование в буфер обмена.
@@ -40,6 +41,7 @@ https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.j
 **Gboard ASR** is a fork of [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) integrating offline & cloud speech recognition, the offline YDIC dictionary, and its own clone package (`gboardasr.com.google.android.inputmethod.latin`).
 
 ### Key Features
+- **Offline TinyASR (~32 MB):** lightweight offline speech recognition with live streaming, 14 language packs (`en-ru-uk` default), upgraded dictation modal, and quick provider switching.
 - **Offline GigaAM-Dev (`transcribe.cpp`):** fast local Russian ASR with model variant selection and shared `/sdcard/GigaAM` storage.
 - **Two Dictation Modes:** standard (text inserted on stop) and **streaming** with live modal preview, auto-scroll, and seam-word guard.
 - **Cloud ASR Providers:** **ElevenLabs (`scribe_v2`)**, **Deepgram (`nova-3`)**, and **Groq (`whisper-large-v3-turbo`)** routed through the same unified dictation modal, history, and clipboard flow.
