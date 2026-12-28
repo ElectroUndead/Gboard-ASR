@@ -10,10 +10,11 @@ private val NATIVE_LIBRARIES = listOf(
     "libggml-cpu.so",
     "libtranscribe.so",
     "libgboard_transcribe.so",
+    "libgboard_tinyasr.so",
 )
 
 internal val voiceNativeLibsPatch = resourcePatch(
-    description = "Bundle stripped arm64-v8a transcribe.cpp native libraries for GigaAM-Dev.",
+    description = "Bundle stripped arm64-v8a transcribe.cpp and TinyASR native libraries.",
 ) {
     compatibleWith(VoiceConstants.STOCK)
     finalize { copyVoiceNativeLibs(this) }

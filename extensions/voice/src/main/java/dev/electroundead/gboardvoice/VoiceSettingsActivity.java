@@ -50,6 +50,7 @@ public final class VoiceSettingsActivity extends Activity {
 
     private static final String[][] PROVIDERS = {
             {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM-Dev (офлайн)"},
+            {VoiceSettings.PROVIDER_TINYASR, "TinyASR (офлайн, ~32 МБ)"},
             {VoiceSettings.PROVIDER_ELEVENLABS, "ElevenLabs Scribe v2"},
             {VoiceSettings.PROVIDER_DEEPGRAM, "Deepgram Nova-3"},
             {VoiceSettings.PROVIDER_GROQ, "Groq Whisper v3 Turbo"},
@@ -74,6 +75,9 @@ public final class VoiceSettingsActivity extends Activity {
 
     private TextView providerValueView;
     private TextView variantValueView;
+    private TextView tinyLangValueView;
+    private View tinyLangRowView;
+    private View tinyLangDividerView;
     private TextView modeValueView;
     private TextView historySummaryView;
     private TextView cloudSummaryView;
@@ -109,6 +113,7 @@ public final class VoiceSettingsActivity extends Activity {
         super.onResume();
         refreshProviderLabel();
         refreshVariantLabel();
+        refreshTinyLangVisibilityAndLabel();
         refreshModeLabel();
         refreshHistorySummary();
         refreshCloudSummary();
@@ -205,7 +210,11 @@ public final class VoiceSettingsActivity extends Activity {
 
         providerValueView = addMenuRow(voiceCard, "Активный движок", "", this::showProviderDialog);
         addDivider(voiceCard);
-        variantValueView = addMenuRow(voiceCard, "Вариант модели GigaAM-Dev", "", this::showVariantDialog);
+        variantValueView = addMenuRow(voiceCard, "Вариант офлайн-модели", "", this::showVariantDialog);
+        addDivider(voiceCard);
+        tinyLangDividerView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
+        tinyLangValueView = addMenuRow(voiceCard, "Язык TinyASR", "", this::showTinyAsrLangDialog);
+        tinyLangRowView = voiceCard.getChildAt(voiceCard.getChildCount() - 1);
         addDivider(voiceCard);
         modeValueView = addMenuRow(voiceCard, "Режим диктовки", "", this::showDictationModeDialog);
         addDivider(voiceCard);
@@ -234,7 +243,11 @@ public final class VoiceSettingsActivity extends Activity {
         downloadBtn.setOnClickListener(v -> onDownloadClicked());
         delBtn = makePillButton("Удалить модель", false);
         delBtn.setOnClickListener(v -> {
-            VoiceModelManager.deleteAllModels(this);
+            if (isTinyAsrSelected()) {
+                TinyAsrModelManager.deleteAllModels(this);
+            } else {
+                VoiceModelManager.deleteAllModels(this);
+            }
             refreshModelStatus();
             Toast.makeText(this, "Модели удалены", Toast.LENGTH_SHORT).show();
         });
@@ -381,11 +394,16 @@ public final class VoiceSettingsActivity extends Activity {
         setContentView(outer);
         refreshProviderLabel();
         refreshVariantLabel();
+        refreshTinyLangVisibilityAndLabel();
         refreshModeLabel();
         refreshHistorySummary();
         refreshCloudSummary();
         refreshModelStatus();
         refreshDictStatus();
+    }
+
+    private boolean isTinyAsrSelected() {
+        return VoiceSettings.PROVIDER_TINYASR.equals(VoiceSettings.getProvider(this));
     }
 
     private void showProviderDialog() {
@@ -399,10 +417,17 @@ public final class VoiceSettingsActivity extends Activity {
         showMorpheChoiceDialog("Активный движок", null, labels, checked, which -> {
             VoiceSettings.setProvider(this, PROVIDERS[which][0]);
             refreshProviderLabel();
+            refreshVariantLabel();
+            refreshTinyLangVisibilityAndLabel();
+            refreshModelStatus();
         });
     }
 
     private void showVariantDialog() {
+        if (isTinyAsrSelected()) {
+            showTinyAsrPackDialog();
+            return;
+        }
         String[] labels = {
                 "GigaAM-Dev Q8_0 (рекомендуемая, 255 МБ)",
                 "GigaAM-Dev 10K Q8_0 (больше IT-терминов)"
@@ -414,6 +439,58 @@ public final class VoiceSettingsActivity extends Activity {
             refreshVariantLabel();
             refreshModelStatus();
         });
+    }
+
+    private void showTinyAsrPackDialog() {
+        TinyAsrModelManager.ModelPack[] packs = TinyAsrModelManager.PACKS;
+        String currentId = VoiceSettings.getTinyAsrPack(this);
+        String[] labels = new String[packs.length];
+        int checked = 0;
+        for (int i = 0; i < packs.length; i++) {
+            labels[i] = packs[i].label;
+            if (packs[i].id.equals(currentId)) checked = i;
+        }
+        showMorpheChoiceDialog("Пакет модели TinyASR", null, labels, checked, which -> {
+            TinyAsrModelManager.ModelPack chosen = packs[which];
+            VoiceSettings.setTinyAsrPack(this, chosen.id);
+            VoiceSettings.setTinyAsrLanguage(this, chosen.getDefaultLanguage());
+            TinyAsrNative.unload();
+            refreshVariantLabel();
+            refreshTinyLangVisibilityAndLabel();
+            refreshModelStatus();
+        });
+    }
+
+    private void showTinyAsrLangDialog() {
+        TinyAsrModelManager.ModelPack pack = TinyAsrModelManager.findPack(VoiceSettings.getTinyAsrPack(this));
+        String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
+        int checked = 0;
+        for (int i = 0; i < pack.languages.length; i++) {
+            if (pack.languages[i].equalsIgnoreCase(current)) checked = i;
+        }
+        showMorpheChoiceDialog("Язык распознавания TinyASR", null, pack.languageLabels, checked, which -> {
+            VoiceSettings.setTinyAsrLanguage(this, pack.languages[which]);
+            refreshTinyLangVisibilityAndLabel();
+        });
+    }
+
+    private void refreshTinyLangVisibilityAndLabel() {
+        boolean show = isTinyAsrSelected();
+        int vis = show ? View.VISIBLE : View.GONE;
+        if (tinyLangRowView != null) tinyLangRowView.setVisibility(vis);
+        if (tinyLangDividerView != null) tinyLangDividerView.setVisibility(vis);
+        if (tinyLangValueView != null && show) {
+            TinyAsrModelManager.ModelPack pack = TinyAsrModelManager.findPack(VoiceSettings.getTinyAsrPack(this));
+            String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
+            String label = current;
+            for (int i = 0; i < pack.languages.length; i++) {
+                if (pack.languages[i].equalsIgnoreCase(current)) {
+                    label = pack.languageLabels[i];
+                    break;
+                }
+            }
+            tinyLangValueView.setText(label);
+        }
     }
 
     private void showCloudKeysDialog() {
@@ -467,6 +544,11 @@ public final class VoiceSettingsActivity extends Activity {
 
     private void refreshVariantLabel() {
         if (variantValueView == null) return;
+        if (isTinyAsrSelected()) {
+            TinyAsrModelManager.ModelPack pack = TinyAsrModelManager.findPack(VoiceSettings.getTinyAsrPack(this));
+            variantValueView.setText("TinyASR • " + pack.label);
+            return;
+        }
         boolean is10k = VoiceSettings.VARIANT_10K.equals(VoiceSettings.getModelVariant(this));
         variantValueView.setText(is10k ? "GigaAM-Dev 10K Q8_0" : "GigaAM-Dev Q8_0 (рекомендуемая)");
     }
@@ -608,7 +690,9 @@ public final class VoiceSettingsActivity extends Activity {
             downloadCancelled.set(true);
             return;
         }
-        if (VoiceModelManager.resolveActiveModelFile(this) != null) {
+        final boolean tinyMode = isTinyAsrSelected();
+        if (tinyMode ? TinyAsrModelManager.isActiveModelReady(this)
+                : (VoiceModelManager.resolveActiveModelFile(this) != null)) {
             refreshModelStatus();
             return;
         }
@@ -623,10 +707,11 @@ public final class VoiceSettingsActivity extends Activity {
         }
         downloadProgress.setVisibility(View.VISIBLE);
         downloadProgress.setIndeterminate(true);
-        String variant = VoiceSettings.getModelVariant(this);
+        final String variant = VoiceSettings.getModelVariant(this);
+        final String tinyPack = VoiceSettings.getTinyAsrPack(this);
         new Thread(() -> {
             try {
-                File f = VoiceModelManager.downloadModel(this, variant, downloadCancelled, (done, total) ->
+                VoiceModelManager.ProgressListener listener = (done, total) ->
                         runOnUiThread(() -> {
                             if (total > 0) {
                                 downloadProgress.setIndeterminate(false);
@@ -634,7 +719,10 @@ public final class VoiceSettingsActivity extends Activity {
                                 modelStatusView.setText(String.format("Загрузка: %.1f / %.1f МБ",
                                         done / (1024f * 1024f), total / (1024f * 1024f)));
                             }
-                        }));
+                        });
+                File f = tinyMode
+                        ? TinyAsrModelManager.downloadPack(this, tinyPack, downloadCancelled, listener)
+                        : VoiceModelManager.downloadModel(this, variant, downloadCancelled, listener);
                 runOnUiThread(() -> Toast.makeText(this, "Готово: " + f.getName(), Toast.LENGTH_SHORT).show());
             } catch (Throwable t) {
                 runOnUiThread(() -> Toast.makeText(this, "Ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show());
@@ -663,7 +751,10 @@ public final class VoiceSettingsActivity extends Activity {
             }
             return;
         }
-        File active = VoiceModelManager.resolveActiveModelFile(this);
+        boolean tinyMode = isTinyAsrSelected();
+        File active = tinyMode
+                ? (TinyAsrModelManager.isActiveModelReady(this) ? TinyAsrModelManager.resolveActiveModelFile(this) : null)
+                : VoiceModelManager.resolveActiveModelFile(this);
         if (active != null) {
             float mb = active.length() / (1024f * 1024f);
             modelStatusView.setText(String.format("Установлена: %s (%.0f МБ)\n%s",
@@ -679,7 +770,9 @@ public final class VoiceSettingsActivity extends Activity {
                 delBtn.setAlpha(1.0f);
             }
         } else {
-            String dir = VoiceModelManager.resolveTargetDir(this).getAbsolutePath();
+            String dir = (tinyMode
+                    ? TinyAsrModelManager.resolveTargetDir(this)
+                    : VoiceModelManager.resolveTargetDir(this)).getAbsolutePath();
             modelStatusView.setText("Не скачана • папка: " + dir);
             modelStatusView.setTextColor(colorWarn);
             if (downloadBtn != null) {
@@ -1206,6 +1299,7 @@ public final class VoiceSettingsActivity extends Activity {
 
         final String[] provIds = {
                 VoiceSettings.PROVIDER_GIGAAM_DEV,
+                VoiceSettings.PROVIDER_TINYASR,
                 VoiceSettings.PROVIDER_ELEVENLABS,
                 VoiceSettings.PROVIDER_DEEPGRAM,
                 VoiceSettings.PROVIDER_GROQ,
@@ -1213,6 +1307,7 @@ public final class VoiceSettingsActivity extends Activity {
         };
         final String[] provNames = {
                 "GigaAM-Dev (\u043e\u0444\u043b\u0430\u0439\u043d)",
+                "TinyASR (\u043e\u0444\u043b\u0430\u0439\u043d)",
                 "ElevenLabs",
                 "Deepgram",
                 "Groq Whisper",

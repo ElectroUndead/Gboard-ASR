@@ -11,6 +11,7 @@ public final class VoiceSettings {
     public static final String PREFS_NAME = "gboard_voice_prefs";
 
     public static final String PROVIDER_GIGAAM_DEV = "gigaam_dev";
+    public static final String PROVIDER_TINYASR = "tinyasr";
     public static final String PROVIDER_ELEVENLABS = "elevenlabs";
     public static final String PROVIDER_DEEPGRAM = "deepgram";
     public static final String PROVIDER_GROQ = "groq";
@@ -18,12 +19,15 @@ public final class VoiceSettings {
 
     public static final String VARIANT_DEFAULT = "default";
     public static final String VARIANT_10K = "10k";
+    public static final String TINYASR_PACK_DEFAULT = "en-ru-uk";
 
     public static final String DICTATION_MODE_MODAL = "modal";
     public static final String DICTATION_MODE_STREAM = "stream";
 
     public static final String KEY_PROVIDER = "provider";
     public static final String KEY_MODEL_VARIANT = "model_variant";
+    public static final String KEY_TINYASR_PACK = "tinyasr_pack";
+    public static final String KEY_TINYASR_LANGUAGE = "tinyasr_language";
     public static final String KEY_DICTATION_MODE = "dictation_mode";
     public static final String KEY_SHARED_FOLDER = "use_shared_folder";
     public static final String KEY_LANGUAGE = "language";
@@ -69,6 +73,24 @@ public final class VoiceSettings {
 
     public static void setModelVariant(Context ctx, String variant) {
         prefs(ctx).edit().putString(KEY_MODEL_VARIANT, variant).apply();
+    }
+
+    public static String getTinyAsrPack(Context ctx) {
+        return prefs(ctx).getString(KEY_TINYASR_PACK, TINYASR_PACK_DEFAULT);
+    }
+
+    public static void setTinyAsrPack(Context ctx, String pack) {
+        String normalized = (pack == null || pack.trim().isEmpty()) ? TINYASR_PACK_DEFAULT : pack.trim();
+        prefs(ctx).edit().putString(KEY_TINYASR_PACK, normalized).apply();
+    }
+
+    public static String getTinyAsrLanguage(Context ctx) {
+        return prefs(ctx).getString(KEY_TINYASR_LANGUAGE, "ru");
+    }
+
+    public static void setTinyAsrLanguage(Context ctx, String lang) {
+        String normalized = (lang == null || lang.trim().isEmpty()) ? "ru" : lang.trim();
+        prefs(ctx).edit().putString(KEY_TINYASR_LANGUAGE, normalized).apply();
     }
 
     public static String getDictationMode(Context ctx) {

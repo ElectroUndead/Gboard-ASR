@@ -63,7 +63,9 @@ public final class VoiceDictationOverlay {
 
                 String provider = VoiceSettings.getProvider(ims);
                 String engineName;
-                if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider)) {
+                if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+                    engineName = "TinyASR (" + TinyAsrModelManager.resolveEffectiveLanguage(ims) + ")";
+                } else if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider)) {
                     engineName = "ElevenLabs";
                 } else if (VoiceSettings.PROVIDER_DEEPGRAM.equals(provider)) {
                     engineName = "Deepgram";
@@ -72,9 +74,9 @@ public final class VoiceDictationOverlay {
                 } else {
                     engineName = "GigaAM";
                 }
-                String titleText = streamMode
+                String titleText = (streamMode
                         ? (engineName + " \u00b7 \u0441\u0442\u0440\u0438\u043c")
-                        : ("\u0414\u0438\u043a\u0442\u043e\u0432\u043a\u0430 " + engineName);
+                        : ("\u0414\u0438\u043a\u0442\u043e\u0432\u043a\u0430 " + engineName)) + " \u25be";
                 String hintText = streamMode
                         ? (localStreamSupported
                                 ? "Текст обновляется во время речи, вставка по «Готово»."
@@ -120,6 +122,8 @@ public final class VoiceDictationOverlay {
                 title.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                 title.setSingleLine(true);
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                title.setClickable(true);
+                title.setFocusable(false);
                 headerRow.addView(title, new LinearLayout.LayoutParams(
                         0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -137,6 +141,53 @@ public final class VoiceDictationOverlay {
 
                 card.addView(headerRow, new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                android.widget.HorizontalScrollView switcherScroll = new android.widget.HorizontalScrollView(ims);
+                switcherScroll.setHorizontalScrollBarEnabled(false);
+                switcherScroll.setVisibility(View.GONE);
+                LinearLayout switcherRow = new LinearLayout(ims);
+                switcherRow.setOrientation(LinearLayout.HORIZONTAL);
+                switcherRow.setGravity(Gravity.CENTER_VERTICAL);
+                String[][] quickProviders = {
+                        {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM"},
+                        {VoiceSettings.PROVIDER_TINYASR, "TinyASR"},
+                        {VoiceSettings.PROVIDER_ELEVENLABS, "ElevenLabs"},
+                        {VoiceSettings.PROVIDER_DEEPGRAM, "Deepgram"},
+                        {VoiceSettings.PROVIDER_GROQ, "Groq"}
+                };
+                for (int i = 0; i < quickProviders.length; i++) {
+                    final String pid = quickProviders[i][0];
+                    boolean active = pid.equals(provider);
+                    TextView chip = new TextView(ims);
+                    chip.setText(quickProviders[i][1]);
+                    chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                    chip.setTypeface(Typeface.DEFAULT_BOLD);
+                    chip.setTextColor(active ? 0xFFFFFFFF : textPrimary);
+                    chip.setPadding(dp(ims, 10), dp(ims, 5), dp(ims, 10), dp(ims, 5));
+                    chip.setClickable(true);
+                    chip.setFocusable(false);
+                    GradientDrawable chipBg = new GradientDrawable();
+                    chipBg.setColor(active ? accent : previewBgColor);
+                    chipBg.setCornerRadius(dp(ims, 12));
+                    chip.setBackground(chipBg);
+                    chip.setOnClickListener(v -> {
+                        switcherScroll.setVisibility(View.GONE);
+                        VoiceRuntime.switchProviderFromOverlay(pid);
+                    });
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    if (i > 0) clp.leftMargin = dp(ims, 6);
+                    switcherRow.addView(chip, clp);
+                }
+                switcherScroll.addView(switcherRow, new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+                LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                swLp.topMargin = dp(ims, 6);
+                card.addView(switcherScroll, swLp);
+
+                title.setOnClickListener(v -> switcherScroll.setVisibility(
+                        switcherScroll.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
 
                 TextView hint = new TextView(ims);
                 hint.setTag(TAG_HINT);

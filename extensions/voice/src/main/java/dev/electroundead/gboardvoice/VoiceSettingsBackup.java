@@ -13,6 +13,8 @@ public final class VoiceSettingsBackup {
         root.put("schema", SCHEMA_VERSION);
         root.put(VoiceSettings.KEY_PROVIDER, VoiceSettings.getProvider(ctx));
         root.put(VoiceSettings.KEY_MODEL_VARIANT, VoiceSettings.getModelVariant(ctx));
+        root.put(VoiceSettings.KEY_TINYASR_PACK, VoiceSettings.getTinyAsrPack(ctx));
+        root.put(VoiceSettings.KEY_TINYASR_LANGUAGE, VoiceSettings.getTinyAsrLanguage(ctx));
         root.put(VoiceSettings.KEY_DICTATION_MODE, VoiceSettings.getDictationMode(ctx));
         root.put(VoiceSettings.KEY_SHARED_FOLDER, VoiceSettings.isUseSharedFolder(ctx));
         root.put(VoiceSettings.KEY_LANGUAGE, VoiceSettings.getLanguage(ctx));
@@ -30,6 +32,8 @@ public final class VoiceSettingsBackup {
         JSONObject root = new JSONObject(json);
         if (root.has(VoiceSettings.KEY_PROVIDER)) VoiceSettings.setProvider(ctx, root.getString(VoiceSettings.KEY_PROVIDER));
         if (root.has(VoiceSettings.KEY_MODEL_VARIANT)) VoiceSettings.setModelVariant(ctx, root.getString(VoiceSettings.KEY_MODEL_VARIANT));
+        if (root.has(VoiceSettings.KEY_TINYASR_PACK)) VoiceSettings.setTinyAsrPack(ctx, root.getString(VoiceSettings.KEY_TINYASR_PACK));
+        if (root.has(VoiceSettings.KEY_TINYASR_LANGUAGE)) VoiceSettings.setTinyAsrLanguage(ctx, root.getString(VoiceSettings.KEY_TINYASR_LANGUAGE));
         if (root.has(VoiceSettings.KEY_DICTATION_MODE)) VoiceSettings.setDictationMode(ctx, root.getString(VoiceSettings.KEY_DICTATION_MODE));
         if (root.has(VoiceSettings.KEY_SHARED_FOLDER)) VoiceSettings.setUseSharedFolder(ctx, root.getBoolean(VoiceSettings.KEY_SHARED_FOLDER));
         if (root.has(VoiceSettings.KEY_LANGUAGE)) VoiceSettings.setLanguage(ctx, root.getString(VoiceSettings.KEY_LANGUAGE));

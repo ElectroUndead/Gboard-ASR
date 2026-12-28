@@ -60,6 +60,8 @@ public final class VoiceRuntime {
     private static volatile String sStopReason = "unknown";
     private static StreamingTranscriptBuffer sWorkerStreamBuffer; // WORKER thread only
     private static long sWorkerStreamSessionId = -1L; // WORKER thread only
+    private static TinyAsrNative.LiveSession sWorkerTinySession; // WORKER thread only
+    private static long sWorkerTinySessionId = -1L; // WORKER thread only
 
     private VoiceRuntime() {}
 
@@ -103,23 +105,42 @@ public final class VoiceRuntime {
 
     private static void preloadModelIfNeeded(Context ctx) {
         if (ctx == null || sRecording.get()) return;
-        if (!VoiceSettings.PROVIDER_GIGAAM_DEV.equals(VoiceSettings.getProvider(ctx))) return;
-        final File model = VoiceModelManager.resolveActiveModelFile(ctx);
-        if (model == null) return;
+        String provider = VoiceSettings.getProvider(ctx);
         final int threads = VoiceSettings.getThreads(ctx);
-        if (TranscribeNative.isModelLoaded(model, threads)) return;
-        if (!sPreloadQueued.compareAndSet(false, true)) return;
-        WORKER.execute(() -> {
-            try {
-                if (!TranscribeNative.isModelLoaded(model, threads)) {
-                    TranscribeNative.preload(model, threads);
+        if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)) {
+            final File model = VoiceModelManager.resolveActiveModelFile(ctx);
+            if (model == null) return;
+            if (TranscribeNative.isModelLoaded(model, threads)) return;
+            if (!sPreloadQueued.compareAndSet(false, true)) return;
+            WORKER.execute(() -> {
+                try {
+                    if (!TranscribeNative.isModelLoaded(model, threads)) {
+                        TranscribeNative.preload(model, threads);
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "Model preload failed", t);
+                } finally {
+                    sPreloadQueued.set(false);
                 }
-            } catch (Throwable t) {
-                Log.w(TAG, "Model preload failed", t);
-            } finally {
-                sPreloadQueued.set(false);
-            }
-        });
+            });
+        } else if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+            final File asr = TinyAsrModelManager.resolveActiveModelFile(ctx);
+            final File vad = TinyAsrModelManager.resolveVadFile(ctx);
+            if (asr == null || vad == null) return;
+            if (TinyAsrNative.isModelLoaded(asr, vad, threads)) return;
+            if (!sPreloadQueued.compareAndSet(false, true)) return;
+            WORKER.execute(() -> {
+                try {
+                    if (!TinyAsrNative.isModelLoaded(asr, vad, threads)) {
+                        TinyAsrNative.preload(asr, vad, threads);
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "TinyASR preload failed", t);
+                } finally {
+                    sPreloadQueued.set(false);
+                }
+            });
+        }
     }
 
     public static void onInputWindowHidden() {
@@ -184,6 +205,22 @@ public final class VoiceRuntime {
         InputMethodService ims = sImsRef.get();
         stopAndTranscribe(true, "overlay_cancel");
         if (ims != null) VoiceDictationOverlay.dismiss(ims);
+    }
+
+    public static void switchProviderFromOverlay(String newProvider) {
+        Context ctx = getAppContext();
+        if (ctx == null || newProvider == null || newProvider.isEmpty()) return;
+        String current = VoiceSettings.getProvider(ctx);
+        if (newProvider.equals(current)) return;
+        VoiceSettings.setProvider(ctx, newProvider);
+        boolean wasRecording = sRecording.get();
+        if (wasRecording) {
+            stopAndTranscribe(true, "switch_provider");
+            final Context appCtx = ctx.getApplicationContext();
+            MAIN.postDelayed(() -> startRecording(appCtx, false), 120L);
+        } else {
+            preloadModelIfNeeded(ctx);
+        }
     }
 
     public static boolean onSmartDictationStart(Object dictation) {
@@ -390,6 +427,12 @@ public final class VoiceRuntime {
                 openSettings(ctx);
                 return;
             }
+        } else if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+            if (!TinyAsrModelManager.isActiveModelReady(ctx)) {
+                toast(ctx, "Модель TinyASR не скачана. Откройте настройки голоса.");
+                openSettings(ctx);
+                return;
+            }
         } else if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider) && VoiceSettings.getElevenLabsKey(ctx).isEmpty()) {
             toast(ctx, "Укажите API-ключ ElevenLabs в настройках");
             openSettings(ctx);
@@ -410,7 +453,8 @@ public final class VoiceRuntime {
         sElapsedMs = 0L;
         sStopReason = "max_duration";
         final boolean streamMode = VoiceSettings.isStreamMode(ctx);
-        final boolean localStreamSupported = streamMode && VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider);
+        final boolean localStreamSupported = streamMode && (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)
+                || VoiceSettings.PROVIDER_TINYASR.equals(provider));
         final long sessionId = sSessionSeq.incrementAndGet();
         sRecordStartedAt = System.currentTimeMillis();
         Log.i(TAG, "[s=" + sessionId + "] start mode=" + (streamMode ? "stream" : "modal")
@@ -424,7 +468,8 @@ public final class VoiceRuntime {
         }
 
         final Context appCtx = ctx.getApplicationContext();
-        Thread t = new Thread(() -> recordLoop(appCtx, sessionId, localStreamSupported), "gboard-voice-rec");
+        final String activeProvider = provider;
+        Thread t = new Thread(() -> recordLoop(appCtx, sessionId, activeProvider, localStreamSupported), "gboard-voice-rec");
         sRecordThread = t;
         t.start();
     }
@@ -469,7 +514,8 @@ public final class VoiceRuntime {
         try { recorder.release(); } catch (Throwable ignored) {}
     }
 
-    private static void recordLoop(Context ctx, long sessionId, boolean localStreamEnabled) {
+    private static void recordLoop(Context ctx, long sessionId, String provider, boolean localStreamEnabled) {
+        final boolean isTinyAsr = VoiceSettings.PROVIDER_TINYASR.equals(provider);
         int minBuf = AudioRecord.getMinBufferSize(
                 SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         int bufSize = Math.max(minBuf * 2, SAMPLE_RATE / 2);
@@ -481,6 +527,7 @@ public final class VoiceRuntime {
         boolean speechSeen = false;
         long lastPartialAt = 0L;
         int lastPartialSamples = 0;
+        int tinyPushedSamples = 0;
         final AtomicBoolean partialQueued = new AtomicBoolean(false);
         final AtomicLong adaptiveIntervalMs = new AtomicLong(STREAM_PARTIAL_INTERVAL_MS);
 
@@ -531,7 +578,33 @@ public final class VoiceRuntime {
                         VoiceDictationOverlay.updateLevel(overlayIms, level, elapsedMs);
                     }
 
-                    if (localStreamEnabled
+                    if (localStreamEnabled && isTinyAsr) {
+                        int pendingSamples = totalSamples - tinyPushedSamples;
+                        if (!partialQueued.get() && pendingSamples >= 4000) {
+                            final float[] delta = flattenPcmRange(chunks, tinyPushedSamples, totalSamples);
+                            tinyPushedSamples = totalSamples;
+                            partialQueued.set(true);
+                            WORKER.execute(() -> {
+                                try {
+                                    if (!sRecording.get() || sDiscard.get() || sSessionSeq.get() != sessionId) {
+                                        return;
+                                    }
+                                    TinyAsrNative.LiveSession session = getOrCreateTinySession(ctx, sessionId);
+                                    String preview = session.push(delta, 0, delta.length);
+                                    if (sRecording.get() && !sDiscard.get() && sSessionSeq.get() == sessionId) {
+                                        InputMethodService ims = sImsRef.get();
+                                        if (ims != null && preview != null && !preview.isEmpty()) {
+                                            VoiceDictationOverlay.updateTranscript(ims, preview);
+                                        }
+                                    }
+                                } catch (Throwable t) {
+                                    Log.w(TAG, "[s=" + sessionId + "] TinyASR stream push failed", t);
+                                } finally {
+                                    partialQueued.set(false);
+                                }
+                            });
+                        }
+                    } else if (localStreamEnabled
                             && speechSeen
                             && !partialQueued.get()
                             && totalSamples - lastPartialSamples >= STREAM_MIN_NEW_SAMPLES
@@ -592,6 +665,9 @@ public final class VoiceRuntime {
             sRecording.set(false);
             InputMethodService ims = sImsRef.get();
             if (ims != null) VoiceDictationOverlay.dismiss(ims);
+            if (localStreamEnabled && isTinyAsr) {
+                WORKER.execute(() -> closeTinySession(sessionId));
+            }
             return;
         } finally {
             sRecording.set(false);
@@ -605,6 +681,9 @@ public final class VoiceRuntime {
             Log.i(TAG, "[s=" + sessionId + "] aborted reason=" + stopReason
                     + " discard=" + sDiscard.get() + " dur=" + formatSec(totalSamples)
                     + "s peakRms=" + Math.round(sessionPeakRms));
+            if (localStreamEnabled && isTinyAsr) {
+                WORKER.execute(() -> closeTinySession(sessionId));
+            }
             if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
                 toast(ctx, "Речь не распознана");
                 InputMethodService ims = sImsRef.get();
@@ -613,14 +692,34 @@ public final class VoiceRuntime {
             return;
         }
 
+        final int pushedBeforeFinish = tinyPushedSamples;
         final float[] finalPcm = flattenPcm(chunks, totalSamples);
         WORKER.execute(() -> {
             try {
-                if (sDiscard.get() || sSessionSeq.get() != sessionId) return;
+                if (sDiscard.get() || sSessionSeq.get() != sessionId) {
+                    if (localStreamEnabled && isTinyAsr) closeTinySession(sessionId);
+                    return;
+                }
                 long t0 = System.currentTimeMillis();
                 String rawText;
                 int chunkCount = 0;
-                if (localStreamEnabled) {
+                if (localStreamEnabled && isTinyAsr) {
+                    TinyAsrNative.LiveSession session = sWorkerTinySessionId == sessionId ? sWorkerTinySession : null;
+                    if (session != null) {
+                        try {
+                            int remaining = finalPcm.length - pushedBeforeFinish;
+                            if (remaining > 0) {
+                                session.push(finalPcm, pushedBeforeFinish, remaining);
+                            }
+                            rawText = session.finish();
+                        } finally {
+                            sWorkerTinySession = null;
+                            sWorkerTinySessionId = -1L;
+                        }
+                    } else {
+                        rawText = transcribeWithTinyAsrLocal(ctx, finalPcm);
+                    }
+                } else if (localStreamEnabled) {
                     StreamingTranscriptBuffer streamBuf = getOrCreateStreamBuffer(sessionId);
                     rawText = streamBuf.decodeFull(
                             finalPcm,
@@ -675,6 +774,57 @@ public final class VoiceRuntime {
         return pcm;
     }
 
+    private static float[] flattenPcmRange(List<short[]> chunks, int startSample, int endSample) {
+        int len = Math.max(0, endSample - startSample);
+        float[] pcm = new float[len];
+        if (len == 0) return pcm;
+        int cursor = 0;
+        int dst = 0;
+        for (short[] c : chunks) {
+            int chunkEnd = cursor + c.length;
+            if (chunkEnd <= startSample) {
+                cursor = chunkEnd;
+                continue;
+            }
+            if (cursor >= endSample) break;
+            int from = Math.max(0, startSample - cursor);
+            int to = Math.min(c.length, endSample - cursor);
+            for (int i = from; i < to; i++) {
+                pcm[dst++] = c[i] / 32768.0f;
+            }
+            cursor = chunkEnd;
+        }
+        return pcm;
+    }
+
+    private static TinyAsrNative.LiveSession getOrCreateTinySession(Context ctx, long sessionId) {
+        if (sWorkerTinySession != null && sWorkerTinySessionId == sessionId) {
+            return sWorkerTinySession;
+        }
+        if (sWorkerTinySession != null) {
+            sWorkerTinySession.close();
+            sWorkerTinySession = null;
+            sWorkerTinySessionId = -1L;
+        }
+        File asr = TinyAsrModelManager.resolveActiveModelFile(ctx);
+        File vad = TinyAsrModelManager.resolveVadFile(ctx);
+        if (asr == null || vad == null) {
+            throw new IllegalStateException("Модель TinyASR не скачана");
+        }
+        String lang = TinyAsrModelManager.resolveEffectiveLanguage(ctx);
+        sWorkerTinySession = TinyAsrNative.openLiveSession(asr, vad, lang, VoiceSettings.getThreads(ctx));
+        sWorkerTinySessionId = sessionId;
+        return sWorkerTinySession;
+    }
+
+    private static void closeTinySession(long sessionId) {
+        if (sWorkerTinySession != null && sWorkerTinySessionId == sessionId) {
+            sWorkerTinySession.close();
+            sWorkerTinySession = null;
+            sWorkerTinySessionId = -1L;
+        }
+    }
+
     private static StreamingTranscriptBuffer getOrCreateStreamBuffer(long sessionId) {
         if (sWorkerStreamBuffer == null || sWorkerStreamSessionId != sessionId) {
             sWorkerStreamBuffer = new StreamingTranscriptBuffer();
@@ -696,6 +846,16 @@ public final class VoiceRuntime {
             throw new IllegalStateException("Модель GigaAM-Dev не скачана");
         }
         return TranscribeNative.transcribe(model, pcm, VoiceSettings.getLanguage(ctx), VoiceSettings.getThreads(ctx));
+    }
+
+    private static String transcribeWithTinyAsrLocal(Context ctx, float[] pcm) {
+        File asr = TinyAsrModelManager.resolveActiveModelFile(ctx);
+        File vad = TinyAsrModelManager.resolveVadFile(ctx);
+        if (asr == null || vad == null) {
+            throw new IllegalStateException("Модель TinyASR не скачана");
+        }
+        String lang = TinyAsrModelManager.resolveEffectiveLanguage(ctx);
+        return TinyAsrNative.transcribeFile(asr, vad, pcm, lang, VoiceSettings.getThreads(ctx));
     }
 
     private static String formatSec(int samples) {
@@ -731,6 +891,9 @@ public final class VoiceRuntime {
     public static String transcribeWithConfiguredProvider(Context ctx, float[] pcm) throws Exception {
         String provider = VoiceSettings.getProvider(ctx);
         String lang = VoiceSettings.getLanguage(ctx);
+        if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+            return transcribeWithTinyAsrLocal(ctx, pcm);
+        }
         if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider)) {
             return CloudAsrClient.transcribeElevenLabs(VoiceSettings.getElevenLabsKey(ctx), pcm, lang);
         }
