@@ -119,6 +119,15 @@ public final class TinyAsrModelManager {
         return new File(VoiceModelManager.getSharedDir(), "tinyasr");
     }
 
+    public static File[] getSharedCandidateDirs() {
+        File gigaRoot = VoiceModelManager.getSharedDir();
+        return new File[]{
+                getSharedDir(),
+                gigaRoot,
+                new File(gigaRoot, "models")
+        };
+    }
+
     public static File getPrivateDir(Context ctx) {
         return new File(ctx.getApplicationContext().getFilesDir(), "tinyasr");
     }
@@ -145,14 +154,17 @@ public final class TinyAsrModelManager {
 
     private static File resolveFile(Context ctx, String name, long minBytes) {
         if (VoiceSettings.isUseSharedFolder(ctx) && VoiceModelManager.hasAllFilesAccess()) {
-            File shared = new File(getSharedDir(), name);
-            if (isValidFile(shared, minBytes)) return shared;
+            File shared = VoiceModelManager.findFileInDirs(getSharedCandidateDirs(), name, minBytes);
+            if (shared != null) return shared;
         }
-        File priv = new File(getPrivateDir(ctx), name);
-        if (isValidFile(priv, minBytes)) return priv;
+        File priv = VoiceModelManager.findFileInDirs(new File[]{getPrivateDir(ctx)}, name, minBytes);
+        if (priv != null) return priv;
         if (VoiceModelManager.hasAllFilesAccess()) {
-            File sharedFallback = new File(getSharedDir(), name);
-            if (isValidFile(sharedFallback, minBytes)) return sharedFallback;
+            File sharedFallback = VoiceModelManager.findFileInDirs(getSharedCandidateDirs(), name, minBytes);
+            if (sharedFallback != null) return sharedFallback;
+            File dlFallback = VoiceModelManager.findFileInDirs(
+                    new File[]{VoiceModelManager.getDownloadDir()}, name, minBytes);
+            if (dlFallback != null) return dlFallback;
         }
         return null;
     }
@@ -283,6 +295,19 @@ public final class TinyAsrModelManager {
         deleteInDir(getPrivateDir(ctx));
         if (VoiceModelManager.hasAllFilesAccess()) {
             deleteInDir(getSharedDir());
+            deleteTinyAsrFilesOnlyInDir(VoiceModelManager.getSharedDir());
+        }
+    }
+
+    private static void deleteTinyAsrFilesOnlyInDir(File dir) {
+        if (dir == null || !dir.isDirectory()) return;
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            String name = f.getName().toLowerCase(java.util.Locale.US);
+            if (name.endsWith(".tzf") || name.equals(VAD_FILE_NAME) || name.endsWith(".tzf.part") || name.endsWith(".onnx.part")) {
+                f.delete();
+            }
         }
     }
 

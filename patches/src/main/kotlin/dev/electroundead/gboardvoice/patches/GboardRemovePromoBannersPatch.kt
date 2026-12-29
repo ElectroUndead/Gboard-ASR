@@ -22,6 +22,7 @@ val gboardRemovePromoBannersPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(VoiceConstants.STOCK)
+    dependsOn(voiceSignatureBypassPatch)
 
     val logger = Logger.getLogger("GboardRemovePromoBannersPatch")
 

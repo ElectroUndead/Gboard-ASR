@@ -117,6 +117,64 @@ public final class VoiceModelManager {
         return new File(Environment.getExternalStorageDirectory(), "GigaAM");
     }
 
+    public static File getDownloadDir() {
+        return new File(Environment.getExternalStorageDirectory(), "Download");
+    }
+
+    public static File[] getSharedModelCandidateDirs() {
+        File root = getSharedDir();
+        return new File[]{
+                root,
+                new File(root, "gigaam-dev"),
+                new File(root, "gigaam"),
+                new File(root, "models")
+        };
+    }
+
+    /**
+     * Searches candidate directories for a valid file matching exactName (exact match first,
+     * then case-insensitive match to tolerate filename casing differences).
+     */
+    public static File findFileInDirs(File[] dirs, String exactName, long minBytes) {
+        if (dirs == null || exactName == null || exactName.isEmpty()) return null;
+        for (File dir : dirs) {
+            if (dir == null || !dir.isDirectory()) continue;
+            File exact = new File(dir, exactName);
+            if (exact.isFile() && exact.length() >= minBytes) return exact;
+            File[] children = dir.listFiles();
+            if (children == null) continue;
+            for (File child : children) {
+                if (child.isFile()
+                        && child.getName().equalsIgnoreCase(exactName)
+                        && child.length() >= minBytes) {
+                    return child;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Finds the first valid file ending with extLower (e.g. ".ydic") in candidate directories.
+     */
+    public static File findFirstByExtensionInDirs(File[] dirs, String extLower, long minBytes) {
+        if (dirs == null || extLower == null || extLower.isEmpty()) return null;
+        for (File dir : dirs) {
+            if (dir == null || !dir.isDirectory()) continue;
+            File[] children = dir.listFiles();
+            if (children == null) continue;
+            java.util.Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+            for (File child : children) {
+                if (child.isFile()
+                        && child.getName().toLowerCase(java.util.Locale.US).endsWith(extLower)
+                        && child.length() >= minBytes) {
+                    return child;
+                }
+            }
+        }
+        return null;
+    }
+
     public static File getPrivateDir(Context ctx) {
         return new File(ctx.getApplicationContext().getFilesDir(), "gigaam-dev");
     }
@@ -131,15 +189,18 @@ public final class VoiceModelManager {
     public static File resolveActiveModelFile(Context ctx) {
         String variant = VoiceSettings.getModelVariant(ctx);
         String name = getFileName(variant);
+        long minBytes = getMinValidBytes(variant);
         if (VoiceSettings.isUseSharedFolder(ctx) && hasAllFilesAccess()) {
-            File shared = new File(getSharedDir(), name);
-            if (isValidModelFile(shared, variant)) return shared;
+            File shared = findFileInDirs(getSharedModelCandidateDirs(), name, minBytes);
+            if (shared != null) return shared;
         }
-        File priv = new File(getPrivateDir(ctx), name);
-        if (isValidModelFile(priv, variant)) return priv;
+        File priv = findFileInDirs(new File[]{getPrivateDir(ctx)}, name, minBytes);
+        if (priv != null) return priv;
         if (hasAllFilesAccess()) {
-            File sharedFallback = new File(getSharedDir(), name);
-            if (isValidModelFile(sharedFallback, variant)) return sharedFallback;
+            File sharedFallback = findFileInDirs(getSharedModelCandidateDirs(), name, minBytes);
+            if (sharedFallback != null) return sharedFallback;
+            File downloadFallback = findFileInDirs(new File[]{getDownloadDir()}, name, minBytes);
+            if (downloadFallback != null) return downloadFallback;
         }
         return null;
     }
