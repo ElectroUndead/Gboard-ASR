@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.extension.spacebargesture;
 
+import android.app.Activity;
 import android.content.Context;
 import android.util.Log;
 
@@ -55,6 +56,12 @@ public final class GboardLanguageSettingsFeature
     private final String restoreSearchAppsTitle;
     private final String restoreSearchAppsSummary;
     private final String restoreSearchAppsDone;
+    private final String perAppSectionTitle;
+    private final String perAppTitle;
+    private final String perAppSummary;
+    private final String perAppResetTitle;
+    private final String perAppResetSummaryEmpty;
+    private final String perAppResetDone;
 
     public GboardLanguageSettingsFeature(Context context) {
         title = text(context, R.string.gboard_patches_language_settings_title);
@@ -115,6 +122,13 @@ public final class GboardLanguageSettingsFeature
                 text(context, R.string.gboard_patches_spacebar_restore_search_apps_summary);
         restoreSearchAppsDone =
                 text(context, R.string.gboard_patches_spacebar_restore_search_apps_done);
+        perAppSectionTitle = text(context, R.string.gboard_patches_per_app_language_section);
+        perAppTitle = text(context, R.string.gboard_patches_per_app_language_title);
+        perAppSummary = text(context, R.string.gboard_patches_per_app_language_summary);
+        perAppResetTitle = text(context, R.string.gboard_patches_per_app_language_reset_title);
+        perAppResetSummaryEmpty =
+                text(context, R.string.gboard_patches_per_app_language_reset_summary_empty);
+        perAppResetDone = text(context, R.string.gboard_patches_per_app_language_reset_done);
     }
 
     @Override
@@ -167,6 +181,9 @@ public final class GboardLanguageSettingsFeature
                     GboardSpacebarGestureSettings.readHiddenSearchApps(context);
             java.util.List<GboardSpacebarWebSearch.SearchAppOption> visibleApps =
                     GboardSpacebarWebSearch.visibleSearchApps(context, hiddenApps);
+            boolean perAppEnabled =
+                    GboardSpacebarGestureSettings.readPerAppLanguageMemoryEnabled(context);
+            int perAppCount = GboardPerAppLanguageStore.count(context);
             return buildScreenForState(
                     host,
                     context,
@@ -201,7 +218,9 @@ public final class GboardLanguageSettingsFeature
                     longPressMode,
                     selectedSearchApp,
                     visibleApps,
-                    hiddenApps);
+                    hiddenApps,
+                    perAppEnabled,
+                    perAppCount);
         } catch (Throwable failure) {
             Log.w(TAG, "Failed to render language settings", failure);
             return errorScreen();
@@ -235,7 +254,9 @@ public final class GboardLanguageSettingsFeature
                 GboardSpacebarGestureSettings.DEFAULT_SPACEBAR_LONG_PRESS_MODE,
                 GboardSpacebarGestureSettings.DEFAULT_SPACEBAR_SEARCH_APP,
                 Collections.emptyList(),
-                Collections.emptySet());
+                Collections.emptySet(),
+                GboardSpacebarGestureSettings.DEFAULT_PER_APP_LANGUAGE_MEMORY_ENABLED,
+                0);
     }
 
     private GboardPatchesSettingsContract.Screen buildScreenForState(
@@ -252,7 +273,9 @@ public final class GboardLanguageSettingsFeature
             String longPressMode,
             String selectedSearchApp,
             java.util.List<GboardSpacebarWebSearch.SearchAppOption> visibleApps,
-            java.util.Set<String> hiddenApps) {
+            java.util.Set<String> hiddenApps,
+            boolean perAppEnabled,
+            int perAppCount) {
         String normalizedMode = GboardSpacebarGestureSettings.normalizeSwipeMode(swipeMode);
         boolean samsungSelected =
                 GboardSpacebarGestureSettings.SWIPE_MODE_SAMSUNG.equals(normalizedMode);
@@ -372,13 +395,82 @@ public final class GboardLanguageSettingsFeature
         GboardPatchesSettingsContract.Section longPressSection =
                 new GboardPatchesSettingsContract.Section(longPressSectionTitle, longPressRows);
 
+        GboardPatchesSettingsContract.Section perAppSection =
+                new GboardPatchesSettingsContract.Section(
+                        perAppSectionTitle,
+                        Arrays.asList(
+                                new GboardPatchesSettingsContract.ToggleRow(
+                                        perAppTitle,
+                                        perAppSummary,
+                                        true,
+                                        perAppEnabled,
+                                        value -> onPerAppLanguageToggled(host, context, value)),
+                                new GboardPatchesSettingsContract.ActionRow(
+                                        perAppResetTitle,
+                                        perAppResetSummary(context, perAppCount),
+                                        perAppCount > 0,
+                                        false,
+                                        () -> {
+                                            if (context != null) {
+                                                GboardPerAppLanguageStore.clear(context);
+                                            }
+                                            if (host != null) {
+                                                GboardPatchesSettingsContract.refresh(host);
+                                                GboardPatchesSettingsContract.showMessage(
+                                                        host, perAppResetDone);
+                                            }
+                                        })));
+
         return new GboardPatchesSettingsContract.Screen(
                 title,
                 badge,
                 title,
                 summary,
                 Collections.emptyList(),
-                Arrays.asList(swipeSection, longPressSection));
+                Arrays.asList(swipeSection, longPressSection, perAppSection));
+    }
+
+    private String perAppResetSummary(Context context, int count) {
+        if (count <= 0 || context == null) {
+            return perAppResetSummaryEmpty;
+        }
+        return GboardSettingsText.format(
+                context, R.string.gboard_patches_per_app_language_reset_summary_count, count);
+    }
+
+    /**
+     * Enabling goes through an explanatory confirmation dialog; the preference is written only
+     * after "Enable". Disabling is immediate. Remembered languages are kept on disable so the
+     * user does not lose them by toggling; they can be cleared explicitly with the reset row.
+     */
+    private void onPerAppLanguageToggled(
+            GboardPatchesSettingsContract.FeatureHost host, Context context, boolean enabled) {
+        if (context == null) {
+            return;
+        }
+        if (!enabled) {
+            GboardSpacebarGestureSettings.writePerAppLanguageMemoryEnabled(context, false);
+            if (host != null) {
+                GboardPatchesSettingsContract.refresh(host);
+            }
+            return;
+        }
+        Runnable confirm = () -> {
+            GboardSpacebarGestureSettings.writePerAppLanguageMemoryEnabled(context, true);
+            if (host != null) {
+                GboardPatchesSettingsContract.refresh(host);
+            }
+        };
+        Runnable cancel = () -> {
+            if (host != null) {
+                GboardPatchesSettingsContract.refresh(host);
+            }
+        };
+        if (host instanceof Activity activity
+                && GboardPerAppLanguageInfoDialog.show(activity, confirm, cancel)) {
+            return;
+        }
+        confirm.run();
     }
 
     private String searchAppLabel(String selectedPackage,

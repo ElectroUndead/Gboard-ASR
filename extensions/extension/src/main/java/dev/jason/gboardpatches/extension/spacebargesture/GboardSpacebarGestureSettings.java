@@ -47,7 +47,15 @@ public final class GboardSpacebarGestureSettings {
     public static final String PREF_KEY_SPACEBAR_HIDDEN_SEARCH_APPS =
             "pref_spacebar_hidden_search_apps";
 
+    public static final String PREF_KEY_PER_APP_LANGUAGE_MEMORY_ENABLED =
+            "pref_per_app_language_memory_enabled";
+    public static final boolean DEFAULT_PER_APP_LANGUAGE_MEMORY_ENABLED = false;
+
     private static final long CACHE_TTL_MS = 1000L;
+
+    private static volatile boolean cachedPerAppLanguageMemory =
+            DEFAULT_PER_APP_LANGUAGE_MEMORY_ENABLED;
+    private static volatile long cachedPerAppLanguageMemoryTimestampMs = -1L;
 
     private static volatile boolean cachedSwipeEnabled = DEFAULT_SPACEBAR_LANGUAGE_SWIPE_ENABLED;
     private static volatile long cachedSwipeTimestampMs = -1L;
@@ -403,7 +411,46 @@ public final class GboardSpacebarGestureSettings {
         return writeHiddenSearchApps(context, java.util.Collections.emptySet());
     }
 
+    public static boolean isPerAppLanguageMemoryEnabled(Context context) {
+        long now = currentTimeMs();
+        long cachedAt = cachedPerAppLanguageMemoryTimestampMs;
+        if (cachedAt >= 0L && (now - cachedAt) < CACHE_TTL_MS) {
+            return cachedPerAppLanguageMemory;
+        }
+        boolean value = readPerAppLanguageMemoryEnabled(context);
+        cachedPerAppLanguageMemory = value;
+        cachedPerAppLanguageMemoryTimestampMs = now;
+        return value;
+    }
+
+    public static boolean readPerAppLanguageMemoryEnabled(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                GboardSpacebarGestureSettings::readPerAppLanguageMemoryEnabled,
+                DEFAULT_PER_APP_LANGUAGE_MEMORY_ENABLED);
+    }
+
+    public static boolean readPerAppLanguageMemoryEnabled(SharedPreferences preferences) {
+        return readBoolean(
+                preferences,
+                PREF_KEY_PER_APP_LANGUAGE_MEMORY_ENABLED,
+                DEFAULT_PER_APP_LANGUAGE_MEMORY_ENABLED);
+    }
+
+    public static boolean writePerAppLanguageMemoryEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_PER_APP_LANGUAGE_MEMORY_ENABLED, enabled);
+        if (saved) {
+            cachedPerAppLanguageMemory = enabled;
+            cachedPerAppLanguageMemoryTimestampMs = currentTimeMs();
+            GboardPerAppLanguageRuntime.resetSessionState();
+        }
+        return saved;
+    }
+
     public static void invalidateCache() {
+        cachedPerAppLanguageMemoryTimestampMs = -1L;
+        cachedPerAppLanguageMemory = DEFAULT_PER_APP_LANGUAGE_MEMORY_ENABLED;
+        GboardPerAppLanguageStore.invalidateCache();
         cachedSwipeTimestampMs = -1L;
         cachedSwipeModeTimestampMs = -1L;
         cachedChevronsTimestampMs = -1L;
@@ -441,7 +488,7 @@ public final class GboardSpacebarGestureSettings {
         return defaultValue;
     }
 
-    private static boolean writeString(Context context, String key, String value) {
+    static boolean writeString(Context context, String key, String value) {
         if (context == null) {
             return false;
         }

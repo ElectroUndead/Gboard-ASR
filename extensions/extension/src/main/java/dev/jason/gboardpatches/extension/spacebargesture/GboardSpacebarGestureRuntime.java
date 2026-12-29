@@ -201,7 +201,9 @@ public final class GboardSpacebarGestureRuntime {
             if (step != 0) {
                 boolean useRecentOrder =
                         GboardSpacebarGestureSettings.SWIPE_MODE_GBOARD.equals(swipeMode);
-                GboardSpacebarLanguageNavigator.switchByStep(service, step, useRecentOrder);
+                if (GboardSpacebarLanguageNavigator.switchByStep(service, step, useRecentOrder)) {
+                    GboardPerAppLanguageRuntime.onManualSpacebarLanguageSwitched(service);
+                }
             }
         }
 

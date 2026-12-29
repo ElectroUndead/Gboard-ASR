@@ -184,6 +184,8 @@ final class GboardPatchesRestorePreviewFeature
         KEY_TITLE_RES.put("pref_spacebar_long_press_mode", R.string.gboard_patches_spacebar_long_press_mode_title);
         KEY_TITLE_RES.put("pref_spacebar_search_app", R.string.gboard_patches_spacebar_search_app_title);
         KEY_TITLE_RES.put("pref_spacebar_hidden_search_apps", R.string.gboard_patches_spacebar_hide_search_app_title);
+        KEY_TITLE_RES.put("pref_per_app_language_memory_enabled", R.string.gboard_patches_per_app_language_title);
+        KEY_TITLE_RES.put("pref_per_app_language_map", R.string.gboard_patches_per_app_language_title);
         KEY_TITLE_RES.put("pref_spacebar_logo_enabled", R.string.gboard_patches_spacebar_logo_title);
         KEY_TITLE_RES.put("pref_spacebar_logo_icon", R.string.gboard_patches_spacebar_logo_icon_title);
         KEY_TITLE_RES.put("pref_spacebar_logo_color", R.string.gboard_patches_spacebar_logo_color_title);
