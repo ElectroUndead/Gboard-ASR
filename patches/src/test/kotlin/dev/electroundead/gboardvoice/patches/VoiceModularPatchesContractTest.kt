@@ -74,6 +74,36 @@ class VoiceModularPatchesContractTest {
     }
 
     @Test
+    fun `all 61 public patches are grouped into Gboard ASR first and GboardSamsung second`() {
+        val asrPatches = listOf(
+            gboardVoiceInputPatch,
+            gboardVoiceSpacebarPatch,
+            gboardYandexDictPatch,
+            perAppKeyboardLanguagePatch,
+            gboardIosEmojiPatch,
+            gboardIosSoundsPatch,
+            gboardDisableTelemetryPatch,
+            gboardRemovePromoBannersPatch,
+            gboardStandalonePackageRenamePatch,
+        )
+        assertEquals(9, asrPatches.size)
+        asrPatches.forEach { patch ->
+            assertEquals("Expected Gboard ASR category on ${patch.name}", "Gboard ASR", patch.category)
+        }
+
+        val samsungPatches = dev.jason.gboardpatches.patches.gboard.registry.GboardPublishedPatchCatalog.morpheRegistrations
+        assertEquals(52, samsungPatches.size)
+        samsungPatches.forEach { patch ->
+            assertEquals("Expected GboardSamsung category on ${patch.name}", "GboardSamsung", patch.category)
+        }
+
+        assertTrue(
+            "Gboard ASR category must sort before GboardSamsung in Morphe Manager",
+            "Gboard ASR".lowercase() < "GboardSamsung".lowercase(),
+        )
+    }
+
+    @Test
     fun `standalone package rename rewrites manifest and settings intents idempotently`() {
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         val manifestXml = """

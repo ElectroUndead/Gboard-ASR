@@ -5,6 +5,8 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 internal object VoiceConstants {
+    const val CATEGORY_GBOARD_ASR = "Gboard ASR"
+
     const val PACKAGE_NAME = "com.google.android.inputmethod.latin"
     const val PATCHED_PACKAGE_NAME = "gboardsamsung.com.google.android.inputmethod.latin"
     const val DEFAULT_STANDALONE_PACKAGE_NAME = "gboardasr.com.google.android.inputmethod.latin"

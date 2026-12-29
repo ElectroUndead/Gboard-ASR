@@ -35,6 +35,7 @@ val gboardDisableTelemetryPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(VoiceConstants.STOCK)
+    category(VoiceConstants.CATEGORY_GBOARD_ASR)
     dependsOn(voiceSignatureBypassPatch)
 
     val logger = Logger.getLogger("GboardDisableTelemetryPatch")

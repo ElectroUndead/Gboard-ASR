@@ -27,6 +27,7 @@ val perAppKeyboardLanguagePatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(VoiceConstants.STOCK)
+    category(VoiceConstants.CATEGORY_GBOARD_ASR)
 
     dependsOn(
         voiceExtensionCarrierPatch,

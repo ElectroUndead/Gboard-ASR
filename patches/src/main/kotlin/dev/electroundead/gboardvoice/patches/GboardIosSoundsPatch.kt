@@ -47,6 +47,7 @@ val gboardIosSoundsPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(VoiceConstants.STOCK)
+    category(VoiceConstants.CATEGORY_GBOARD_ASR)
     dependsOn(
         iosSoundsHookPatch,
         voiceSignatureBypassPatch,

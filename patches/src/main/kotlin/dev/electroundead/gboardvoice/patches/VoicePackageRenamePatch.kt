@@ -43,6 +43,7 @@ val gboardStandalonePackageRenamePatch = resourcePatch(
     )
 
     compatibleWith(VoiceConstants.STOCK)
+    category(VoiceConstants.CATEGORY_GBOARD_ASR)
     dependsOn(voiceSignatureBypassPatch)
 
     finalize {

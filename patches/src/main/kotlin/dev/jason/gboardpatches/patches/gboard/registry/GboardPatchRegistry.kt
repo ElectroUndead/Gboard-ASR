@@ -165,6 +165,7 @@ private fun gboardPublicResourcePatch(
         default = default,
     ) {
         if (admitted.isNotEmpty()) {
+            category("GboardSamsung")
             block()
             GboardContributionWiring.wireAdmitted(featureId, admitted, this)
         }
