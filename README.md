@@ -35,13 +35,17 @@ Precompiled `.mpp` patch bundles are attached to every [GitHub Release](https://
 | **Clone (with Package Rename)** | `gboardasr.com.google.android.inputmethod.latin` | Installs alongside stock Gboard as a separate **Gboard ASR** keyboard. |
 | **Standalone (without Package Rename)** | `com.google.android.inputmethod.latin` | Patches the original package name (requires uninstalling stock Gboard first). |
 
-### Modular Gboard ASR Patches
+### Modular Gboard ASR Patches (Added on Top of GboardSamsung)
 
 All Gboard ASR patches are independent and version-agnostic, so you can combine them with GboardSamsung patches or apply them directly onto stock Gboard:
 - **`GigaAM-Dev & Cloud Voice`**: offline and cloud speech recognition; includes the `offline_engines` option (`GigaAM + TinyASR`, `GigaAM only`, `TinyASR only`, or `Cloud only` with zero `.so` overhead).
 - **`Voice Spacebar Trigger`**: right-edge spacebar push-to-talk and option to hide the header microphone.
 - **`External YDIC Dictionary`**: offline `.ydic` suggestion strip and autocorrect (works independently of Voice).
-- **`Per-app keyboard language`**, **`iOS Emoji`**, **`iOS Keyboard Sounds`** (also works standalone without Samsung Custom Key Sounds), **`Disable telemetry & federated learning`**, **`Remove promotional banners`**, and optional **`Standalone Package Rename`** (for cloning stock Gboard without GboardSamsung).
+- **`Per-app keyboard language`**: automatically switches to your chosen keyboard language per app.
+- **`iOS Emoji`**: Apple Color Emoji rendering across emoji picker, popups, keys, and suggestions (toggleable in settings).
+- **`iOS Keyboard Sounds`**: built-in iOS sound pack (works both with Samsung Custom Key Sounds and standalone on stock Gboard).
+- **`Disable telemetry & federated learning`** and **`Remove promotional banners`**: turns off Gboard usage telemetry / federated learning and hides in-keyboard promos.
+- **`Standalone Package Rename`** (off by default): clones stock Gboard without GboardSamsung patches.
 
 ---
 
@@ -83,11 +87,11 @@ Models are downloaded on demand inside keyboard settings so the APK stays lightw
 
 Configured in **Gboard ASR Settings -> Patches**:
 
-- **Keys Cafe Visual Effects & Sounds:** 8 keyboard background effects + 6 key color effects with custom HSV palettes, built-in iOS keyboard sounds, custom `.zip` sound pack import, and 6 smooth suggestion animations.
-- **Samsung Spacebar Gestures & 2D Cursor:** 3 language-switch swipe modes, long-press 2D cursor in all directions with cursor control overlay (works cleanly inside Gboard Translate too), and toggleable `< Language >` chevrons.
-- **Themes & Layout:** pure `#000000` AMOLED Black theme (including navigation bar) with Material You accents, Frosted Glass live blur, custom ZIP / Rboard theme import, key shape and panel corner radius controls, emoji size, split keyboard, top toolbar item count (3 to 8) with round chips, and swipe-down to dismiss.
-- **Samsung-Style Clipboard:** keeps copied text as a single block instead of splitting links/phones/dates, 1-tap clear unpinned button, floating Backspace in clipboard, and extended history limit.
-- **Productivity Tools:** case-sensitive text shortcuts, WhatsApp Enter key (newline instead of send), 1-tap Autofill button (Bitwarden, Google, Samsung Pass), built-in calculator in the suggestion strip, long-press editing shortcuts, Incognito toggle, AI Writing Tools, grammar checker, Bluetooth mic support, and full backup/restore.
+- **Keys Cafe Visual Effects & Sounds:** 8 keyboard background effects + 6 key color effects with custom HSV palettes (also works alongside Liquid Glass), built-in iOS keyboard sounds, custom `.zip` sound pack import, Delete hold sound/haptic repeat, and 6 smooth suggestion animations.
+- **Samsung Spacebar Gestures & 2D Cursor:** 3 language-switch swipe modes, long-press 2D cursor in all directions with cursor control overlay (works cleanly inside Gboard Translate too), selected-text web search with browser picker, and toggleable `< Language >` chevrons.
+- **Themes & Layout:** pure `#000000` AMOLED Black theme (including navigation bar) with Material You accents, Frosted Glass & Liquid Glass live blur with optional dense key grid, custom ZIP / Rboard theme import, key shape and panel corner radius controls, emoji size, split keyboard, top toolbar item count (3 to 8) with round chips, and swipe-down to dismiss.
+- **Samsung-Style Clipboard:** keeps copied text as a single block instead of splitting links/phones/dates, 1-tap smooth clear with instant list refresh, floating Backspace in clipboard, and extended history limit.
+- **Productivity Tools:** case-sensitive text shortcuts, WhatsApp Enter key (newline instead of send), 1-tap Autofill button (Bitwarden, Google, Samsung Pass), built-in calculator in the suggestion strip, long-press editing shortcuts, Incognito toggle, AI Writing Tools, grammar checker, Bluetooth mic support, full backup/restore, and 1-tap global patch reset.
 
 ---
 
@@ -120,13 +124,3 @@ Author of the GigaAM / Gboard ASR mod: **ElectroUndead**
 - Built on top of [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) and [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches).
 - Offline speech models powered by [GigaAM](https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf), `transcribe.cpp`, and [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR).
 - Licensed under [GPL-3.0](LICENSE).
-
-## Active Patch Catalog (35 patches)
-
-<details>
-<summary>Language, AI, Suggestions &amp; Voice</summary>
-
-- `GigaAM-Dev & Cloud Voice`: offline GigaAM-Dev, GigaAM Multilingual v2 (`transcribe.cpp`), TinyASR, streaming mode, ElevenLabs / Deepgram / Groq cloud ASR, and offline YDIC dictionary.
-- `Use Bluetooth Microphone`: enable Voice typing -> Use Bluetooth microphone.
-
-</details>
