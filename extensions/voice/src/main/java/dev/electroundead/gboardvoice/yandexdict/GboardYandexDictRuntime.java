@@ -23,7 +23,12 @@ import android.widget.TextView;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -54,7 +59,8 @@ public final class GboardYandexDictRuntime {
     private static volatile boolean passwordFieldActive;
     private static volatile String dismissedForText;
     private static volatile String lastRenderedText;
-    private static volatile boolean sHidToolbarForStrip = false;
+    private static final Map<View, Float> HIDDEN_SIBLING_ALPHAS = new WeakHashMap<>();
+    private static final Set<View> HIDDEN_CANDIDATE_VIEWS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final AtomicBoolean LOADING = new AtomicBoolean(false);
 
     private static final Runnable REFRESH_RUNNABLE = GboardYandexDictRuntime::refreshSuggestions;
@@ -370,6 +376,8 @@ public final class GboardYandexDictRuntime {
         if (strip == null) {
             strip = new LinearLayout(service);
             strip.setTag(STRIP_TAG);
+            strip.setClickable(true);
+            strip.setFocusable(false);
             strip.setOrientation(LinearLayout.HORIZONTAL);
             strip.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
             int padH = dp(service, 6);
@@ -480,86 +488,157 @@ public final class GboardYandexDictRuntime {
 
     private static void hideStrip(boolean keepStockHidden) {
         ViewGroup host = candidatesHostRef.get();
-        if (host == null) return;
-        ViewGroup parent = (host instanceof FrameLayout)
-                ? host
-                : (host.getParent() instanceof ViewGroup p ? p : null);
-        if (parent == null) return;
-        LinearLayout strip = findStrip(parent);
+        ViewGroup parent = null;
+        if (host != null) {
+            parent = (host instanceof FrameLayout)
+                    ? host
+                    : (host.getParent() instanceof ViewGroup p ? p : null);
+        }
+        LinearLayout strip = parent != null ? findStrip(parent) : null;
         if (strip != null) {
             strip.setVisibility(View.GONE);
         }
         setSiblingsHidden(parent, strip, keepStockHidden);
     }
 
-    private static void setSiblingsHidden(ViewGroup parent, View exclude, boolean hidden) {
+
+
+    private static void setSiblingsHidden(ViewGroup parent, View exclude, boolean keepStockHidden) {
         boolean stripVisible = exclude != null && exclude.getVisibility() == View.VISIBLE;
-        if (hidden && stripVisible) {
+        if (parent != null) {
             for (int i = 0; i < parent.getChildCount(); i++) {
                 View child = parent.getChildAt(i);
                 if (child == exclude) continue;
-                if (isToolbarOrOtherHeaderChild(child) && child.getVisibility() == View.VISIBLE) {
-                    sHidToolbarForStrip = true;
-                }
-                child.setAlpha(0f);
-                child.setVisibility(View.INVISIBLE);
-            }
-            return;
-        }
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View child = parent.getChildAt(i);
-            if (child == exclude) continue;
-            if (hidden) {
-                if (isStockCandidateHolder(child)) {
-                    child.setAlpha(0f);
-                    child.setVisibility(View.INVISIBLE);
-                } else if (isToolbarOrOtherHeaderChild(child) && sHidToolbarForStrip) {
-                    child.setAlpha(1f);
-                    child.setVisibility(View.VISIBLE);
-                }
-            } else {
-                if (isStockCandidateHolder(child)) {
-                    child.setAlpha(1f);
-                    child.setVisibility(View.VISIBLE);
-                    if (child instanceof ViewGroup vg) {
+                boolean isCandidate = isStockCandidateHolder(child);
+                YandexDictSiblingPolicy.Action action = YandexDictSiblingPolicy.resolve(stripVisible, keepStockHidden, isCandidate);
+                applySiblingAction(child, action);
+                if (!stripVisible && !isCandidate && child instanceof ViewGroup vg) {
+                    if (keepStockHidden) {
+                        hideLeafCandidateKeys(vg);
+                    } else {
                         restoreCandidateChildren(vg);
                     }
-                } else if (isToolbarOrOtherHeaderChild(child) && sHidToolbarForStrip) {
-                    child.setAlpha(1f);
-                    child.setVisibility(View.VISIBLE);
                 }
             }
         }
         if (!stripVisible) {
-            sHidToolbarForStrip = false;
+            // Restore alpha on all previously dimmed views even if parent changed or detached.
+            // Never call setVisibility() on ManagedFrameLayout direct children (breaks suppressedSiblingId).
+            Iterator<Map.Entry<View, Float>> it = HIDDEN_SIBLING_ALPHAS.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<View, Float> entry = it.next();
+                View view = entry.getKey();
+                if (view == null || view == exclude) {
+                    it.remove();
+                    continue;
+                }
+                if (keepStockHidden && isStockCandidateHolder(view)) {
+                    continue;
+                }
+                Float saved = entry.getValue();
+                view.setAlpha(saved != null && saved > 0f ? saved : 1f);
+                it.remove();
+            }
+            if (!keepStockHidden) {
+                Iterator<View> cit = HIDDEN_CANDIDATE_VIEWS.iterator();
+                while (cit.hasNext()) {
+                    View view = cit.next();
+                    cit.remove();
+                    if (view == null || view == exclude) continue;
+                    view.setAlpha(1f);
+                    if (view instanceof ViewGroup vg) {
+                        restoreCandidateChildren(vg);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void hideLeafCandidateKeys(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (hasTagContaining(child, ".for-candidate-key")) {
+                child.setAlpha(0f);
+                child.setVisibility(View.INVISIBLE);
+            } else if (child instanceof ViewGroup nested) {
+                hideLeafCandidateKeys(nested);
+            }
+        }
+    }
+
+    private static void applySiblingAction(View child, YandexDictSiblingPolicy.Action action) {
+        switch (action) {
+            case DIM_NON_CANDIDATE -> {
+                if (!HIDDEN_SIBLING_ALPHAS.containsKey(child)) {
+                    float orig = child.getAlpha();
+                    HIDDEN_SIBLING_ALPHAS.put(child, orig > 0f ? orig : 1f);
+                }
+                child.setAlpha(0f);
+            }
+            case DIM_CANDIDATE_ONLY -> {
+                // Only dim the candidate holder via alpha (never call setVisibility on it so
+                // ManagedFrameLayout's suppressedSiblingId on AccessPointsBar stays intact),
+                // and hide individual leaf `.for-candidate-key` views inside it so they don't eat taps.
+                if (!HIDDEN_SIBLING_ALPHAS.containsKey(child)) {
+                    float orig = child.getAlpha();
+                    HIDDEN_SIBLING_ALPHAS.put(child, orig > 0f ? orig : 1f);
+                }
+                HIDDEN_CANDIDATE_VIEWS.add(child);
+                child.setAlpha(0f);
+                if (child instanceof ViewGroup vg) {
+                    hideLeafCandidateKeys(vg);
+                }
+            }
+            case RESTORE_NON_CANDIDATE -> {
+                Float saved = HIDDEN_SIBLING_ALPHAS.remove(child);
+                if (saved != null) {
+                    child.setAlpha(saved > 0f ? saved : 1f);
+                }
+            }
+            case RESTORE_CANDIDATE -> {
+                Float saved = HIDDEN_SIBLING_ALPHAS.remove(child);
+                HIDDEN_CANDIDATE_VIEWS.remove(child);
+                child.setAlpha(saved != null && saved > 0f ? saved : 1f);
+                if (child instanceof ViewGroup vg) {
+                    restoreCandidateChildren(vg);
+                }
+            }
         }
     }
 
     private static boolean isStockCandidateHolder(View view) {
         if (view == null) return false;
         String cls = view.getClass().getSimpleName();
-        if (cls != null && cls.contains("Candidates")) {
-            return true;
-        }
-        if (hasTagContaining(view, ".for-candidate-key") || hasTagContaining(view, ".candidates-area")) {
-            return true;
-        }
+        Object rawTag = view.getTag();
+        String tag = rawTag instanceof String str ? str : null;
+        String idEntry = null;
         try {
             if (view.getId() != View.NO_ID) {
-                String entry = view.getResources().getResourceEntryName(view.getId());
-                if ("softkey_holder_fixed_candidates".equals(entry)) {
-                    return true;
-                }
+                idEntry = view.getResources().getResourceEntryName(view.getId());
             }
         } catch (Throwable ignored) {
         }
-        return false;
+        return YandexDictSiblingPolicy.isStrictStockCandidate(
+                cls, tag, idEntry, containsAccessPointsView(view, 4));
     }
 
-    private static boolean isToolbarOrOtherHeaderChild(View view) {
-        if (view == null) return false;
+    private static boolean containsAccessPointsView(View view, int depth) {
+        if (view == null || depth < 0) return false;
         String cls = view.getClass().getSimpleName();
-        return cls != null && cls.contains("AccessPointsBar");
+        if (cls != null && cls.contains("AccessPoints")) {
+            return true;
+        }
+        if (hasTagContaining(view, ".access-point") || hasTagContaining(view, ".for-access-point")) {
+            return true;
+        }
+        if (depth > 0 && view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (containsAccessPointsView(vg.getChildAt(i), depth - 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void restoreCandidateChildren(ViewGroup group) {
