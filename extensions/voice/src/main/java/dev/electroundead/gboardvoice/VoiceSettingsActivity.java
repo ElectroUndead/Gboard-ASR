@@ -19,9 +19,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.EditText;
@@ -47,6 +49,19 @@ public final class VoiceSettingsActivity extends Activity {
     private static final int REQ_EXPORT_JSON = 201;
     private static final int REQ_IMPORT_JSON = 202;
     private static final int REQ_IMPORT_YDIC = 203;
+
+    private static final String AUTHOR_NAME = "ElectroUndead";
+    private static final String URL_GITHUB_PROFILE = "https://github.com/ElectroUndead";
+    private static final String URL_GITHUB_REPO = "https://github.com/ElectroUndead/Gboard-ASR";
+    private static final String URL_MORPHE_SOURCE =
+            "https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.json";
+    private static final String URL_YANDEX_DISK = "https://yadi.sk/d/F2cf7L8TA9C_Pg";
+    private static final String URL_BOOSTY = "https://boosty.to/electroundead";
+    private static final String URL_4PDA_PROFILE = "https://4pda.to/forum/index.php?showuser=1951052";
+    private static final String WALLET_USDT_TON = "UQDvOdTPAoCqlkgJ_7uvL2NOTT27IyiGstilNO92L3RYH7fd";
+    private static final String WALLET_USDT_TRC20 = "THdVnJNCgf41F8cgRy8LcVrJN7LiuRBZaC";
+    private static final String WALLET_USDT_EVM = "0x953254AF89D7E3bbD9B3a713f44A1148B61fb5f0";
+    private static final String WALLET_USDT_SOL = "AQXhSWY4brvFqY4Hv2xwLdGdkWAJBD8f1J6XiPLfyafH";
 
     private static final String[][] PROVIDERS = {
             {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM-Dev (офлайн)"},
@@ -416,6 +431,48 @@ public final class VoiceSettingsActivity extends Activity {
                     startActivityForResult(i, REQ_IMPORT_JSON);
                 });
         root.addView(backupCard);
+
+        // === SECTION 6: ОБ АВТОРЕ И ПРОЕКТЕ ===
+        root.addView(makeGroupLabel("Об авторе и проекте"));
+        root.addView(buildSupportBannerCard());
+
+        LinearLayout authorCard = makeGroupCard();
+        addMenuRow(
+                authorCard,
+                "Автор мода GigaAM / Gboard ASR",
+                AUTHOR_NAME + " \u00b7 github.com/ElectroUndead",
+                () -> openExternalUrl(URL_GITHUB_PROFILE));
+        addDivider(authorCard);
+        addMenuRow(
+                authorCard,
+                "Репозиторий Gboard ASR",
+                "github.com/ElectroUndead/Gboard-ASR",
+                () -> openExternalUrl(URL_GITHUB_REPO));
+        addDivider(authorCard);
+        addMenuRow(
+                authorCard,
+                "Источник патчей Morphe",
+                "Нажмите, чтобы скопировать patches-bundle.json",
+                () -> copyToClipboard("Morphe source", URL_MORPHE_SOURCE, "Ссылка для Morphe скопирована"));
+        addDivider(authorCard);
+        addMenuRow(
+                authorCard,
+                "Актуальные APK (Яндекс.Диск)",
+                "yadi.sk/d/F2cf7L8TA9C_Pg",
+                () -> openExternalUrl(URL_YANDEX_DISK));
+        addDivider(authorCard);
+        addMenuRow(
+                authorCard,
+                "Boosty",
+                "boosty.to/electroundead",
+                () -> openExternalUrl(URL_BOOSTY));
+        addDivider(authorCard);
+        addMenuRow(
+                authorCard,
+                "Профиль на 4PDA",
+                AUTHOR_NAME + " \u00b7 + в репутацию",
+                () -> openExternalUrl(URL_4PDA_PROFILE));
+        root.addView(authorCard);
 
         setContentView(outer);
         refreshProviderLabel();
@@ -1339,6 +1396,267 @@ public final class VoiceSettingsActivity extends Activity {
     private int dp(int v) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
+    }
+
+    private LinearLayout buildSupportBannerCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(colorCard);
+        bg.setCornerRadius(dp(24));
+        bg.setStroke(dp(1), colorDivider);
+        card.setBackground(bg);
+        card.setClipToOutline(true);
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> showAuthorSupportDialog());
+
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.bottomMargin = dp(10);
+        card.setLayoutParams(cardLp);
+
+        TextView heartBadge = new TextView(this);
+        heartBadge.setText("\u2665");
+        heartBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        heartBadge.setTextColor(isDark ? 0xFFF8BBD0 : 0xFFD81B60);
+        heartBadge.setGravity(Gravity.CENTER);
+        GradientDrawable heartBg = new GradientDrawable();
+        heartBg.setColor(isDark ? 0xFF471F31 : 0xFFFCE4EC);
+        heartBg.setCornerRadius(dp(22));
+        heartBadge.setBackground(heartBg);
+        LinearLayout.LayoutParams heartLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        heartLp.rightMargin = dp(14);
+        card.addView(heartBadge, heartLp);
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView title = new TextView(this);
+        title.setText("Поддержать автора");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(colorTextPrimary);
+        textCol.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("Boosty, 4PDA и реквизиты USDT \u2615\u2764\uFE0F");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        sub.setTextColor(colorTextSecondary);
+        sub.setPadding(0, dp(2), 0, 0);
+        textCol.addView(sub);
+
+        card.addView(textCol, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView chevron = new TextView(this);
+        chevron.setText("\u203A");
+        chevron.setTextColor(colorTextSecondary);
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        chevron.setPadding(dp(10), 0, 0, 0);
+        card.addView(chevron);
+
+        return card;
+    }
+
+    private void showAuthorSupportDialog() {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        TextView sub = new TextView(this);
+        sub.setText("Угостить автора (" + AUTHOR_NAME + ") чашечкой кофе");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        sub.setTextColor(colorTextSecondary);
+        sub.setPadding(0, 0, 0, dp(14));
+        content.addView(sub);
+
+        // Boosty card
+        LinearLayout boostyBtn = makeColoredLinkCard(
+                "Boosty (Visa / Mastercard)",
+                "Visa / Mastercard / СБП \u00b7 Разовый донат",
+                isDark ? 0xFF28180F : 0xFFFFF3E8,
+                0xFFE87B24,
+                0xFFF58B33,
+                isDark ? 0xFFD4C5B9 : 0xFF6B5A4E,
+                () -> openExternalUrl(URL_BOOSTY));
+        content.addView(boostyBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 4PDA card
+        LinearLayout pdaBtn = makeColoredLinkCard(
+                "4PDA (+ в репутацию)",
+                "Отблагодарить плюсом в репутацию на 4PDA",
+                isDark ? 0xFF122134 : 0xFFEBF4FF,
+                0xFF3B82F6,
+                isDark ? 0xFF60A5FA : 0xFF1D4ED8,
+                isDark ? 0xFFBFD4EE : 0xFF475569,
+                () -> openExternalUrl(URL_4PDA_PROFILE));
+        LinearLayout.LayoutParams pdaLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pdaLp.topMargin = dp(10);
+        content.addView(pdaBtn, pdaLp);
+
+        // USDT header
+        TextView cryptoHeader = new TextView(this);
+        cryptoHeader.setText("USDT (нажмите на сеть, чтобы скопировать адрес)");
+        cryptoHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        cryptoHeader.setTypeface(Typeface.DEFAULT_BOLD);
+        cryptoHeader.setTextColor(colorTextSecondary);
+        LinearLayout.LayoutParams chLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chLp.topMargin = dp(14);
+        chLp.bottomMargin = dp(6);
+        content.addView(cryptoHeader, chLp);
+
+        String[][] wallets = new String[][] {
+                {"USDT \u00b7 TON", WALLET_USDT_TON},
+                {"USDT \u00b7 Tron (TRC20)", WALLET_USDT_TRC20},
+                {"USDT \u00b7 ERC20 / BEP20 (BNB)", WALLET_USDT_EVM},
+                {"USDT \u00b7 Solana (SOL)", WALLET_USDT_SOL}
+        };
+        for (int i = 0; i < wallets.length; i++) {
+            final String netName = wallets[i][0];
+            final String addr = wallets[i][1];
+            LinearLayout wRow = new LinearLayout(this);
+            wRow.setOrientation(LinearLayout.HORIZONTAL);
+            wRow.setGravity(Gravity.CENTER_VERTICAL);
+            wRow.setPadding(dp(14), dp(10), dp(14), dp(10));
+            GradientDrawable wBg = new GradientDrawable();
+            wBg.setColor(isDark ? 0xFF0F2420 : 0xFFECFDF5);
+            wBg.setCornerRadius(dp(14));
+            wBg.setStroke(dp(1), 0xFF26A17B);
+            wRow.setBackground(wBg);
+            wRow.setClickable(true);
+            wRow.setFocusable(true);
+            wRow.setOnClickListener(v -> copyToClipboard(netName, addr, "Скопировано: " + netName));
+
+            LinearLayout wText = new LinearLayout(this);
+            wText.setOrientation(LinearLayout.VERTICAL);
+
+            TextView wTitle = new TextView(this);
+            wTitle.setText(netName);
+            wTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            wTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            wTitle.setTextColor(isDark ? 0xFF4ADEB0 : 0xFF0F766E);
+            wText.addView(wTitle);
+
+            TextView wAddr = new TextView(this);
+            wAddr.setText(addr);
+            wAddr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            wAddr.setTypeface(Typeface.MONOSPACE);
+            wAddr.setSingleLine(true);
+            wAddr.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            wAddr.setTextColor(isDark ? 0xFFC5DDD6 : 0xFF334155);
+            LinearLayout.LayoutParams waLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            waLp.topMargin = dp(2);
+            wText.addView(wAddr, waLp);
+
+            wRow.addView(wText, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView copyIcon = new TextView(this);
+            copyIcon.setText("Копия");
+            copyIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            copyIcon.setTypeface(Typeface.DEFAULT_BOLD);
+            copyIcon.setTextColor(isDark ? 0xFF4ADEB0 : 0xFF0F766E);
+            copyIcon.setPadding(dp(10), 0, 0, 0);
+            wRow.addView(copyIcon);
+
+            LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) wLp.topMargin = dp(8);
+            content.addView(wRow, wLp);
+        }
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(content);
+
+        LinearLayout actions = makeDialogActionsRow();
+        Button closeBtn = makeStyledPill("Закрыть", colorBtnSecondary, colorTextPrimary);
+        actions.addView(closeBtn);
+
+        AlertDialog dialog = createMorpheDialog(
+                "Поддержать автора \u2615", AUTHOR_NAME, scroll, actions, true);
+        closeBtn.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
+    private LinearLayout makeColoredLinkCard(
+            String title,
+            String subtitle,
+            int fillColor,
+            int strokeColor,
+            int accentColor,
+            int subColor,
+            Runnable onClick) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fillColor);
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), strokeColor);
+        box.setBackground(bg);
+        box.setClickable(true);
+        box.setFocusable(true);
+        box.setOnClickListener(v -> onClick.run());
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(accentColor);
+        textCol.addView(t);
+
+        TextView s = new TextView(this);
+        s.setText(subtitle);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        s.setTextColor(subColor);
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sLp.topMargin = dp(3);
+        textCol.addView(s, sLp);
+
+        box.addView(textCol, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = new TextView(this);
+        arrow.setText("\u2192");
+        arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        arrow.setTextColor(accentColor);
+        arrow.setPadding(dp(10), 0, 0, 0);
+        box.addView(arrow);
+
+        return box;
+    }
+
+    private void openExternalUrl(String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable e) {
+            Toast.makeText(this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void copyToClipboard(String label, String value, String toastText) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText(label, value));
+                Toast.makeText(this, toastText, Toast.LENGTH_SHORT).show();
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void showQuickMenuDialog() {

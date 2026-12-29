@@ -1,6 +1,6 @@
 {
-  "created_at": "2026-12-29T02:02:00",
-  "description": "## v4.27.2-voice.14 (2026-12-29)\n\n- **GigaAM Multilingual v2 (Q4_K_M & Q8_0):** added selector for both offline GGUF variants (~445 MB and ~795 MB) from ai-babai/gigaam-multilingual-v2-gguf alongside GigaAM-Dev.\n- **21 Languages + Auto-Detect:** added scrollable language selector (auto-detect + 21 languages: ru, en, kk, ky, uz, be, tg, tk, az, hy, ka, ba, tt, de, fr, es, it, nl, pl, pt, ro) with proper null-language auto-detection in transcribe.cpp.\n- **Backup & Overlay:** included Multilingual v2 language in JSON settings backup and updated dictation overlay badge.",
+  "created_at": "2026-12-29T04:06:00",
+  "description": "## v4.27.2-voice.14 (2026-12-29)\n\n- **GigaAM Multilingual v2 (Q4_K_M & Q8_0):** added selector for both offline GGUF variants (~445 MB and ~795 MB) from ai-babai/gigaam-multilingual-v2-gguf alongside GigaAM-Dev.\n- **21 Languages + Auto-Detect:** added scrollable language selector (auto-detect + 21 languages: ru, en, kk, ky, uz, be, tg, tk, az, hy, ka, ba, tt, de, fr, es, it, nl, pl, pt, ro) with proper null-language auto-detection in transcribe.cpp.\n- **Backup & Overlay:** included Multilingual v2 language in JSON settings backup and updated dictation overlay badge.\n- **Author & Support Section:** moved ElectroUndead author links (GitHub, Gboard-ASR repo, Morphe source, Yandex Disk, Boosty, 4PDA) and USDT support wallets into the GigaAM settings screen.",
   "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.14/patches-4.27.2-voice.14.mpp",
   "signature_download_url": "",
   "version": "4.27.2-voice.14"
