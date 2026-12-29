@@ -88,7 +88,9 @@ public final class GboardPatchesBackupManager {
                     GboardKeyEffectsBackupBridge::restoreFromMirror),
             new BackupModuleDescriptor("gboard-patches.custom-sounds",
                     "Custom key sounds", GboardKeySoundsBackupBridge.MIRROR_PREF_FILE,
-                    GboardKeySoundsBackupBridge::restoreFromMirror)));
+                    GboardKeySoundsBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-asr.voice",
+                    "Gboard ASR Voice & Panel", "gboard_voice_prefs", null)));
 
     private GboardPatchesBackupManager() {
     }
