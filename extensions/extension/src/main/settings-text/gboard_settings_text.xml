@@ -28650,4 +28650,48 @@ Added localizations for all icons and labels in the tools menu: they now automat
         <translation locale="nl">Onthouden talen gewist</translation>
         <translation locale="sw">Lugha zilizokumbukwa zimefutwa</translation>
     </string>
+    <string name="gboard_patches_per_app_language_warning_badge">
+        <translation locale="en">⚠ EXPERIMENTAL FEATURE</translation>
+        <translation locale="ru">⚠ ЭКСПЕРИМЕНТАЛЬНАЯ ФУНКЦИЯ</translation>
+        <translation locale="uk">⚠ ЕКСПЕРИМЕНТАЛЬНА ФУНКЦІЯ</translation>
+        <translation locale="es">⚠ FUNCIÓN EXPERIMENTAL</translation>
+        <translation locale="pt">⚠ RECURSO EXPERIMENTAL</translation>
+        <translation locale="de">⚠ EXPERIMENTELLE FUNKTION</translation>
+        <translation locale="fr">⚠ FONCTION EXPÉRIMENTALE</translation>
+        <translation locale="it">⚠ FUNZIONE SPERIMENTALE</translation>
+        <translation locale="pl">⚠ FUNKCJA EKSPERYMENTALNA</translation>
+        <translation locale="tr">⚠ DENEYSEL ÖZELLİK</translation>
+        <translation locale="ar">⚠ ميزة تجريبية</translation>
+        <translation locale="fa">⚠ قابلیت آزمایشی</translation>
+        <translation locale="hi">⚠ प्रयोगात्मक सुविधा</translation>
+        <translation locale="zh">⚠ 实验性功能</translation>
+        <translation locale="ja">⚠ 実験的機能</translation>
+        <translation locale="ko">⚠ 실험적 기능</translation>
+        <translation locale="id">⚠ FITUR EKSPERIMENTAL</translation>
+        <translation locale="vi">⚠ TÍNH NĂNG THỬ NGHIỆM</translation>
+        <translation locale="nl">⚠ EXPERIMENTELE FUNCTIE</translation>
+        <translation locale="sw">⚠ KIPENGELE CHA MAJARIBIO</translation>
+    </string>
+    <string name="gboard_patches_per_app_language_warning_banner">
+        <translation locale="en">This feature is in testing and may behave inconsistently in some apps or affect input quirks. If you notice anything unusual with layouts or typing, simply turn the switch off below.</translation>
+        <translation locale="ru">Функция находится на стадии тестирования и может работать нестабильно в отдельных приложениях. При любых странностях с раскладкой, вводом или запоминанием слов просто отключите тумблер ниже.</translation>
+        <translation locale="uk">Функція перебуває на етапі тестування й може працювати нестабільно в окремих застосунках. За будь-яких дивностей із розкладкою, введенням або запам'ятовуванням слів просто вимкніть перемикач нижче.</translation>
+        <translation locale="es">Esta función está en pruebas y puede comportarse de forma inestable en algunas apps. Si notas algo inusual con la distribución o la escritura, desactiva el interruptor de abajo.</translation>
+        <translation locale="pt">Este recurso está em testes e pode se comportar de forma instável em alguns apps. Se notar algo incomum no layout ou na digitação, basta desativar a opção abaixo.</translation>
+        <translation locale="de">Diese Funktion befindet sich im Test und kann sich in einzelnen Apps instabil verhalten. Bei Auffälligkeiten bei Layout oder Eingabe schalte den Schalter unten einfach aus.</translation>
+        <translation locale="fr">Cette fonction est en test et peut se comporter de façon instable dans certaines applications. En cas d'anomalie de disposition ou de saisie, désactivez simplement l'interrupteur ci-dessous.</translation>
+        <translation locale="it">Questa funzione è in fase di test e può comportarsi in modo instabile in alcune app. Se noti anomalie con layout o digitazione, disattiva semplicemente l'interruttore qui sotto.</translation>
+        <translation locale="pl">Ta funkcja jest w fazie testów i może działać niestabilnie w niektórych aplikacjach. Jeśli zauważysz problemy z układem lub pisaniem, po prostu wyłącz przełącznik poniżej.</translation>
+        <translation locale="tr">Bu özellik test aşamasındadır ve bazı uygulamalarda kararsız çalışabilir. Düzen veya yazmayla ilgili herhangi bir tuhaflık fark ederseniz aşağıdaki anahtarı kapatmanız yeterlidir.</translation>
+        <translation locale="ar">هذه الميزة قيد الاختبار وقد تعمل بشكل غير مستقر في بعض التطبيقات. إذا لاحظت أي سلوك غير معتاد في التخطيط أو الكتابة، ما عليك سوى إيقاف المفتاح أدناه.</translation>
+        <translation locale="fa">این قابلیت در مرحله آزمایش است و ممکن است در برخی برنامه‌ها ناپایدار باشد. در صورت مشاهده هرگونه رفتار غیرعادی در چیدمان یا تایپ، کافی است کلید زیر را خاموش کنید.</translation>
+        <translation locale="hi">यह सुविधा परीक्षण में है और कुछ ऐप में अस्थिर व्यवहार कर सकती है। लेआउट या टाइपिंग में कुछ भी असामान्य लगे, तो बस नीचे वाला स्विच बंद कर दें।</translation>
+        <translation locale="zh">此功能仍在测试中，在部分应用中可能表现不稳定。如果发现布局、输入或词库异常，直接关闭下方开关即可。</translation>
+        <translation locale="ja">この機能はテスト中のため、一部のアプリで不安定な動作をすることがあります。レイアウトや入力に違和感がある場合は、下のスイッチをオフにしてください。</translation>
+        <translation locale="ko">이 기능은 테스트 중이며 일부 앱에서 불안정하게 작동할 수 있습니다. 자판이나 입력에 이상이 느껴지면 아래 스위치를 끄기만 하면 됩니다.</translation>
+        <translation locale="id">Fitur ini masih dalam pengujian dan dapat bekerja tidak stabil di beberapa aplikasi. Jika Anda melihat keanehan pada tata letak atau pengetikan, cukup matikan sakelar di bawah.</translation>
+        <translation locale="vi">Tính năng này đang trong giai đoạn thử nghiệm và có thể hoạt động không ổn định ở một số ứng dụng. Nếu thấy bất thường về bố cục hoặc gõ phím, chỉ cần tắt công tắc bên dưới.</translation>
+        <translation locale="nl">Deze functie is in de testfase en kan in sommige apps instabiel werken. Merk je iets vreemds bij indeling of typen, zet de schakelaar hieronder dan gewoon uit.</translation>
+        <translation locale="sw">Kipengele hiki kipo kwenye majaribio na kinaweza kufanya kazi bila uthabiti kwenye baadhi ya programu. Ukiona chochote kisicho cha kawaida kwenye mpangilio au uandishi, zima swichi hapa chini.</translation>
+    </string>
 </settings-text>

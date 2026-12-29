@@ -57,6 +57,8 @@ public final class GboardLanguageSettingsFeature
     private final String restoreSearchAppsSummary;
     private final String restoreSearchAppsDone;
     private final String perAppSectionTitle;
+    private final String perAppWarningBadge;
+    private final String perAppWarningBanner;
     private final String perAppTitle;
     private final String perAppSummary;
     private final String perAppResetTitle;
@@ -123,6 +125,9 @@ public final class GboardLanguageSettingsFeature
         restoreSearchAppsDone =
                 text(context, R.string.gboard_patches_spacebar_restore_search_apps_done);
         perAppSectionTitle = text(context, R.string.gboard_patches_per_app_language_section);
+        perAppWarningBadge = text(context, R.string.gboard_patches_per_app_language_warning_badge);
+        perAppWarningBanner =
+                text(context, R.string.gboard_patches_per_app_language_warning_banner);
         perAppTitle = text(context, R.string.gboard_patches_per_app_language_title);
         perAppSummary = text(context, R.string.gboard_patches_per_app_language_summary);
         perAppResetTitle = text(context, R.string.gboard_patches_per_app_language_reset_title);
@@ -400,6 +405,9 @@ public final class GboardLanguageSettingsFeature
                 new GboardPatchesSettingsContract.Section(
                         perAppSectionTitle,
                         Arrays.asList(
+                                new GboardPatchesSettingsContract.CustomViewRow(
+                                        this::buildExperimentalWarningBanner)
+                                        .setRestartExempt(true),
                                 new GboardPatchesSettingsContract.ToggleRow(
                                         perAppTitle,
                                         perAppSummary,
@@ -430,6 +438,50 @@ public final class GboardLanguageSettingsFeature
                 summary,
                 Collections.emptyList(),
                 Arrays.asList(swipeSection, longPressSection, perAppSection));
+    }
+
+    private android.view.View buildExperimentalWarningBanner(Context ctx) {
+        boolean nightMode = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        float density = ctx.getResources().getDisplayMetrics().density;
+        int padH = Math.round(16f * density);
+        int padV = Math.round(14f * density);
+
+        android.widget.LinearLayout card = new android.widget.LinearLayout(ctx);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        card.setPadding(padH, padV, padH, padV);
+
+        android.graphics.drawable.GradientDrawable bg =
+                new android.graphics.drawable.GradientDrawable();
+        bg.setColor(nightMode ? 0x38F59E0B : 0x24D97706);
+        bg.setCornerRadius(Math.round(20f * density));
+        bg.setStroke(Math.max(1, Math.round(1.5f * density)),
+                nightMode ? 0xCCF59E0B : 0xCCD97706);
+        card.setBackground(bg);
+
+        android.widget.TextView badgeView = new android.widget.TextView(ctx);
+        badgeView.setText(perAppWarningBadge);
+        badgeView.setTextColor(nightMode ? 0xFFFBBF24 : 0xFFB45309);
+        badgeView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        badgeView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        badgeView.setLetterSpacing(0.04f);
+        android.widget.LinearLayout.LayoutParams badgeLp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        badgeLp.bottomMargin = Math.round(6f * density);
+        card.addView(badgeView, badgeLp);
+
+        android.widget.TextView bodyView = new android.widget.TextView(ctx);
+        bodyView.setText(perAppWarningBanner);
+        bodyView.setTextColor(nightMode ? 0xFFFEF3C7 : 0xFF78350F);
+        bodyView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        bodyView.setLineSpacing(Math.round(2.5f * density), 1.0f);
+        card.addView(bodyView, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        return card;
     }
 
     private String perAppResetSummary(Context context, int count) {

@@ -168,7 +168,7 @@ public final class GboardPerAppLanguageTest {
         Assert.assertEquals(3, screen.getSections().size());
         java.util.List<dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row>
                 perAppRows = screen.getSections().get(2).getItems();
-        Assert.assertEquals(2, perAppRows.size());
+        Assert.assertEquals(3, perAppRows.size());
         for (dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row row
                 : perAppRows) {
             Assert.assertTrue(row.isRestartExempt());

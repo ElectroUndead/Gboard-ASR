@@ -482,8 +482,16 @@ public final class GboardTextShortcutsRuntime {
         if (ctx == null) {
             return;
         }
-        pendingQuickAddDialog = true;
-        openFullSettings(ctx);
+        try {
+            Intent intent = new Intent(ctx, GboardTextShortcutsQuickAddActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_NO_ANIMATION
+                    | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+            ctx.startActivity(intent);
+        } catch (Throwable ignored) {
+            pendingQuickAddDialog = true;
+            openFullSettings(ctx);
+        }
     }
 
     private static void showAttachedQuickDialog(InputMethodService service, IBinder token) {
@@ -654,7 +662,7 @@ public final class GboardTextShortcutsRuntime {
         return decor != null ? decor.getWindowToken() : null;
     }
 
-    private static void openFullSettings(Context context) {
+    static void openFullSettings(Context context) {
         try {
             java.util.ArrayList<String> navPath = new java.util.ArrayList<>(2);
             navPath.add("dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature");
