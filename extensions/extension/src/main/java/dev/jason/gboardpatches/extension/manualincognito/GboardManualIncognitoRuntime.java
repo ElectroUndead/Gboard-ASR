@@ -73,6 +73,8 @@ public final class GboardManualIncognitoRuntime {
     }
 
     public static void onInputWindowHidden(Object inputMethodService) {
+        dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                .dismissIfShowing();
         dev.jason.gboardpatches.extension.spacebargesture.GboardPerAppLanguageRuntime
                 .onInputWindowHidden(inputMethodService);
         if (!(inputMethodService instanceof InputMethodService service)

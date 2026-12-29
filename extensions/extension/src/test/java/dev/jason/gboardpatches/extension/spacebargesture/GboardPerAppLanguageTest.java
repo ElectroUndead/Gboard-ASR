@@ -169,10 +169,14 @@ public final class GboardPerAppLanguageTest {
         java.util.List<dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row>
                 perAppRows = screen.getSections().get(2).getItems();
         Assert.assertEquals(3, perAppRows.size());
-        for (dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row row
-                : perAppRows) {
-            Assert.assertTrue(row.isRestartExempt());
-            Assert.assertFalse(row.isRestartRequired());
-        }
+        Assert.assertTrue(perAppRows.get(0).isRestartExempt());
+        Assert.assertFalse(perAppRows.get(0).isRestartRequired());
+        Assert.assertFalse(perAppRows.get(1).isRestartExempt());
+        Assert.assertTrue(perAppRows.get(1).isRestartRequired());
+        Assert.assertEquals(
+                GboardSpacebarGestureSettings.PREF_KEY_PER_APP_LANGUAGE_MEMORY_ENABLED,
+                perAppRows.get(1).getRestartKey());
+        Assert.assertTrue(perAppRows.get(2).isRestartExempt());
+        Assert.assertFalse(perAppRows.get(2).isRestartRequired());
     }
 }

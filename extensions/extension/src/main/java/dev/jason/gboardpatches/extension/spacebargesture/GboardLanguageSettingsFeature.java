@@ -414,7 +414,9 @@ public final class GboardLanguageSettingsFeature
                                         true,
                                         perAppEnabled,
                                         value -> onPerAppLanguageToggled(host, context, value))
-                                        .setRestartExempt(true),
+                                        .setRestartRequired(
+                                                GboardSpacebarGestureSettings
+                                                        .PREF_KEY_PER_APP_LANGUAGE_MEMORY_ENABLED),
                                 new GboardPatchesSettingsContract.ActionRow(
                                         perAppResetTitle,
                                         perAppResetSummary(context, perAppCount),

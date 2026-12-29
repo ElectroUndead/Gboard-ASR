@@ -478,6 +478,9 @@ public final class GboardTextShortcutsRuntime {
             return;
         }
         InputMethodService service = activeServiceRef.get();
+        if (service != null && GboardTextShortcutsQuickAddOverlay.showOrToggle(service)) {
+            return;
+        }
         Context ctx = service != null ? service : fallbackContext;
         if (ctx == null) {
             return;
