@@ -911,6 +911,8 @@ public final class GboardPatchesSettingsContract {
             return this;
         }
 
+        private boolean restartExempt;
+
         public Row setRestartRequired(String restartKey) {
             this.restartKey = restartKey == null || restartKey.isEmpty() ? null : restartKey;
             return this;
@@ -922,6 +924,18 @@ public final class GboardPatchesSettingsContract {
 
         public boolean isRestartRequired() {
             return restartKey != null;
+        }
+
+        public Row setRestartExempt(boolean restartExempt) {
+            this.restartExempt = restartExempt;
+            if (restartExempt) {
+                this.restartKey = null;
+            }
+            return this;
+        }
+
+        public boolean isRestartExempt() {
+            return restartExempt;
         }
 
         public Row setMasterToggle(boolean masterToggle) {

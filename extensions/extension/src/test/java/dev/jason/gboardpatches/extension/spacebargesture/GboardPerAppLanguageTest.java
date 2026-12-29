@@ -158,4 +158,21 @@ public final class GboardPerAppLanguageTest {
         GboardPerAppLanguageStore.invalidateCache();
         Assert.assertEquals(0, GboardPerAppLanguageStore.count(context));
     }
+
+    @Test public void perAppLanguageRowsAreRestartExempt() {
+        GboardLanguageSettingsFeature feature = new GboardLanguageSettingsFeature(context);
+        dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Screen screen =
+                feature.buildScreenForState(
+                        true, value -> { }, "samsung", (mode, enabled) -> { },
+                        false, value -> { }, false, value -> { });
+        Assert.assertEquals(3, screen.getSections().size());
+        java.util.List<dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row>
+                perAppRows = screen.getSections().get(2).getItems();
+        Assert.assertEquals(2, perAppRows.size());
+        for (dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract.Row row
+                : perAppRows) {
+            Assert.assertTrue(row.isRestartExempt());
+            Assert.assertFalse(row.isRestartRequired());
+        }
+    }
 }

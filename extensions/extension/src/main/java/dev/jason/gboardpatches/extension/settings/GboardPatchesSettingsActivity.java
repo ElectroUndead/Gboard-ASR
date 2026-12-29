@@ -4171,7 +4171,8 @@ public final class GboardPatchesSettingsActivity extends Activity
             List<GboardPatchesSettingsContract.Row> items = sections.get(sIdx).getItems();
             for (int rIdx = 0; rIdx < items.size(); rIdx++) {
                 GboardPatchesSettingsContract.Row row = items.get(rIdx);
-                if (!skipAuto && !row.isRestartRequired() && isAutoRestartTrackable(row)) {
+                if (!skipAuto && !row.isRestartExempt() && !row.isRestartRequired()
+                        && isAutoRestartTrackable(row)) {
                     row.setRestartRequired("auto:" + featureKey + ":s" + sIdx + ":r" + rIdx);
                 }
                 observeRestartRequiredRow(row, localeTag);

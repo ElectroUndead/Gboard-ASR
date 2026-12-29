@@ -372,7 +372,8 @@ public final class GboardLanguageSettingsFeature
                     hideSearchAppSummary,
                     true,
                     false,
-                    () -> showHideSearchAppDialog(host, context, visibleApps)));
+                    () -> showHideSearchAppDialog(host, context, visibleApps))
+                    .setRestartExempt(true));
         }
         if (searchModeActive && hiddenApps != null && !hiddenApps.isEmpty()) {
             longPressRows.add(new GboardPatchesSettingsContract.ActionRow(
@@ -389,7 +390,7 @@ public final class GboardLanguageSettingsFeature
                             GboardPatchesSettingsContract.showMessage(host,
                                     restoreSearchAppsDone);
                         }
-                    }));
+                    }).setRestartExempt(true));
         }
 
         GboardPatchesSettingsContract.Section longPressSection =
@@ -404,7 +405,8 @@ public final class GboardLanguageSettingsFeature
                                         perAppSummary,
                                         true,
                                         perAppEnabled,
-                                        value -> onPerAppLanguageToggled(host, context, value)),
+                                        value -> onPerAppLanguageToggled(host, context, value))
+                                        .setRestartExempt(true),
                                 new GboardPatchesSettingsContract.ActionRow(
                                         perAppResetTitle,
                                         perAppResetSummary(context, perAppCount),
@@ -419,7 +421,7 @@ public final class GboardLanguageSettingsFeature
                                                 GboardPatchesSettingsContract.showMessage(
                                                         host, perAppResetDone);
                                             }
-                                        })));
+                                        }).setRestartExempt(true)));
 
         return new GboardPatchesSettingsContract.Screen(
                 title,
