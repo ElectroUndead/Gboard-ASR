@@ -50,4 +50,68 @@ public class YandexDictSiblingVisibilityTest {
         assertTrue(YandexDictSiblingPolicy.isStrictStockCandidate(
                 "SoftKeyView", ".for-candidate-key", null, false));
     }
+
+    @Test
+    public void cyrillicContextDetectsCyrillicOnlyAndPreservesLatinStockSuggestions() {
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext(null));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext(""));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("   "));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("kee"));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("T"));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("hello "));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("12345"));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("Привет\n"));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("Привет\r\n"));
+        assertFalse(YandexDictSiblingPolicy.isCyrillicInputContext("дела?\n"));
+
+        assertTrue(YandexDictSiblingPolicy.isCyrillicInputContext("П"));
+        assertTrue(YandexDictSiblingPolicy.isCyrillicInputContext("При"));
+        assertTrue(YandexDictSiblingPolicy.isCyrillicInputContext("Приает"));
+        assertTrue(YandexDictSiblingPolicy.isCyrillicInputContext("Привет "));
+        assertTrue(YandexDictSiblingPolicy.isCyrillicInputContext("\u0451"));
+    }
+
+    enum FakeShowPriority {
+        DEFAULT,
+        PREEMPTIVE,
+        PREEMPTIVE_WITH_SUPPRESSION,
+        PREEMPTIVE_NON_INTERRUPTIBLE
+    }
+
+    static final class FakeAccessPointsManager {
+        int calls;
+        boolean lastAnimate;
+        boolean lastForce;
+        FakeShowPriority lastPriority;
+        boolean lastBanner;
+
+        @SuppressWarnings("unused")
+        void showBar(boolean animate, boolean force, FakeShowPriority priority, boolean banner) {
+            calls++;
+            lastAnimate = animate;
+            lastForce = force;
+            lastPriority = priority;
+            lastBanner = banner;
+        }
+    }
+
+    @Test
+    public void dismissKeepsStockHiddenAndRevealsToolbarWhenHideStockEnabled() {
+        assertTrue(YandexDictSiblingPolicy.shouldKeepStockHiddenOnDismiss(true));
+        assertFalse(YandexDictSiblingPolicy.shouldKeepStockHiddenOnDismiss(false));
+
+        assertTrue(YandexDictSiblingPolicy.shouldRevealToolbar(false, true));
+        assertFalse(YandexDictSiblingPolicy.shouldRevealToolbar(true, true));
+        assertFalse(YandexDictSiblingPolicy.shouldRevealToolbar(false, false));
+
+        FakeAccessPointsManager fake = new FakeAccessPointsManager();
+        assertTrue(YandexDictSiblingPolicy.invokeNativeAccessPointsShowBar(fake));
+        assertEquals(1, fake.calls);
+        assertFalse(fake.lastAnimate);
+        assertFalse(fake.lastForce);
+        assertEquals(FakeShowPriority.PREEMPTIVE, fake.lastPriority);
+        assertFalse(fake.lastBanner);
+        assertFalse(YandexDictSiblingPolicy.invokeNativeAccessPointsShowBar(null));
+        assertFalse(YandexDictSiblingPolicy.invokeNativeAccessPointsShowBar(new Object()));
+    }
 }

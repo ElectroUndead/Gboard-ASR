@@ -58,6 +58,8 @@ internal object VoiceConstants {
         "$YANDEX_DICT_RUNTIME_CLASS->onInputEvent(Ljava/lang/Object;)V"
     const val YANDEX_DICT_ON_SOFT_KEY_BOUND =
         "$YANDEX_DICT_RUNTIME_CLASS->onSoftKeyBound(Landroid/view/View;)V"
+    const val YANDEX_DICT_REGISTER_ACCESS_POINTS_MANAGER =
+        "$YANDEX_DICT_RUNTIME_CLASS->registerAccessPointsManager(Ljava/lang/Object;)V"
 
     const val IOS_SOUNDS_ON_INPUT_STARTED =
         "$IOS_SOUNDS_RUNTIME_CLASS->onInputSessionStarted(Ljava/lang/Object;)V"

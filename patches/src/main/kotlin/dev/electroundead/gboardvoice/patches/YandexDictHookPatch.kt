@@ -54,6 +54,25 @@ val gboardYandexDictPatch = bytecodePatch(
         }?.let { method ->
             method.addInstructions(0, "invoke-static/range {p0 .. p0}, ${VoiceConstants.YANDEX_DICT_ON_INPUT_EVENT}")
         }
+
+        // Capture Gboard's AccessPointsManager instance so dismissing the YDIC strip with "x"
+        // (when "Hide stock suggestions" is enabled) can natively switch the header from stock
+        // Google candidates to the clickable toolbar shortcuts via KeyboardViewController.
+        val accessPointsManagerClass = mutableClassDefByOrNull { classDef ->
+            classDef.methods.any { method ->
+                method.implementation?.instructions?.any {
+                    it.isReference("Can't handle click event: The access points are not showing")
+                } == true
+            }
+        }
+        accessPointsManagerClass?.methods
+            ?.filter { it.name == "<init>" && it.implementation != null }
+            ?.forEach { ctor ->
+                ctor.applyVoidExitLifecycleDelegate(
+                    VoiceConstants.YANDEX_DICT_REGISTER_ACCESS_POINTS_MANAGER,
+                    "p0",
+                )
+            }
     }
 
     finalize {
