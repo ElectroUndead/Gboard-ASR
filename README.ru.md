@@ -10,7 +10,6 @@
 
 <p>
   <a href="https://github.com/ElectroUndead/Gboard-ASR/releases/latest"><img src="https://img.shields.io/github/v/release/ElectroUndead/Gboard-ASR?style=flat-square&label=release&color=00ACC1" alt="Последний релиз" /></a>
-  <a href="https://yadi.sk/d/F2cf7L8TA9C_Pg"><img src="https://img.shields.io/badge/Готовые%20APK-Яндекс.Диск-ffcc00?style=flat-square" alt="Готовые APK на Яндекс.Диске" /></a>
   <a href="https://boosty.to/electroundead"><img src="https://img.shields.io/badge/Поддержать-Boosty-F15F2C?style=flat-square" alt="Boosty" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ElectroUndead/Gboard-ASR?style=flat-square&color=green" alt="GPL-3.0" /></a>
 </p>
@@ -19,28 +18,22 @@
 
 ---
 
-**Gboard ASR** это модифицированный Gboard (база `Gboard 18.8.3`, `arm64-v8a`), который объединяет быстрое офлайн и облачное распознавание речи, внешний офлайн словарь Яндекса (YDIC) и полный набор доработок `GboardSamsung` в стиле Samsung One UI и Keys Cafe. Работает без root прав.
+**Gboard ASR** это набор Morphe патчей для Gboard (`18.8.3`, `arm64-v8a`), который добавляет быстрое офлайн и облачное распознавание речи, внешний офлайн словарь YDIC и полный набор доработок `GboardSamsung` в стиле Samsung One UI и Keys Cafe. Работает без root прав.
 
-## Готовые APK
+## Установка через Morphe Manager
 
-Проверенные сборки и словарь `yandex_max_ru.ydic` лежат в постоянной папке на Яндекс.Диске (готовые APK на GitHub не загружаются):
-
-- **Яндекс.Диск (актуальные версии):** https://yadi.sk/d/F2cf7L8TA9C_Pg
-
-| Вариант | Имя пакета | Как устанавливается |
-| :--- | :--- | :--- |
-| **Клон (рекомендуется)** | `gboardasr.com.google.android.inputmethod.latin` | Ставится рядом с обычным Gboard как отдельная клавиатура **Gboard ASR**. Ничего не затирает и не конфликтует с Google Play. |
-| **Standalone** | `com.google.android.inputmethod.latin` | Ставится вместо обычного Gboard. Нужно предварительно удалить стоковый Gboard и отключить его автообновление в Google Play. |
-
-## Установка патчей через Morphe Manager
-
-Если вы собираете APK самостоятельно, добавьте этот источник в **Morphe Manager**:
+Чтобы пропатчить свой APK файл Gboard, добавьте этот источник в **Morphe Manager**:
 
 ```text
 https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.json
 ```
 
-Готовые файлы патчей `.mpp` также приложены к каждому [релизу на GitHub](https://github.com/ElectroUndead/Gboard-ASR/releases).
+Собранные бандлы патчей `.mpp` приложены к каждому [релизу на GitHub](https://github.com/ElectroUndead/Gboard-ASR/releases). Готовые APK в этом репозитории не размещаются.
+
+| Режим сборки | Имя пакета | Как устанавливается |
+| :--- | :--- | :--- |
+| **Клон (с патчем Package Rename)** | `gboardasr.com.google.android.inputmethod.latin` | Ставится рядом с обычным Gboard как отдельная клавиатура **Gboard ASR**. |
+| **Standalone (без Package Rename)** | `com.google.android.inputmethod.latin` | Сохраняет штатное имя пакета (требует предварительного удаления обычного Gboard). |
 
 ---
 
@@ -110,15 +103,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-apk.ps1
 
 - **Репозиторий GitHub:** https://github.com/ElectroUndead/Gboard-ASR
 - **Профиль GitHub:** https://github.com/ElectroUndead
-- **Boosty (карта / СБП):** https://boosty.to/electroundead
+- **Boosty:** https://boosty.to/electroundead
 - **Профиль на 4PDA:** https://4pda.to/forum/index.php?showuser=1951052
-
-| Сеть | Адрес |
-| :--- | :--- |
-| **USDT (TON)** | `UQDvOdTPAoCqlkgJ_7uvL2NOTT27IyiGstilNO92L3RYH7fd` |
-| **USDT (Tron TRC20)** | `THdVnJNCgf41F8cgRy8LcVrJN7LiuRBZaC` |
-| **USDT (ERC20 / BEP20)** | `0x953254AF89D7E3bbD9B3a713f44A1148B61fb5f0` |
-| **USDT (Solana)** | `AQXhSWY4brvFqY4Hv2xwLdGdkWAJBD8f1J6XiPLfyafH` |
 
 ## Благодарности и лицензия
 

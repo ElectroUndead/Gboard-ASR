@@ -10,7 +10,6 @@
 
 <p>
   <a href="https://github.com/ElectroUndead/Gboard-ASR/releases/latest"><img src="https://img.shields.io/github/v/release/ElectroUndead/Gboard-ASR?style=flat-square&label=release&color=00ACC1" alt="Latest release" /></a>
-  <a href="https://yadi.sk/d/F2cf7L8TA9C_Pg"><img src="https://img.shields.io/badge/Prebuilt%20APKs-Yandex%20Disk-ffcc00?style=flat-square" alt="Prebuilt APKs on Yandex Disk" /></a>
   <a href="https://boosty.to/electroundead"><img src="https://img.shields.io/badge/Support-Boosty-F15F2C?style=flat-square" alt="Boosty" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ElectroUndead/Gboard-ASR?style=flat-square&color=green" alt="GPL-3.0" /></a>
 </p>
@@ -19,28 +18,22 @@
 
 ---
 
-**Gboard ASR** is a modified Gboard build (based on `Gboard 18.8.3`, `arm64-v8a`) that combines fast offline and cloud speech recognition, an external offline Yandex dictionary (YDIC), and the full set of `GboardSamsung` patches in the style of Samsung One UI and Keys Cafe. No root required.
+**Gboard ASR** is a Morphe patch bundle for Gboard (`18.8.3`, `arm64-v8a`) that adds fast offline and cloud speech recognition, an external offline YDIC dictionary, and the full set of `GboardSamsung` patches in the style of Samsung One UI and Keys Cafe. No root required.
 
-## Prebuilt APKs
+## Installation via Morphe Manager
 
-Ready-to-install APKs and the offline `yandex_max_ru.ydic` dictionary are hosted on Yandex Disk (APKs are not uploaded to GitHub):
-
-- **Yandex Disk (Latest Builds):** https://yadi.sk/d/F2cf7L8TA9C_Pg
-
-| Variant | Package Name | How It Installs |
-| :--- | :--- | :--- |
-| **Clone (recommended)** | `gboardasr.com.google.android.inputmethod.latin` | Installs alongside stock Gboard as a separate **Gboard ASR** keyboard. Does not conflict with Google Play. |
-| **Standalone** | `com.google.android.inputmethod.latin` | Replaces stock Gboard. Requires uninstalling stock Gboard first and disabling auto-updates in Google Play. |
-
-## Patch Yourself via Morphe Manager
-
-If you prefer patching your own Gboard APK, add this patch source in **Morphe Manager**:
+Add this patch source in **Morphe Manager** to patch your own Gboard APK:
 
 ```text
 https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.json
 ```
 
-Precompiled `.mpp` patch bundles are also attached to every [GitHub Release](https://github.com/ElectroUndead/Gboard-ASR/releases).
+Precompiled `.mpp` patch bundles are attached to every [GitHub Release](https://github.com/ElectroUndead/Gboard-ASR/releases). No APKs are hosted or linked in this repository.
+
+| Patch Mode | Package Name | Behavior |
+| :--- | :--- | :--- |
+| **Clone (with Package Rename)** | `gboardasr.com.google.android.inputmethod.latin` | Installs alongside stock Gboard as a separate **Gboard ASR** keyboard. |
+| **Standalone (without Package Rename)** | `com.google.android.inputmethod.latin` | Patches the original package name (requires uninstalling stock Gboard first). |
 
 ---
 
@@ -110,15 +103,8 @@ Author of the GigaAM / Gboard ASR mod: **ElectroUndead**
 
 - **GitHub Repository:** https://github.com/ElectroUndead/Gboard-ASR
 - **GitHub Profile:** https://github.com/ElectroUndead
-- **Boosty (Visa / Mastercard / SBP):** https://boosty.to/electroundead
+- **Boosty:** https://boosty.to/electroundead
 - **4PDA Profile:** https://4pda.to/forum/index.php?showuser=1951052
-
-| Network | Address |
-| :--- | :--- |
-| **USDT (TON)** | `UQDvOdTPAoCqlkgJ_7uvL2NOTT27IyiGstilNO92L3RYH7fd` |
-| **USDT (Tron TRC20)** | `THdVnJNCgf41F8cgRy8LcVrJN7LiuRBZaC` |
-| **USDT (ERC20 / BEP20)** | `0x953254AF89D7E3bbD9B3a713f44A1148B61fb5f0` |
-| **USDT (Solana)** | `AQXhSWY4brvFqY4Hv2xwLdGdkWAJBD8f1J6XiPLfyafH` |
 
 ## Credits & License
 
