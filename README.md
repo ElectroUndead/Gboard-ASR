@@ -125,3 +125,13 @@ Author of the GigaAM / Gboard ASR mod: **ElectroUndead**
 - Built on top of [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) and [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches).
 - Offline speech models powered by [GigaAM](https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf), `transcribe.cpp`, and [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR).
 - Licensed under [GPL-3.0](LICENSE).
+
+## Active Patch Catalog (35 patches)
+
+<details>
+<summary>Language, AI, Suggestions &amp; Voice</summary>
+
+- `GigaAM-Dev & Cloud Voice`: offline GigaAM-Dev, GigaAM Multilingual v2 (`transcribe.cpp`), TinyASR, streaming mode, ElevenLabs / Deepgram / Groq cloud ASR, and offline YDIC dictionary.
+- `Use Bluetooth Microphone`: enable Voice typing -> Use Bluetooth microphone.
+
+</details>
