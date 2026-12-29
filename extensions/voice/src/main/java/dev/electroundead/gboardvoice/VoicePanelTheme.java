@@ -435,13 +435,18 @@ final class VoicePanelTheme {
             if (w <= 0 || h <= 0) return;
             float cx = w / 2f;
             float cy = h / 2f;
-            float iw = 16f * d;
-            float ih = 11f * d;
+            float baseW = 16f * d;
+            float baseH = 11f * d;
+            float pad = 2f * d;
+            float scale = Math.min(1f, Math.min(Math.max(4f, w - pad) / baseW, Math.max(4f, h - pad) / baseH));
+            float iw = baseW * scale;
+            float ih = baseH * scale;
+            paint.setStrokeWidth(Math.max(1.6f, 2.0f * d * Math.max(0.75f, scale)));
             float left = cx - iw / 2f;
             float right = cx + iw / 2f;
             float top = cy - ih / 2f;
             float midY = cy + ih * 0.22f;
-            float head = 4.2f * d;
+            float head = 4.2f * d * scale;
 
             path.reset();
             path.moveTo(right, top);
@@ -476,13 +481,18 @@ final class VoicePanelTheme {
             if (w <= 0 || h <= 0) return;
             float cx = w / 2f;
             float cy = h / 2f;
-            float iw = 19f * d;
-            float ih = 13f * d;
+            float baseW = 19f * d;
+            float baseH = 13f * d;
+            float pad = 2f * d;
+            float scale = Math.min(1f, Math.min(Math.max(4f, w - pad) / baseW, Math.max(4f, h - pad) / baseH));
+            float iw = baseW * scale;
+            float ih = baseH * scale;
+            paint.setStrokeWidth(Math.max(1.6f, 2.0f * d * Math.max(0.75f, scale)));
             float left = cx - iw / 2f;
             float right = cx + iw / 2f;
             float top = cy - ih / 2f;
             float bottom = cy + ih / 2f;
-            float tipX = left + 5.2f * d;
+            float tipX = left + 5.2f * d * scale;
 
             path.reset();
             path.moveTo(left, cy);
@@ -492,8 +502,8 @@ final class VoicePanelTheme {
             path.lineTo(tipX, bottom);
             path.close();
 
-            float xCx = cx + 2.0f * d;
-            float xR = 2.8f * d;
+            float xCx = cx + 2.0f * d * scale;
+            float xR = 2.8f * d * scale;
             path.moveTo(xCx - xR, cy - xR);
             path.lineTo(xCx + xR, cy + xR);
             path.moveTo(xCx + xR, cy - xR);

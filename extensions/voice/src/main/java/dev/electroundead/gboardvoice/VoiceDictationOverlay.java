@@ -499,7 +499,7 @@ public final class VoiceDictationOverlay {
 
             if (sLocalStreamSupported) {
                 TextView targetPill = new TextView(ims);
-                targetPill.setText(sDirectEditorInsert ? "\u2192 В поле" : "\u2192 В окно");
+                targetPill.setText(VoicePanelConfig.formatInsertTargetLabel(sDirectEditorInsert));
                 targetPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 targetPill.setTextColor(sDirectEditorInsert ? p.accentFill : p.subCol);
                 targetPill.setTypeface(Typeface.DEFAULT_BOLD);
@@ -843,7 +843,10 @@ public final class VoiceDictationOverlay {
             String label = resolveDynamicButtonLabel(ims, actionId, meta);
             tv.setText(label);
             tv.setContentDescription(meta.label);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
+            int resolvedSp = VoicePanelConfig.ACTION_PUNCTUATION.equals(actionId)
+                    ? Math.max(textSp + 4, 16)
+                    : textSp;
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, resolvedSp);
             tv.setTextColor(fg);
             tv.setTypeface(Typeface.DEFAULT_BOLD);
             tv.setGravity(Gravity.CENTER);
@@ -894,7 +897,7 @@ public final class VoiceDictationOverlay {
             return formatLanguageButtonLabel(ctx);
         }
         if (VoicePanelConfig.ACTION_INSERT_TARGET.equals(actionId)) {
-            return sDirectEditorInsert ? "\u2192 В поле" : "\u2192 В окно";
+            return VoicePanelConfig.formatInsertTargetLabel(sDirectEditorInsert);
         }
         return meta.shortLabel;
     }

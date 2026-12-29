@@ -177,4 +177,22 @@ public class VoicePanelConfigTest {
         int smallPortraitH = VoicePanelEditorController.computeBodyHeightDp(false, 600, false);
         assertEquals(180, smallPortraitH);
     }
+
+    @Test
+    public void insertTargetUsesVerticalArrowsAndPickerReplacesTinyUnicodeGlyphs() {
+        assertEquals("\u2191 В поле", VoicePanelConfig.formatInsertTargetLabel(true));
+        assertEquals("\u2193 В окно", VoicePanelConfig.formatInsertTargetLabel(false));
+        assertEquals("\u2191 В поле", VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_INSERT_TARGET).shortLabel);
+
+        assertEquals("Перенос", VoicePanelEditorController.pickerChipText(
+                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_NEWLINE), false));
+        assertEquals("Слово", VoicePanelEditorController.pickerChipText(
+                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_BACKSPACE_WORD), false));
+        assertEquals("Знаки . ,", VoicePanelEditorController.pickerChipText(
+                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_PUNCTUATION), false));
+        assertEquals("\u2713 Знаки . ,", VoicePanelEditorController.pickerChipText(
+                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_PUNCTUATION), true));
+        assertEquals("\u2191 В поле", VoicePanelEditorController.pickerChipText(
+                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_INSERT_TARGET), false));
+    }
 }

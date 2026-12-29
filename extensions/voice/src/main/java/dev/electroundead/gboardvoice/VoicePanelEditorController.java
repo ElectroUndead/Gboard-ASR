@@ -292,6 +292,7 @@ final class VoicePanelEditorController {
             boolean canRemove = !(selectedRow == 1 && row.size() <= 1);
 
             TextView leftBtn = makeSmallControl(ctx, "\u2190", canLeft, false, p);
+            leftBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             leftBtn.setContentDescription("Сдвинуть влево");
             leftBtn.setOnClickListener(v -> {
                 if (!canLeft) return;
@@ -302,6 +303,7 @@ final class VoicePanelEditorController {
             addWithMargin(ctrlRow, leftBtn, 0, VoicePanelTheme.dp(ctx, 34), 0.7f, 6, ctx);
 
             TextView rightBtn = makeSmallControl(ctx, "\u2192", canRight, false, p);
+            rightBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             rightBtn.setContentDescription("Сдвинуть вправо");
             rightBtn.setOnClickListener(v -> {
                 if (!canRight) return;
@@ -412,24 +414,7 @@ final class VoicePanelEditorController {
                     }
                     final VoicePanelConfig.ActionMeta meta = actions[idx];
                     boolean alreadyInRow = targetRow.contains(meta.id);
-                    TextView chip = new TextView(ctx);
-                    chip.setText(alreadyInRow ? "\u2713 " + meta.shortLabel : meta.shortLabel);
-                    chip.setContentDescription("Библиотека: " + meta.label);
-                    chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                    chip.setSingleLine(true);
-                    chip.setEllipsize(TextUtils.TruncateAt.END);
-                    chip.setGravity(Gravity.CENTER);
-                    chip.setTypeface(alreadyInRow ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
-                    chip.setTextColor(alreadyInRow ? p.subCol : p.fgCol);
-                    chip.setAlpha(alreadyInRow ? 0.55f : 1f);
-                    chip.setPadding(VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 6),
-                            VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 6));
-                    chip.setClickable(!alreadyInRow);
-                    chip.setFocusable(false);
-                    chip.setBackground(VoicePanelTheme.makeRipplePill(
-                            ctx,
-                            alreadyInRow ? p.previewBgCol : p.editorCardCol,
-                            p.editorStrokeCol, 1, 8, p.rippleCol));
+                    View chip = buildPickerChip(ctx, meta, alreadyInRow, p);
                     chip.setOnClickListener(v -> {
                         if (alreadyInRow) return;
                         v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -448,7 +433,7 @@ final class VoicePanelEditorController {
                             callbacks.onDraftChanged();
                         }
                     });
-                    addWithMargin(gridRow, chip, 0, VoicePanelTheme.dp(ctx, 32), 1f, c < cols - 1 ? 5 : 0, ctx);
+                    addWithMargin(gridRow, chip, 0, VoicePanelTheme.dp(ctx, 34), 1f, c < cols - 1 ? 5 : 0, ctx);
                 }
                 LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -456,6 +441,93 @@ final class VoicePanelEditorController {
                 body.addView(gridRow, glp);
             }
         }
+    }
+
+    static String pickerChipText(VoicePanelConfig.ActionMeta meta, boolean alreadyInRow) {
+        String base;
+        if (VoicePanelConfig.ACTION_NEWLINE.equals(meta.id)) {
+            base = "Перенос";
+        } else if (VoicePanelConfig.ACTION_BACKSPACE_WORD.equals(meta.id)) {
+            base = "Слово";
+        } else if (VoicePanelConfig.ACTION_PUNCTUATION.equals(meta.id)) {
+            base = "Знаки . ,";
+        } else {
+            base = meta.shortLabel;
+        }
+        return alreadyInRow ? "\u2713 " + base : base;
+    }
+
+    private View buildPickerChip(Context ctx, VoicePanelConfig.ActionMeta meta,
+                                 boolean alreadyInRow, VoicePanelTheme.Palette p) {
+        int fg = alreadyInRow ? p.subCol : p.fgCol;
+        boolean hasVectorIcon = VoicePanelConfig.ACTION_NEWLINE.equals(meta.id)
+                || VoicePanelConfig.ACTION_BACKSPACE_WORD.equals(meta.id);
+        if (hasVectorIcon) {
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.HORIZONTAL);
+            box.setGravity(Gravity.CENTER);
+            box.setContentDescription("Библиотека: " + meta.label);
+            box.setAlpha(alreadyInRow ? 0.55f : 1f);
+            box.setPadding(VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 4),
+                    VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 4));
+            box.setClickable(!alreadyInRow);
+            box.setFocusable(false);
+            box.setBackground(VoicePanelTheme.makeRipplePill(
+                    ctx,
+                    alreadyInRow ? p.previewBgCol : p.editorCardCol,
+                    p.editorStrokeCol, 1, 8, p.rippleCol));
+
+            if (alreadyInRow) {
+                TextView check = new TextView(ctx);
+                check.setText("\u2713");
+                check.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                check.setTextColor(fg);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                clp.rightMargin = VoicePanelTheme.dp(ctx, 3);
+                box.addView(check, clp);
+            }
+
+            View iconView = VoicePanelConfig.ACTION_NEWLINE.equals(meta.id)
+                    ? new VoicePanelTheme.EnterIconView(ctx, fg)
+                    : new VoicePanelTheme.BackspaceIconView(ctx, fg);
+            int iconW = VoicePanelConfig.ACTION_NEWLINE.equals(meta.id) ? 16 : 18;
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                    VoicePanelTheme.dp(ctx, iconW), VoicePanelTheme.dp(ctx, 13));
+            ilp.rightMargin = VoicePanelTheme.dp(ctx, 4);
+            box.addView(iconView, ilp);
+
+            TextView lbl = new TextView(ctx);
+            lbl.setText(pickerChipText(meta, false));
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            lbl.setSingleLine(true);
+            lbl.setEllipsize(TextUtils.TruncateAt.END);
+            lbl.setTypeface(alreadyInRow ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
+            lbl.setTextColor(fg);
+            box.addView(lbl, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return box;
+        }
+
+        TextView chip = new TextView(ctx);
+        chip.setText(pickerChipText(meta, alreadyInRow));
+        chip.setContentDescription("Библиотека: " + meta.label);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        chip.setSingleLine(true);
+        chip.setEllipsize(TextUtils.TruncateAt.END);
+        chip.setGravity(Gravity.CENTER);
+        chip.setTypeface(alreadyInRow ? Typeface.DEFAULT : Typeface.DEFAULT_BOLD);
+        chip.setTextColor(fg);
+        chip.setAlpha(alreadyInRow ? 0.55f : 1f);
+        chip.setPadding(VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 6),
+                VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 6));
+        chip.setClickable(!alreadyInRow);
+        chip.setFocusable(false);
+        chip.setBackground(VoicePanelTheme.makeRipplePill(
+                ctx,
+                alreadyInRow ? p.previewBgCol : p.editorCardCol,
+                p.editorStrokeCol, 1, 8, p.rippleCol));
+        return chip;
     }
 
     private void buildBlocksTab(Context ctx, LinearLayout body, VoicePanelTheme.Palette p) {

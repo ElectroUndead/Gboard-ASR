@@ -120,7 +120,7 @@ public final class VoicePanelConfig {
             new ActionMeta(ACTION_CLEAR_ALL, "Очистить всё", "Очистить", false, false),
             new ActionMeta(ACTION_LANGUAGE, "Язык", "Язык", false, false),
             new ActionMeta(ACTION_ENGINE, "Движок", "Движок", false, false),
-            new ActionMeta(ACTION_INSERT_TARGET, "В поле / В окно", "В поле", false, false),
+            new ActionMeta(ACTION_INSERT_TARGET, "В поле / В окно", "\u2191 В поле", false, false),
             new ActionMeta(ACTION_NEWLINE, "Перенос строки", "\u21b5", true, false),
             new ActionMeta(ACTION_SEND, "Отправить", "Отправить", false, false),
             new ActionMeta(ACTION_PUNCTUATION, "Точка / Запятая", ". ,", false, false),
@@ -129,6 +129,10 @@ public final class VoicePanelConfig {
             new ActionMeta(ACTION_DONE, "Готово", "Готово", false, true),
             new ActionMeta(ACTION_SETTINGS, "Настройки", "Настройки", false, false)
     };
+
+    public static String formatInsertTargetLabel(boolean directEditorInsert) {
+        return directEditorInsert ? "\u2191 В поле" : "\u2193 В окно";
+    }
 
     private static final Map<String, ActionMeta> ACTION_MAP = new LinkedHashMap<>();
 
