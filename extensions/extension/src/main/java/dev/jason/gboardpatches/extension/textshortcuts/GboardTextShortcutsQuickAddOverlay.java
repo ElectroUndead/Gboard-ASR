@@ -57,8 +57,15 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardTextShortcutsQuickAddOverlay {
     private static final int MIN_AVAILABLE_HEIGHT_DP = 220;
     private static final int CODE_GBOARD_DELETE = -10000;
+    private static final int CODE_GBOARD_SWITCH_KEYBOARD = -10004;
     private static final int CODE_GBOARD_COMMIT_TEXT = -10009;
+    private static final int CODE_GBOARD_NEXT_LANGUAGE = -10011;
+    private static final int CODE_GBOARD_IME_PICKER = -10022;
     private static final int CODE_GBOARD_EMOJI = -10027;
+    private static final int CODE_GBOARD_TYPING_PULSE = -10043;
+    private static final int CODE_GBOARD_ONE_HANDED = -10057;
+    private static final int CODE_GBOARD_NEXT_LANGUAGE_ALL_IMES = -10197;
+    private static final int MAX_KEY_DIAG_LOGS_PER_SESSION = 25;
     private static final String DOCKED_KEYBOARD_TAG = ".keyboard-base-area.keyboard-outline";
     private static final String KEYBOARD_BASE_TAG_FRAGMENT = "keyboard-base-area";
     private static final String HEADER_HOLDER_ID_NAME = "keyboard_header_view_holder";
@@ -89,6 +96,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
     private static boolean darkMode;
     private static boolean dismissingAnimated;
     private static int activePopupHeight;
+    private static int keyDiagLogCount;
     private static WeakReference<View> layoutObservedDecorRef = new WeakReference<>(null);
     private static ViewTreeObserver.OnGlobalLayoutListener activeLayoutListener;
 
@@ -274,9 +282,30 @@ public final class GboardTextShortcutsQuickAddOverlay {
             String payloadText,
             String pressText,
             int selectedCode) {
+        return maybeHandleInputEvent(actionTypeName, null, payloadText, pressText, selectedCode);
+    }
+
+    public static boolean maybeHandleInputEvent(
+            String actionTypeName,
+            String intentionName,
+            String payloadText,
+            String pressText,
+            int selectedCode) {
         if (!isActive()) {
             return false;
         }
+        boolean handled = handleActiveEvent(
+                actionTypeName, intentionName, payloadText, pressText, selectedCode);
+        logKeyDiag(actionTypeName, intentionName, payloadText, pressText, selectedCode, handled);
+        return handled;
+    }
+
+    private static boolean handleActiveEvent(
+            String actionTypeName,
+            String intentionName,
+            String payloadText,
+            String pressText,
+            int selectedCode) {
         if (selectedCode < 0) {
             if (selectedCode == CODE_GBOARD_DELETE) {
                 if (isRepeatOrPressAction(actionTypeName)) {
@@ -284,17 +313,22 @@ public final class GboardTextShortcutsQuickAddOverlay {
                 }
                 return true;
             }
-            if (selectedCode != CODE_GBOARD_COMMIT_TEXT && selectedCode != CODE_GBOARD_EMOJI) {
+            if (isExplicitControlNegativeCode(selectedCode)) {
+                return false;
+            }
+            boolean isTypingCarrier = isTypingNegativeCode(selectedCode, intentionName);
+            if (!isTypingCarrier) {
                 return false;
             }
             if (!isTextEmitAction(actionTypeName)) {
-                return false;
+                // Consume DOWN/UP/gesture pulses on typing carriers so Gboard's preemptive
+                // decoder never leaks characters into the host app behind the overlay.
+                return true;
             }
             String resolved = resolveNegativeCodeText(actionTypeName, payloadText, pressText);
-            if (resolved == null) {
-                return false;
+            if (resolved != null) {
+                dispatchResolvedText(resolved);
             }
-            dispatchResolvedText(resolved);
             return true;
         }
 
@@ -304,7 +338,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         // '?' (63 == KEYCODE_SYM), and '9' (57 == KEYCODE_ALT_LEFT) collide with KeyEvent codes.
         if (payloadText != null && !payloadText.isEmpty()) {
             if (!isTextEmitAction(actionTypeName)) {
-                return false;
+                return true;
             }
             dispatchResolvedText(payloadText);
             return true;
@@ -332,17 +366,58 @@ public final class GboardTextShortcutsQuickAddOverlay {
             return false;
         }
         if (!isTextEmitAction(actionTypeName)) {
-            return false;
+            return isTextIntention(intentionName);
         }
         String fallbackPress = "PRESS".equals(actionTypeName) || actionTypeName == null
                 ? pressText
                 : null;
         String resolvedText = resolveTypedText(null, fallbackPress, selectedCode);
         if (resolvedText == null) {
-            return false;
+            return isTextIntention(intentionName);
         }
         dispatchResolvedText(resolvedText);
         return true;
+    }
+
+    static boolean isExplicitControlNegativeCode(int selectedCode) {
+        return selectedCode == CODE_GBOARD_SWITCH_KEYBOARD
+                || selectedCode == CODE_GBOARD_NEXT_LANGUAGE
+                || selectedCode == CODE_GBOARD_NEXT_LANGUAGE_ALL_IMES
+                || selectedCode == CODE_GBOARD_IME_PICKER
+                || selectedCode == CODE_GBOARD_ONE_HANDED;
+    }
+
+    static boolean isTextIntention(String intentionName) {
+        return "DECODE".equals(intentionName) || "COMMIT".equals(intentionName);
+    }
+
+    static boolean isTypingNegativeCode(int selectedCode, String intentionName) {
+        if (isExplicitControlNegativeCode(selectedCode)) {
+            return false;
+        }
+        return selectedCode == CODE_GBOARD_TYPING_PULSE
+                || selectedCode == CODE_GBOARD_COMMIT_TEXT
+                || selectedCode == CODE_GBOARD_EMOJI
+                || isTextIntention(intentionName);
+    }
+
+    private static void logKeyDiag(
+            String actionTypeName,
+            String intentionName,
+            String payloadText,
+            String pressText,
+            int selectedCode,
+            boolean handled) {
+        if (!GboardLogManager.isEnabled() || keyDiagLogCount >= MAX_KEY_DIAG_LOGS_PER_SESSION) {
+            return;
+        }
+        keyDiagLogCount++;
+        logDiag("quickAdd key: action=" + actionTypeName
+                + " code=" + selectedCode
+                + " intent=" + intentionName
+                + " payloadLen=" + (payloadText == null ? -1 : payloadText.length())
+                + " pressLen=" + (pressText == null ? -1 : pressText.length())
+                + " handled=" + handled);
     }
 
     private static boolean isRepeatOrPressAction(String actionTypeName) {
@@ -391,7 +466,8 @@ public final class GboardTextShortcutsQuickAddOverlay {
         if (selectedCode < 0) {
             return selectedCode != CODE_GBOARD_DELETE
                     && selectedCode != CODE_GBOARD_COMMIT_TEXT
-                    && selectedCode != CODE_GBOARD_EMOJI;
+                    && selectedCode != CODE_GBOARD_EMOJI
+                    && selectedCode != CODE_GBOARD_TYPING_PULSE;
         }
         switch (selectedCode) {
             case KeyEvent.KEYCODE_SHIFT_LEFT:
@@ -759,6 +835,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         activeScrim = scrim;
         activeCard = card;
         activePopupHeight = geometry.popupHeight;
+        keyDiagLogCount = 0;
         dismissingAnimated = false;
         active = true;
 

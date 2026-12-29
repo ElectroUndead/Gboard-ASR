@@ -137,9 +137,10 @@ public final class GboardLongPressQuickActionsRuntime {
                 String payloadText = rawPayload instanceof CharSequence
                         ? rawPayload.toString()
                         : null;
+                String intentionName = handles.extractSelectedEventIntentionName(event);
                 if (dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
                         .maybeHandleInputEvent(
-                                actionTypeName, payloadText, pressText, selectedCode)) {
+                                actionTypeName, intentionName, payloadText, pressText, selectedCode)) {
                     return true;
                 }
             }

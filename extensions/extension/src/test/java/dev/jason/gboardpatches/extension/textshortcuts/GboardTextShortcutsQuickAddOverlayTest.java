@@ -26,10 +26,19 @@ public final class GboardTextShortcutsQuickAddOverlayTest {
         Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isLayoutOrModifierKey(-10000));
         Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isLayoutOrModifierKey(-10009));
         Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isLayoutOrModifierKey(-10027));
+        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isLayoutOrModifierKey(-10043));
         Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isLayoutOrModifierKey(
                 KeyEvent.KEYCODE_DEL));
         Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isLayoutOrModifierKey(
                 KeyEvent.KEYCODE_SPACE));
+
+        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.isTypingNegativeCode(-10043, null));
+        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.isTypingNegativeCode(-10043, "DECODE"));
+        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.isTypingNegativeCode(-10009, "COMMIT"));
+        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.isTypingNegativeCode(-10099, "DECODE"));
+        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isTypingNegativeCode(-10004, "DECODE"));
+        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isTypingNegativeCode(-10011, "COMMIT"));
+        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isTypingNegativeCode(-10002, null));
     }
 
     @Test public void backspaceAndTypedTextResolveCorrectly() {
