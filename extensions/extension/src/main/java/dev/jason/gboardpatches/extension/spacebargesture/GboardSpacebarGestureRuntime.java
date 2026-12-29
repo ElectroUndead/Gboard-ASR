@@ -52,7 +52,9 @@ public final class GboardSpacebarGestureRuntime {
     }
 
     public static boolean onHolderTouch(View holder, MotionEvent event) {
-        if (holder == null || event == null || isCancelling() || isHeaderHolder(holder)) {
+        if (holder == null || event == null || isCancelling() || isHeaderHolder(holder)
+                || dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                        .isActive()) {
             return false;
         }
         try {

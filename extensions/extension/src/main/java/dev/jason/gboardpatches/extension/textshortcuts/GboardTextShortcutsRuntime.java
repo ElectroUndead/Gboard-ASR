@@ -123,7 +123,7 @@ public final class GboardTextShortcutsRuntime {
             return false;
         }
         activeServiceRef = new WeakReference<>(service);
-        if (passwordFieldActive) {
+        if (passwordFieldActive || GboardTextShortcutsQuickAddOverlay.isActive()) {
             hideSuggestionChip();
             return false;
         }

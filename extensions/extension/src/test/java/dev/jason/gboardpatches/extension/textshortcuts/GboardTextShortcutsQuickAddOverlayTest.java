@@ -1,6 +1,8 @@
 package dev.jason.gboardpatches.extension.textshortcuts;
 
 import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -9,43 +11,40 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.ConscryptMode;
 
-import java.util.Locale;
+import java.lang.reflect.Method;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, manifest = Config.NONE)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 public final class GboardTextShortcutsQuickAddOverlayTest {
 
-    public interface FakeObfuscatedKeyboard {
-        void a(long stateMask, boolean enabled);
-        long b();
+    public interface FakeInputConnectionProvider {
+        InputConnection getCurrentInputConnection();
+        EditorInfo getCurrentInputEditorInfo();
     }
 
-    public interface UnrelatedLongInterface {
-        long timestamp();
+    public static final class FakeEditTextOnKeyboard implements FakeInputConnectionProvider {
+        @Override public InputConnection getCurrentInputConnection() {
+            return null;
+        }
+        @Override public EditorInfo getCurrentInputEditorInfo() {
+            return null;
+        }
     }
 
-    public static final class FakeLatinPrimeKeyboard
-            implements FakeObfuscatedKeyboard, UnrelatedLongInterface {
-        long stateBits = 1L;
+    public static class FakeGboardIms {
+        FakeInputConnectionProvider bound;
 
-        @Override
-        public void a(long stateMask, boolean enabled) {
-            if (enabled) {
-                stateBits |= stateMask;
-            } else {
-                stateBits &= ~stateMask;
-            }
+        public final void dY(FakeInputConnectionProvider provider) {
+            this.bound = provider;
         }
 
-        @Override
-        public long b() {
-            return stateBits;
+        public final void ab(FakeInputConnectionProvider provider, boolean reset) {
+            this.bound = provider;
         }
 
-        @Override
-        public long timestamp() {
-            return 999L;
+        public final void k(FakeInputConnectionProvider provider, int flags) {
+            this.bound = provider;
         }
     }
 
@@ -102,103 +101,22 @@ public final class GboardTextShortcutsQuickAddOverlayTest {
                 GboardTextShortcutsQuickAddOverlay.resolveTypedText("s", "s", 's'));
     }
 
-    @Test public void shiftStateTransitionsAndCaseConversionWorkForRuAndEn() {
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.isShiftKeyCode(
-                KeyEvent.KEYCODE_SHIFT_LEFT));
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.isShiftKeyCode(
-                KeyEvent.KEYCODE_SHIFT_RIGHT));
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.isShiftKeyCode(
-                KeyEvent.KEYCODE_CAPS_LOCK));
-        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.isShiftKeyCode(
-                KeyEvent.KEYCODE_SPACE));
+    @Test public void nativeEditorSetterResolvesObfuscatedGboardProviderMethod() throws Exception {
+        Class<?> providerIface = GboardTextShortcutsQuickAddOverlay
+                .resolveInputConnectionProviderInterface(FakeEditTextOnKeyboard.class);
+        Assert.assertEquals(FakeInputConnectionProvider.class, providerIface);
 
-        // OFF -> ONCE on single tap
-        Assert.assertEquals(
-                GboardTextShortcutsQuickAddOverlay.SHIFT_ONCE,
-                GboardTextShortcutsQuickAddOverlay.nextShiftStateOnKey(
-                        GboardTextShortcutsQuickAddOverlay.SHIFT_OFF,
-                        KeyEvent.KEYCODE_SHIFT_LEFT,
-                        "PRESS",
-                        1000L));
-        // ONCE -> OFF on slow second tap
-        Assert.assertEquals(
-                GboardTextShortcutsQuickAddOverlay.SHIFT_OFF,
-                GboardTextShortcutsQuickAddOverlay.nextShiftStateOnKey(
-                        GboardTextShortcutsQuickAddOverlay.SHIFT_ONCE,
-                        KeyEvent.KEYCODE_SHIFT_LEFT,
-                        "PRESS",
-                        800L));
-        // ONCE -> LOCK on quick double-tap
-        Assert.assertEquals(
-                GboardTextShortcutsQuickAddOverlay.SHIFT_LOCK,
-                GboardTextShortcutsQuickAddOverlay.nextShiftStateOnKey(
-                        GboardTextShortcutsQuickAddOverlay.SHIFT_ONCE,
-                        KeyEvent.KEYCODE_SHIFT_LEFT,
-                        "PRESS",
-                        250L));
-        // Explicit DOUBLE_TAP action -> LOCK
-        Assert.assertEquals(
-                GboardTextShortcutsQuickAddOverlay.SHIFT_LOCK,
-                GboardTextShortcutsQuickAddOverlay.nextShiftStateOnKey(
-                        GboardTextShortcutsQuickAddOverlay.SHIFT_OFF,
-                        KeyEvent.KEYCODE_SHIFT_LEFT,
-                        "DOUBLE_TAP",
-                        1000L));
-        // LOCK -> OFF on next Shift tap
-        Assert.assertEquals(
-                GboardTextShortcutsQuickAddOverlay.SHIFT_OFF,
-                GboardTextShortcutsQuickAddOverlay.nextShiftStateOnKey(
-                        GboardTextShortcutsQuickAddOverlay.SHIFT_LOCK,
-                        KeyEvent.KEYCODE_SHIFT_LEFT,
-                        "PRESS",
-                        200L));
-        // Caps Lock toggles OFF <-> LOCK
-        Assert.assertEquals(
-                GboardTextShortcutsQuickAddOverlay.SHIFT_LOCK,
-                GboardTextShortcutsQuickAddOverlay.nextShiftStateOnKey(
-                        GboardTextShortcutsQuickAddOverlay.SHIFT_OFF,
-                        KeyEvent.KEYCODE_CAPS_LOCK,
-                        "PRESS",
-                        1000L));
-        Assert.assertEquals(
-                GboardTextShortcutsQuickAddOverlay.SHIFT_OFF,
-                GboardTextShortcutsQuickAddOverlay.nextShiftStateOnKey(
-                        GboardTextShortcutsQuickAddOverlay.SHIFT_LOCK,
-                        KeyEvent.KEYCODE_CAPS_LOCK,
-                        "PRESS",
-                        1000L));
+        Method setter = GboardTextShortcutsQuickAddOverlay.resolveNativeEditorSetter(
+                FakeGboardIms.class, FakeEditTextOnKeyboard.class);
+        Assert.assertNotNull(setter);
+        Assert.assertEquals("dY", setter.getName());
 
-        Locale ru = new Locale("ru", "RU");
-        Assert.assertEquals("а", GboardTextShortcutsQuickAddOverlay.applyShiftCase(
-                "А", GboardTextShortcutsQuickAddOverlay.SHIFT_OFF, ru));
-        Assert.assertEquals("А", GboardTextShortcutsQuickAddOverlay.applyShiftCase(
-                "а", GboardTextShortcutsQuickAddOverlay.SHIFT_ONCE, ru));
-        Assert.assertEquals("Ё", GboardTextShortcutsQuickAddOverlay.applyShiftCase(
-                "ё", GboardTextShortcutsQuickAddOverlay.SHIFT_LOCK, ru));
-        Assert.assertEquals("q", GboardTextShortcutsQuickAddOverlay.applyShiftCase(
-                "Q", GboardTextShortcutsQuickAddOverlay.SHIFT_OFF, Locale.US));
-        Assert.assertEquals("123!", GboardTextShortcutsQuickAddOverlay.applyShiftCase(
-                "123!", GboardTextShortcutsQuickAddOverlay.SHIFT_ONCE, Locale.US));
-    }
-
-    @Test public void autoCapRulesMatchSentenceAndLineBoundaries() {
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("", 0));
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("hello", 0));
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Привет\n", 7));
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Привет. ", 8));
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Да!  ", 5));
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Как? ", 5));
-
-        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Привет", 6));
-        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Привет ", 7));
-        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Привет, ", 8));
-        Assert.assertFalse(GboardTextShortcutsQuickAddOverlay.shouldAutoCapText("Привет.", 7));
-    }
-
-    @Test public void obfuscatedKeyboardStateMethodsResolveOnPreferredInterface() {
-        FakeLatinPrimeKeyboard fakeKeyboard = new FakeLatinPrimeKeyboard();
-        Assert.assertTrue(GboardTextShortcutsQuickAddOverlay.ensureKeyboardStateMethods(fakeKeyboard));
-        GboardTextShortcutsQuickAddOverlay.onActiveKeyboardReady("prime", fakeKeyboard);
+        FakeGboardIms ims = new FakeGboardIms();
+        FakeEditTextOnKeyboard editor = new FakeEditTextOnKeyboard();
+        setter.invoke(ims, editor);
+        Assert.assertSame(editor, ims.bound);
+        setter.invoke(ims, (Object) null);
+        Assert.assertNull(ims.bound);
     }
 
     @Test public void computeOverlayGeometryHandlesFullscreenGboardImeWindow() {

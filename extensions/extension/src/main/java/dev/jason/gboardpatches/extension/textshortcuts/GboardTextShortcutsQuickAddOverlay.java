@@ -17,7 +17,6 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Layout;
@@ -28,13 +27,14 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -45,32 +45,24 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.Locale;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.diagnostics.GboardLogManager;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
-import dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseRuntime;
-import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarKeyHitTester;
 
 /**
  * Zero-Activity, zero-flicker in-IME overlay for quickly adding a Text Shortcut directly above
  * the active keyboard. Attaches a non-focusable {@link PopupWindow} to the IME decor window so
  * host-app focus never changes (no {@code onWindowHidden}/{@code onWindowShown} blink), and
- * routes Gboard key events into the active card field while visible.
+ * binds Gboard's own {@code EditTextOnKeyboard} directly to the IME's internal input connection
+ * provider so Shift, Caps Lock, auto-cap, suggestions, and cursor controls work natively.
  */
 public final class GboardTextShortcutsQuickAddOverlay {
-    static final int SHIFT_OFF = 0;
-    static final int SHIFT_ONCE = 1;
-    static final int SHIFT_LOCK = 2;
-
-    private static final long KEYBOARD_STATE_SHIFT = 1L;
-    private static final long KEYBOARD_STATE_SHIFT_LOCK = 2L;
-    private static final long KEYBOARD_STATE_SHIFT_MASK =
-            KEYBOARD_STATE_SHIFT | KEYBOARD_STATE_SHIFT_LOCK;
-    private static final long DOUBLE_TAP_SHIFT_WINDOW_MS = 450L;
+    private static final String EDIT_TEXT_ON_KEYBOARD_CLASS =
+            "com.google.android.libraries.inputmethod.widgets.EditTextOnKeyboard";
 
     private static final int MIN_AVAILABLE_HEIGHT_DP = 220;
     private static final int CODE_GBOARD_DELETE = -10000;
@@ -103,20 +95,13 @@ public final class GboardTextShortcutsQuickAddOverlay {
     };
 
     private static volatile boolean active;
+    private static volatile boolean nativeEditorBound;
     private static volatile int cachedHeaderHolderId;
-    private static volatile WeakReference<Object> activePrimeKeyboardRef =
+    private static volatile Class<?> cachedNativeEditorServiceClass;
+    private static volatile Class<?> cachedNativeEditorClass;
+    private static volatile Method cachedNativeEditorSetter;
+    private static volatile WeakReference<InputMethodService> activeServiceRef =
             new WeakReference<>(null);
-    private static volatile int overlayShiftState = SHIFT_OFF;
-    private static volatile int shiftGeneration;
-    private static volatile long lastShiftTapUptimeMs;
-    private static volatile long lastShiftKeyEventUptimeMs;
-    private static volatile long savedHostShiftBits = -1L;
-    private static volatile boolean shiftPointerHeld;
-    private static int shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
-    private static volatile Method cachedGetStatesMethod;
-    private static volatile Method cachedChangeStateMethod;
-    private static volatile Class<?> cachedKeyboardStateClass;
-    private static volatile boolean shiftSyncLogged;
     private static PopupWindow activePopup;
     private static View activeScrim;
     private static View activeCard;
@@ -125,6 +110,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
     private static EditText focusedField;
     private static boolean darkMode;
     private static boolean dismissingAnimated;
+    private static boolean nativeEditorMode;
     private static int activePopupHeight;
     private static int keyDiagLogCount;
     private static WeakReference<View> layoutObservedDecorRef = new WeakReference<>(null);
@@ -149,64 +135,6 @@ public final class GboardTextShortcutsQuickAddOverlay {
 
     public static boolean isActive() {
         return active && activePopup != null && activePopup.isShowing();
-    }
-
-    /**
-     * Tracks the active Gboard {@code prime} keyboard instance so the overlay can silently sync
-     * visual Shift / Caps Lock key labels without touching the host app's InputConnection.
-     */
-    public static void onActiveKeyboardReady(String keyboardTypeName, Object keyboard) {
-        if (keyboard == null || !"prime".equals(keyboardTypeName)) {
-            return;
-        }
-        activePrimeKeyboardRef = new WeakReference<>(keyboard);
-        if (isActive()) {
-            scheduleKeyboardShiftVisualSync();
-        }
-    }
-
-    /**
-     * Observes touches on the keyboard holder while the overlay is active so manual Shift taps,
-     * Caps Lock double-taps, and Shift-hold chords stay in sync even when Gboard handles Shift
-     * directly inside its keyboard view without routing {@code KEYCODE_SHIFT_LEFT} through the
-     * input-event hook. Never consumes touches.
-     */
-    public static void onHolderTouch(View holder, MotionEvent event) {
-        if (!isActive() || holder == null || event == null) {
-            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
-            shiftPointerHeld = false;
-            return;
-        }
-        int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN) {
-            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
-            shiftPointerHeld = false;
-            View key = GboardSpacebarKeyHitTester.findSoftKeyViewAt(
-                    holder, event.getRawX(), event.getRawY());
-            if (GboardShiftCaseRuntime.isShiftSoftKeyView(key)) {
-                shiftTouchTrackingPointerId = event.getPointerId(0);
-                shiftPointerHeld = true;
-                int expectedGen = ++shiftGeneration;
-                MAIN_HANDLER.post(() -> pullKeyboardShiftStateIfAvailable(expectedGen));
-            }
-            return;
-        }
-        if (shiftTouchTrackingPointerId == MotionEvent.INVALID_POINTER_ID) {
-            return;
-        }
-        if (action == MotionEvent.ACTION_UP
-                || (action == MotionEvent.ACTION_POINTER_UP
-                && event.getPointerId(event.getActionIndex()) == shiftTouchTrackingPointerId)) {
-            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
-            shiftPointerHeld = false;
-            int expectedGen = ++shiftGeneration;
-            MAIN_HANDLER.post(() -> onShiftTouchReleased(expectedGen));
-        } else if (action == MotionEvent.ACTION_CANCEL) {
-            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
-            shiftPointerHeld = false;
-            int expectedGen = ++shiftGeneration;
-            MAIN_HANDLER.post(() -> pullKeyboardShiftStateIfAvailable(expectedGen));
-        }
     }
 
     /**
@@ -247,7 +175,8 @@ public final class GboardTextShortcutsQuickAddOverlay {
             logDiag("quickAdd overlay shown: height=" + geometry.popupHeight
                     + " kbTop=" + geometry.keyboardScreenTop
                     + " topOffset=" + geometry.topFrameOffset
-                    + " source=" + geometry.source);
+                    + " source=" + geometry.source
+                    + " nativeEditor=" + nativeEditorBound);
             return true;
         } catch (Throwable failure) {
             logDiag("quickAdd overlay error: " + failure.getClass().getSimpleName()
@@ -265,7 +194,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         active = false;
         dismissingAnimated = false;
         detachLayoutListener();
-        restoreHostKeyboardShiftVisuals();
+        unbindNativeEditor();
         PopupWindow popup = activePopup;
         View scrim = activeScrim;
         View card = activeCard;
@@ -304,7 +233,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         active = false;
         dismissingAnimated = true;
         detachLayoutListener();
-        restoreHostKeyboardShiftVisuals();
+        unbindNativeEditor();
         scrim.setClickable(false);
         scrim.animate().cancel();
         card.animate().cancel();
@@ -344,6 +273,8 @@ public final class GboardTextShortcutsQuickAddOverlay {
         activePhraseInput = null;
         focusedField = null;
         activePopupHeight = 0;
+        nativeEditorMode = false;
+        activeServiceRef = new WeakReference<>(null);
     }
 
     private static void detachLayoutListener() {
@@ -363,9 +294,10 @@ public final class GboardTextShortcutsQuickAddOverlay {
     }
 
     /**
-     * Routes Gboard key events into the currently active field of the quick-add card while it is
-     * visible. Layout/modifier keys (Shift, ?123, Globe, language switch) return {@code false} so
-     * Gboard updates the keyboard normally.
+     * Fallback key-event router used only when native {@code EditTextOnKeyboard} binding is
+     * unavailable. When native binding is active, returns {@code false} immediately so Gboard's
+     * own input pipeline (Shift, Caps Lock, auto-cap, suggestions, swipe, cursor) drives the
+     * focused field directly.
      */
     public static boolean maybeHandleInputEvent(
             String actionTypeName,
@@ -381,7 +313,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
             String payloadText,
             String pressText,
             int selectedCode) {
-        if (!isActive()) {
+        if (!isActive() || nativeEditorBound) {
             return false;
         }
         boolean handled = handleActiveEvent(
@@ -432,24 +364,6 @@ public final class GboardTextShortcutsQuickAddOverlay {
             }
             dispatchResolvedText(payloadText);
             return true;
-        }
-
-        if (isShiftKeyCode(selectedCode)) {
-            if ("PRESS".equals(actionTypeName)
-                    || "DOUBLE_TAP".equals(actionTypeName)
-                    || actionTypeName == null) {
-                long now = SystemClock.uptimeMillis();
-                overlayShiftState = nextShiftStateOnKey(
-                        overlayShiftState,
-                        selectedCode,
-                        actionTypeName,
-                        now - lastShiftTapUptimeMs);
-                lastShiftTapUptimeMs = now;
-                lastShiftKeyEventUptimeMs = now;
-                int expectedGen = ++shiftGeneration;
-                MAIN_HANDLER.post(() -> pullKeyboardShiftStateIfAvailable(expectedGen));
-            }
-            return false;
         }
 
         if (selectedCode == KeyEvent.KEYCODE_DEL) {
@@ -642,10 +556,6 @@ public final class GboardTextShortcutsQuickAddOverlay {
             target.setSelection(prev);
         }
         target.invalidate();
-        if (target == activePhraseInput && overlayShiftState == SHIFT_OFF
-                && shouldAutoCapForField(target)) {
-            setOverlayShiftState(SHIFT_ONCE);
-        }
     }
 
     private static void moveCursor(int delta) {
@@ -671,45 +581,17 @@ public final class GboardTextShortcutsQuickAddOverlay {
             setFocusedField(activePhraseInput);
             return;
         }
-        insertText("\n", false);
-        if (focusedField == activePhraseInput && overlayShiftState == SHIFT_OFF) {
-            setOverlayShiftState(SHIFT_ONCE);
-        }
+        insertText("\n");
     }
 
     private static void applySpace() {
-        if (focusedField == activeShortcutInput) {
-            Editable current = activeShortcutInput.getText();
-            if (current != null && current.length() > 0 && activePhraseInput != null) {
-                setFocusedField(activePhraseInput);
-            }
-            return;
-        }
-        insertText(" ", false);
-        if (focusedField == activePhraseInput && overlayShiftState == SHIFT_OFF
-                && shouldAutoCapForField(activePhraseInput)) {
-            setOverlayShiftState(SHIFT_ONCE);
-        }
+        insertText(" ");
     }
 
     private static void insertText(String text) {
-        insertText(text, true);
-    }
-
-    private static void insertText(String text, boolean fromTyping) {
         EditText target = focusedField;
         if (target == null || text == null || text.isEmpty()) {
             return;
-        }
-        if (target == activeShortcutInput) {
-            // Shortcuts cannot contain whitespace.
-            text = text.replaceAll("\\s+", "");
-            if (text.isEmpty()) {
-                return;
-            }
-        }
-        if (fromTyping) {
-            text = applyShiftCase(text, overlayShiftState, Locale.getDefault());
         }
         Editable editable = target.getText();
         if (editable == null) {
@@ -726,400 +608,157 @@ public final class GboardTextShortcutsQuickAddOverlay {
         editable.replace(lo, hi, text);
         target.setSelection(Math.min(editable.length(), lo + text.length()));
         target.invalidate();
-        if (!shiftPointerHeld && fromTyping && overlayShiftState == SHIFT_ONCE
-                && containsLetterOrDigit(text)) {
-            setOverlayShiftState(SHIFT_OFF);
-        }
     }
 
-    static boolean isShiftKeyCode(int selectedCode) {
-        return selectedCode == KeyEvent.KEYCODE_SHIFT_LEFT
-                || selectedCode == KeyEvent.KEYCODE_SHIFT_RIGHT
-                || selectedCode == KeyEvent.KEYCODE_CAPS_LOCK;
-    }
-
-    static int nextShiftStateOnKey(
-            int currentState,
-            int selectedCode,
-            String actionTypeName,
-            long elapsedSinceLastShiftTapMs) {
-        if (selectedCode == KeyEvent.KEYCODE_CAPS_LOCK) {
-            return currentState == SHIFT_LOCK ? SHIFT_OFF : SHIFT_LOCK;
-        }
-        if ("DOUBLE_TAP".equals(actionTypeName)) {
-            return SHIFT_LOCK;
-        }
-        if (currentState == SHIFT_OFF) {
-            return SHIFT_ONCE;
-        }
-        if (currentState == SHIFT_ONCE) {
-            if (elapsedSinceLastShiftTapMs >= 0L
-                    && elapsedSinceLastShiftTapMs <= DOUBLE_TAP_SHIFT_WINDOW_MS) {
-                return SHIFT_LOCK;
-            }
-            return SHIFT_OFF;
-        }
-        return SHIFT_OFF;
-    }
-
-    static String applyShiftCase(String text, int shiftState, Locale locale) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-        Locale effectiveLocale = locale != null ? locale : Locale.ROOT;
-        if (shiftState == SHIFT_OFF) {
-            return text.toLowerCase(effectiveLocale);
-        }
-        return text.toUpperCase(effectiveLocale);
-    }
-
-    static boolean shouldAutoCapText(CharSequence text, int cursorPos) {
-        if (text == null || text.length() == 0) {
-            return true;
-        }
-        int pos = cursorPos < 0 ? text.length() : Math.min(cursorPos, text.length());
-        if (pos == 0) {
-            return true;
-        }
-        char prev = text.charAt(pos - 1);
-        if (prev == '\n') {
-            return true;
-        }
-        if (prev == ' ') {
-            int i = pos - 1;
-            while (i > 0 && text.charAt(i - 1) == ' ') {
-                i--;
-            }
-            if (i == 0) {
-                return true;
-            }
-            char beforeSpaces = text.charAt(i - 1);
-            return beforeSpaces == '.' || beforeSpaces == '!' || beforeSpaces == '?'
-                    || beforeSpaces == '\n';
-        }
-        return false;
-    }
-
-    private static boolean shouldAutoCapForField(EditText field) {
-        if (field == null) {
-            return false;
-        }
-        return shouldAutoCapText(field.getText(), field.getSelectionEnd());
-    }
-
-    private static boolean containsLetterOrDigit(String text) {
-        if (text == null) {
-            return false;
-        }
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            if (Character.isLetterOrDigit(cp)) {
-                return true;
-            }
-            i += Character.charCount(cp);
-        }
-        return false;
-    }
-
-    private static void setOverlayShiftState(int newState) {
-        overlayShiftState = newState;
-        shiftGeneration++;
-        syncKeyboardShiftVisuals();
-    }
-
-    private static void scheduleKeyboardShiftVisualSync() {
-        int expectedGen = shiftGeneration;
-        MAIN_HANDLER.post(() -> {
-            if (isActive() && shiftGeneration == expectedGen) {
-                syncKeyboardShiftVisuals();
-            }
-        });
-        MAIN_HANDLER.postDelayed(() -> {
-            if (isActive() && shiftGeneration == expectedGen) {
-                syncKeyboardShiftVisuals();
-            }
-        }, 40L);
-    }
-
-    private static void syncKeyboardShiftVisuals() {
-        long targetBits;
-        if (overlayShiftState == SHIFT_LOCK) {
-            targetBits = KEYBOARD_STATE_SHIFT_MASK;
-        } else if (overlayShiftState == SHIFT_ONCE) {
-            targetBits = KEYBOARD_STATE_SHIFT;
-        } else {
-            targetBits = 0L;
-        }
-        applyKeyboardShiftBits(targetBits);
-    }
-
-    private static void onShiftTouchReleased(int expectedGen) {
-        if (!isActive() || shiftGeneration != expectedGen) {
-            return;
-        }
-        long bits = readKeyboardShiftBits();
-        if (bits >= 0L) {
-            applyReadShiftBits(bits);
-            return;
-        }
-        // Fallback when keyboard state reflection is unavailable: advance local state machine
-        // unless handleActiveEvent already processed the same Shift tap.
-        long now = SystemClock.uptimeMillis();
-        if (now - lastShiftKeyEventUptimeMs <= 80L) {
-            return;
-        }
-        overlayShiftState = nextShiftStateOnKey(
-                overlayShiftState,
-                KeyEvent.KEYCODE_SHIFT_LEFT,
-                null,
-                now - lastShiftTapUptimeMs);
-        lastShiftTapUptimeMs = now;
-    }
-
-    private static void pullKeyboardShiftStateIfAvailable(int expectedGen) {
-        if (!isActive() || shiftGeneration != expectedGen) {
-            return;
-        }
-        long bits = readKeyboardShiftBits();
-        if (bits >= 0L) {
-            applyReadShiftBits(bits);
-        }
-    }
-
-    private static void applyReadShiftBits(long bits) {
-        if ((bits & KEYBOARD_STATE_SHIFT_LOCK) != 0L) {
-            overlayShiftState = SHIFT_LOCK;
-        } else if ((bits & KEYBOARD_STATE_SHIFT) != 0L) {
-            overlayShiftState = SHIFT_ONCE;
-        } else {
-            overlayShiftState = SHIFT_OFF;
-        }
-    }
-
-    private static void restoreHostKeyboardShiftVisuals() {
-        long bits = savedHostShiftBits;
-        savedHostShiftBits = -1L;
-        overlayShiftState = SHIFT_OFF;
-        shiftPointerHeld = false;
-        shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
-        shiftGeneration++;
-        if (bits >= 0L) {
-            applyKeyboardShiftBits(bits);
-        }
-    }
-
-    private static long readKeyboardShiftBits() {
-        Object keyboard = activePrimeKeyboardRef.get();
-        if (keyboard == null) {
-            return -1L;
-        }
-        if (!ensureKeyboardStateMethods(keyboard)) {
-            return -1L;
-        }
-        Method getStates = cachedGetStatesMethod;
-        if (getStates == null) {
-            return -1L;
-        }
-        try {
-            Object raw = getStates.invoke(keyboard);
-            if (raw instanceof Long stateBits) {
-                return stateBits.longValue() & KEYBOARD_STATE_SHIFT_MASK;
-            }
-        } catch (Throwable ignored) {
-        }
-        return -1L;
-    }
-
-    private static void applyKeyboardShiftBits(long targetBits) {
-        Object keyboard = activePrimeKeyboardRef.get();
-        if (keyboard == null || !ensureKeyboardStateMethods(keyboard)) {
-            return;
-        }
-        Method changeState = cachedChangeStateMethod;
-        if (changeState == null) {
-            return;
-        }
-        try {
-            boolean wantLock = (targetBits & KEYBOARD_STATE_SHIFT_LOCK) != 0L;
-            boolean wantShift = (targetBits & KEYBOARD_STATE_SHIFT) != 0L;
-            if (!wantLock && !wantShift) {
-                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT_MASK, Boolean.FALSE);
-            } else if (wantLock) {
-                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT_MASK, Boolean.TRUE);
-            } else {
-                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT_LOCK, Boolean.FALSE);
-                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT, Boolean.TRUE);
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    static boolean ensureKeyboardStateMethods(Object keyboard) {
-        if (keyboard == null) {
-            return false;
-        }
-        Class<?> cls = keyboard.getClass();
-        if (cachedKeyboardStateClass == cls && cachedChangeStateMethod != null) {
-            return true;
-        }
-        Method resolvedChange = resolveChangeStateMethod(cls);
-        Class<?> changeDeclaringIface = findChangeStateInterface(cls, resolvedChange);
-        Method resolvedGet = resolveGetStatesMethod(cls, changeDeclaringIface);
-        cachedKeyboardStateClass = cls;
-        cachedChangeStateMethod = resolvedChange;
-        cachedGetStatesMethod = resolvedGet;
-        if (!shiftSyncLogged) {
-            shiftSyncLogged = true;
-            String initBitsStr = "n/a";
-            if (resolvedGet != null) {
-                try {
-                    Object raw = resolvedGet.invoke(keyboard);
-                    if (raw instanceof Long stateBits) {
-                        initBitsStr = "0x" + Long.toHexString(stateBits.longValue());
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            logDiag("quickAdd shiftSync: class=" + cls.getSimpleName()
-                    + " changeState=" + (resolvedChange == null ? "null" : resolvedChange.getName())
-                    + " getStates=" + (resolvedGet == null ? "null" : resolvedGet.getName())
-                    + " initBits=" + initBitsStr);
-        }
-        return resolvedChange != null;
-    }
-
-    private static Class<?> findChangeStateInterface(Class<?> keyboardClass, Method changeMethod) {
-        if (keyboardClass == null || changeMethod == null) {
+    /**
+     * Instantiates Gboard's own {@code EditTextOnKeyboard} when both the widget class and the
+     * IME's {@code InputConnectionProvider} setter method ({@code void dY(Lpfs)} in Gboard 18.8.3)
+     * are resolvable on {@code service}.
+     */
+    private static EditText tryCreateNativeEditText(InputMethodService service) {
+        if (service == null) {
             return null;
         }
-        String name = changeMethod.getName();
-        for (Class<?> c = keyboardClass; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Class<?> iface : c.getInterfaces()) {
-                for (Method m : iface.getMethods()) {
-                    if (m.getName().equals(name)
-                            && m.getReturnType() == void.class
-                            && !Modifier.isStatic(m.getModifiers())
-                            && m.getParameterCount() == 2) {
-                        Class<?>[] p = m.getParameterTypes();
-                        if (p[0] == long.class && p[1] == boolean.class) {
-                            return m.getDeclaringClass();
-                        }
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    private static Method resolveChangeStateMethod(Class<?> keyboardClass) {
-        // 1. Prefer un-obfuscated IKeyboard#changeState(long, boolean) if present.
         try {
-            Method m = keyboardClass.getMethod("changeState", long.class, boolean.class);
-            if (m.getReturnType() == void.class && !Modifier.isStatic(m.getModifiers())) {
-                m.setAccessible(true);
-                return m;
+            ClassLoader cl = service.getClass().getClassLoader();
+            if (cl == null) {
+                return null;
             }
-        } catch (NoSuchMethodException ignored) {
+            Class<?> editorCls = Class.forName(EDIT_TEXT_ON_KEYBOARD_CLASS, false, cl);
+            if (!EditText.class.isAssignableFrom(editorCls)) {
+                return null;
+            }
+            Method setter = getOrResolveNativeEditorSetter(service.getClass(), editorCls);
+            if (setter == null) {
+                return null;
+            }
+            Constructor<?> ctor = editorCls.getConstructor(Context.class);
+            Object instance = ctor.newInstance(service);
+            if (instance instanceof EditText editText) {
+                return editText;
+            }
+        } catch (Throwable failure) {
+            logDiag("quickAdd nativeEditor unavailable: "
+                    + failure.getClass().getSimpleName() + ": " + failure.getMessage());
         }
-        // 2. Scan implemented interfaces (IKeyboard) for the unique (long, boolean) -> void method.
-        Method uniqueInterfaceMatch = null;
-        int interfaceMatchCount = 0;
-        for (Class<?> c = keyboardClass; c != null && c != Object.class; c = c.getSuperclass()) {
+        return null;
+    }
+
+    private static Method getOrResolveNativeEditorSetter(
+            Class<?> serviceClass, Class<?> editorClass) {
+        if (cachedNativeEditorServiceClass == serviceClass
+                && cachedNativeEditorClass == editorClass
+                && cachedNativeEditorSetter != null) {
+            return cachedNativeEditorSetter;
+        }
+        Method resolved = resolveNativeEditorSetter(serviceClass, editorClass);
+        cachedNativeEditorServiceClass = serviceClass;
+        cachedNativeEditorClass = editorClass;
+        cachedNativeEditorSetter = resolved;
+        logDiag("quickAdd nativeEditor resolver: service=" + serviceClass.getSimpleName()
+                + " editor=" + editorClass.getSimpleName()
+                + " setter=" + (resolved == null ? "null" : resolved.getName()));
+        return resolved;
+    }
+
+    static Class<?> resolveInputConnectionProviderInterface(Class<?> editorClass) {
+        if (editorClass == null) {
+            return null;
+        }
+        for (Class<?> c = editorClass; c != null && c != Object.class; c = c.getSuperclass()) {
             for (Class<?> iface : c.getInterfaces()) {
-                for (Method m : iface.getMethods()) {
-                    if (m.getReturnType() == void.class
-                            && !Modifier.isStatic(m.getModifiers())
-                            && m.getParameterCount() == 2) {
-                        Class<?>[] p = m.getParameterTypes();
-                        if (p[0] == long.class && p[1] == boolean.class) {
-                            if (uniqueInterfaceMatch == null
-                                    || !uniqueInterfaceMatch.getName().equals(m.getName())) {
-                                uniqueInterfaceMatch = m;
-                                interfaceMatchCount++;
-                            }
-                        }
-                    }
+                if (declaresCurrentInputConnection(iface)) {
+                    return iface;
                 }
-            }
-        }
-        if (interfaceMatchCount == 1 && uniqueInterfaceMatch != null) {
-            try {
-                Method impl = keyboardClass.getMethod(
-                        uniqueInterfaceMatch.getName(), long.class, boolean.class);
-                impl.setAccessible(true);
-                return impl;
-            } catch (Throwable ignored) {
-                uniqueInterfaceMatch.setAccessible(true);
-                return uniqueInterfaceMatch;
             }
         }
         return null;
     }
 
-    private static Method resolveGetStatesMethod(
-            Class<?> keyboardClass, Class<?> preferredInterface) {
-        try {
-            Method m = keyboardClass.getMethod("getStates");
-            if (m.getReturnType() == long.class && !Modifier.isStatic(m.getModifiers())) {
-                m.setAccessible(true);
-                return m;
-            }
-        } catch (NoSuchMethodException ignored) {
-        }
-        // First look directly on the IKeyboard interface that declared changeState(long, boolean).
-        if (preferredInterface != null) {
-            Method ifaceMatch = findUniqueZeroArgLongMethod(preferredInterface.getMethods());
-            if (ifaceMatch != null) {
-                return resolveImplZeroArgLong(keyboardClass, ifaceMatch);
+    private static boolean declaresCurrentInputConnection(Class<?> iface) {
+        for (Method m : iface.getMethods()) {
+            if ("getCurrentInputConnection".equals(m.getName())
+                    && m.getParameterCount() == 0
+                    && InputConnection.class.isAssignableFrom(m.getReturnType())) {
+                return true;
             }
         }
-        Method uniqueInterfaceMatch = null;
-        int interfaceMatchCount = 0;
-        for (Class<?> c = keyboardClass; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Class<?> iface : c.getInterfaces()) {
-                for (Method m : iface.getMethods()) {
-                    if (m.getReturnType() == long.class
-                            && !Modifier.isStatic(m.getModifiers())
-                            && m.getParameterCount() == 0) {
-                        if (uniqueInterfaceMatch == null
-                                || !uniqueInterfaceMatch.getName().equals(m.getName())) {
-                            uniqueInterfaceMatch = m;
-                            interfaceMatchCount++;
-                        }
-                    }
-                }
-            }
-        }
-        if (interfaceMatchCount == 1 && uniqueInterfaceMatch != null) {
-            return resolveImplZeroArgLong(keyboardClass, uniqueInterfaceMatch);
-        }
-        return null;
+        return false;
     }
 
-    private static Method findUniqueZeroArgLongMethod(Method[] methods) {
+    static Method resolveNativeEditorSetter(Class<?> serviceClass, Class<?> editorClass) {
+        if (serviceClass == null || editorClass == null) {
+            return null;
+        }
+        Class<?> providerIface = resolveInputConnectionProviderInterface(editorClass);
+        if (providerIface == null) {
+            return null;
+        }
         Method unique = null;
         int count = 0;
-        for (Method m : methods) {
-            if (m.getReturnType() == long.class
+        for (Method m : serviceClass.getMethods()) {
+            if (m.getReturnType() == void.class
                     && !Modifier.isStatic(m.getModifiers())
-                    && m.getParameterCount() == 0) {
+                    && !m.isSynthetic()
+                    && m.getParameterCount() == 1
+                    && m.getParameterTypes()[0] == providerIface) {
                 if (unique == null || !unique.getName().equals(m.getName())) {
                     unique = m;
                     count++;
                 }
             }
         }
-        return count == 1 ? unique : null;
+        if (count == 1 && unique != null) {
+            try {
+                unique.setAccessible(true);
+            } catch (Throwable ignored) {
+            }
+            return unique;
+        }
+        return null;
     }
 
-    private static Method resolveImplZeroArgLong(Class<?> keyboardClass, Method ifaceMethod) {
+    private static boolean bindNativeEditor(InputMethodService service, EditText editor) {
+        if (service == null || editor == null || !nativeEditorMode) {
+            return false;
+        }
+        Method setter = getOrResolveNativeEditorSetter(service.getClass(), editor.getClass());
+        if (setter == null) {
+            return false;
+        }
         try {
-            Method impl = keyboardClass.getMethod(ifaceMethod.getName());
-            impl.setAccessible(true);
-            return impl;
-        } catch (Throwable ignored) {
-            ifaceMethod.setAccessible(true);
-            return ifaceMethod;
+            setter.invoke(service, editor);
+            nativeEditorBound = true;
+            return true;
+        } catch (Throwable failure) {
+            logDiag("quickAdd nativeEditor bind failed: "
+                    + failure.getClass().getSimpleName() + ": " + failure.getMessage());
+            nativeEditorBound = false;
+            return false;
+        }
+    }
+
+    private static void unbindNativeEditor() {
+        if (activeShortcutInput != null) {
+            activeShortcutInput.setActivated(false);
+        }
+        if (activePhraseInput != null) {
+            activePhraseInput.setActivated(false);
+        }
+        if (!nativeEditorBound) {
+            return;
+        }
+        nativeEditorBound = false;
+        InputMethodService service = activeServiceRef.get();
+        Method setter = cachedNativeEditorSetter;
+        if (service == null || setter == null) {
+            return;
+        }
+        try {
+            setter.invoke(service, (Object) null);
+        } catch (Throwable failure) {
+            logDiag("quickAdd nativeEditor unbind failed: "
+                    + failure.getClass().getSimpleName() + ": " + failure.getMessage());
         }
     }
 
@@ -1219,6 +858,19 @@ public final class GboardTextShortcutsQuickAddOverlay {
         form.addView(phraseInput, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        boolean usingNativeEditors = !(shortcutInput instanceof OverlayEditText)
+                && !(phraseInput instanceof OverlayEditText);
+
+        shortcutInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_NEXT
+                    || actionId == EditorInfo.IME_ACTION_DONE
+                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                setFocusedField(phraseInput);
+                return true;
+            }
+            return false;
+        });
+
         int gap = dp(service, 10);
 
         LinearLayout utilityRow = new LinearLayout(service);
@@ -1254,11 +906,6 @@ public final class GboardTextShortcutsQuickAddOverlay {
                         phraseInput.setText(clip);
                         phraseInput.setSelection(clip.length());
                         setFocusedField(phraseInput);
-                        if (overlayShiftState != SHIFT_LOCK) {
-                            setOverlayShiftState(shouldAutoCapForField(phraseInput)
-                                    ? SHIFT_ONCE
-                                    : SHIFT_OFF);
-                        }
                     }
                 }
             } catch (Throwable ignored) {
@@ -1334,21 +981,16 @@ public final class GboardTextShortcutsQuickAddOverlay {
                 active = false;
                 dismissingAnimated = false;
                 detachLayoutListener();
-                restoreHostKeyboardShiftVisuals();
+                unbindNativeEditor();
                 clearActiveRefs();
             }
         });
 
-        savedHostShiftBits = readKeyboardShiftBits();
-        overlayShiftState = SHIFT_OFF;
-        lastShiftTapUptimeMs = 0L;
-        lastShiftKeyEventUptimeMs = 0L;
-        shiftPointerHeld = false;
-        shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
-
+        activeServiceRef = new WeakReference<>(service);
+        nativeEditorMode = usingNativeEditors;
+        nativeEditorBound = false;
         activeShortcutInput = shortcutInput;
         activePhraseInput = phraseInput;
-        setFocusedField(shortcutInput);
 
         shortcutInput.setOnTouchListener((v, ev) -> {
             if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) {
@@ -1380,7 +1022,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         card.setTranslationY(dp(service, 10));
         popup.showAtLocation(decorView, Gravity.TOP | Gravity.START, 0, 0);
         attachKeyboardHeightObserver(service, decorView, popup);
-        scheduleKeyboardShiftVisualSync();
+        setFocusedField(shortcutInput);
 
         scrim.animate()
                 .alpha(1f)
@@ -1428,15 +1070,18 @@ public final class GboardTextShortcutsQuickAddOverlay {
     }
 
     private static EditText createField(
-            Context ctx, String hint, int textColor, int hintColor, boolean singleLine) {
-        OverlayEditText input = new OverlayEditText(ctx);
+            InputMethodService service, String hint, int textColor, int hintColor, boolean singleLine) {
+        EditText nativeEdit = tryCreateNativeEditText(service);
+        EditText input = nativeEdit != null ? nativeEdit : new OverlayEditText(service);
         if (singleLine) {
             input.setSingleLine(true);
-            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            input.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         } else {
             input.setInputType(InputType.TYPE_CLASS_TEXT
                     | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             input.setMinLines(2);
             input.setMaxLines(4);
             input.setGravity(Gravity.TOP | Gravity.START);
@@ -1445,7 +1090,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         input.setTextColor(textColor);
         input.setHintTextColor(hintColor);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        input.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 12), dp(ctx, 10));
+        input.setPadding(dp(service, 12), dp(service, 10), dp(service, 12), dp(service, 10));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             input.setShowSoftInputOnFocus(false);
         }
@@ -1455,7 +1100,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             input.setCustomInsertionActionModeCallback(NOOP_ACTION_MODE_CALLBACK);
         }
-        input.setCursorVisible(true);
+        input.setCursorVisible(false);
         return input;
     }
 
@@ -1508,28 +1153,26 @@ public final class GboardTextShortcutsQuickAddOverlay {
         styleFieldBorder(activeShortcutInput, field == activeShortcutInput);
         styleFieldBorder(activePhraseInput, field == activePhraseInput);
         if (previous != null && previous != field) {
+            previous.setCursorVisible(false);
+            if (nativeEditorMode) {
+                previous.setActivated(false);
+            }
             previous.invalidate();
         }
         if (field != null) {
+            field.setCursorVisible(true);
             field.requestFocus();
             Editable text = field.getText();
             if (text != null && field.getSelectionStart() < 0) {
                 field.setSelection(text.length());
             }
-            field.invalidate();
-        }
-        if (previous != field) {
-            if (overlayShiftState != SHIFT_LOCK) {
-                int desired = (field == activePhraseInput && shouldAutoCapForField(field))
-                        ? SHIFT_ONCE
-                        : SHIFT_OFF;
-                setOverlayShiftState(desired);
-            } else {
-                syncKeyboardShiftVisuals();
+            if (nativeEditorMode) {
+                field.setActivated(true);
+                if (previous != field || !nativeEditorBound) {
+                    bindNativeEditor(activeServiceRef.get(), field);
+                }
             }
-        } else if (field == activePhraseInput && overlayShiftState == SHIFT_OFF
-                && shouldAutoCapForField(field)) {
-            setOverlayShiftState(SHIFT_ONCE);
+            field.invalidate();
         }
     }
 

@@ -69,8 +69,6 @@ public final class GboardShiftCaseRuntime {
         if (dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
                 .isActive()) {
             resetTracking();
-            dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
-                    .onHolderTouch(holder, event);
             return false;
         }
         Context context = holder.getContext();
