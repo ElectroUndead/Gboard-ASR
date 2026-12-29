@@ -66,6 +66,13 @@ public final class GboardShiftCaseRuntime {
         if (Boolean.TRUE.equals(REPLAYING.get()) || holder == null || event == null) {
             return false;
         }
+        if (dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                .isActive()) {
+            resetTracking();
+            dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                    .onHolderTouch(holder, event);
+            return false;
+        }
         Context context = holder.getContext();
         if (!GboardShiftCaseSettings.isEnabled(context)) {
             resetTracking();
@@ -167,7 +174,7 @@ public final class GboardShiftCaseRuntime {
         }
     }
 
-    static boolean isShiftSoftKeyView(View softKeyView) {
+    public static boolean isShiftSoftKeyView(View softKeyView) {
         if (softKeyView == null) {
             return false;
         }

@@ -17,6 +17,7 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Layout;
@@ -27,6 +28,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -43,10 +45,15 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Locale;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.diagnostics.GboardLogManager;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseRuntime;
+import dev.jason.gboardpatches.extension.spacebargesture.GboardSpacebarKeyHitTester;
 
 /**
  * Zero-Activity, zero-flicker in-IME overlay for quickly adding a Text Shortcut directly above
@@ -55,6 +62,16 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
  * routes Gboard key events into the active card field while visible.
  */
 public final class GboardTextShortcutsQuickAddOverlay {
+    static final int SHIFT_OFF = 0;
+    static final int SHIFT_ONCE = 1;
+    static final int SHIFT_LOCK = 2;
+
+    private static final long KEYBOARD_STATE_SHIFT = 1L;
+    private static final long KEYBOARD_STATE_SHIFT_LOCK = 2L;
+    private static final long KEYBOARD_STATE_SHIFT_MASK =
+            KEYBOARD_STATE_SHIFT | KEYBOARD_STATE_SHIFT_LOCK;
+    private static final long DOUBLE_TAP_SHIFT_WINDOW_MS = 450L;
+
     private static final int MIN_AVAILABLE_HEIGHT_DP = 220;
     private static final int CODE_GBOARD_DELETE = -10000;
     private static final int CODE_GBOARD_SWITCH_KEYBOARD = -10004;
@@ -87,6 +104,19 @@ public final class GboardTextShortcutsQuickAddOverlay {
 
     private static volatile boolean active;
     private static volatile int cachedHeaderHolderId;
+    private static volatile WeakReference<Object> activePrimeKeyboardRef =
+            new WeakReference<>(null);
+    private static volatile int overlayShiftState = SHIFT_OFF;
+    private static volatile int shiftGeneration;
+    private static volatile long lastShiftTapUptimeMs;
+    private static volatile long lastShiftKeyEventUptimeMs;
+    private static volatile long savedHostShiftBits = -1L;
+    private static volatile boolean shiftPointerHeld;
+    private static int shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
+    private static volatile Method cachedGetStatesMethod;
+    private static volatile Method cachedChangeStateMethod;
+    private static volatile Class<?> cachedKeyboardStateClass;
+    private static volatile boolean shiftSyncLogged;
     private static PopupWindow activePopup;
     private static View activeScrim;
     private static View activeCard;
@@ -119,6 +149,64 @@ public final class GboardTextShortcutsQuickAddOverlay {
 
     public static boolean isActive() {
         return active && activePopup != null && activePopup.isShowing();
+    }
+
+    /**
+     * Tracks the active Gboard {@code prime} keyboard instance so the overlay can silently sync
+     * visual Shift / Caps Lock key labels without touching the host app's InputConnection.
+     */
+    public static void onActiveKeyboardReady(String keyboardTypeName, Object keyboard) {
+        if (keyboard == null || !"prime".equals(keyboardTypeName)) {
+            return;
+        }
+        activePrimeKeyboardRef = new WeakReference<>(keyboard);
+        if (isActive()) {
+            scheduleKeyboardShiftVisualSync();
+        }
+    }
+
+    /**
+     * Observes touches on the keyboard holder while the overlay is active so manual Shift taps,
+     * Caps Lock double-taps, and Shift-hold chords stay in sync even when Gboard handles Shift
+     * directly inside its keyboard view without routing {@code KEYCODE_SHIFT_LEFT} through the
+     * input-event hook. Never consumes touches.
+     */
+    public static void onHolderTouch(View holder, MotionEvent event) {
+        if (!isActive() || holder == null || event == null) {
+            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
+            shiftPointerHeld = false;
+            return;
+        }
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
+            shiftPointerHeld = false;
+            View key = GboardSpacebarKeyHitTester.findSoftKeyViewAt(
+                    holder, event.getRawX(), event.getRawY());
+            if (GboardShiftCaseRuntime.isShiftSoftKeyView(key)) {
+                shiftTouchTrackingPointerId = event.getPointerId(0);
+                shiftPointerHeld = true;
+                int expectedGen = ++shiftGeneration;
+                MAIN_HANDLER.post(() -> pullKeyboardShiftStateIfAvailable(expectedGen));
+            }
+            return;
+        }
+        if (shiftTouchTrackingPointerId == MotionEvent.INVALID_POINTER_ID) {
+            return;
+        }
+        if (action == MotionEvent.ACTION_UP
+                || (action == MotionEvent.ACTION_POINTER_UP
+                && event.getPointerId(event.getActionIndex()) == shiftTouchTrackingPointerId)) {
+            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
+            shiftPointerHeld = false;
+            int expectedGen = ++shiftGeneration;
+            MAIN_HANDLER.post(() -> onShiftTouchReleased(expectedGen));
+        } else if (action == MotionEvent.ACTION_CANCEL) {
+            shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
+            shiftPointerHeld = false;
+            int expectedGen = ++shiftGeneration;
+            MAIN_HANDLER.post(() -> pullKeyboardShiftStateIfAvailable(expectedGen));
+        }
     }
 
     /**
@@ -177,6 +265,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         active = false;
         dismissingAnimated = false;
         detachLayoutListener();
+        restoreHostKeyboardShiftVisuals();
         PopupWindow popup = activePopup;
         View scrim = activeScrim;
         View card = activeCard;
@@ -215,6 +304,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         active = false;
         dismissingAnimated = true;
         detachLayoutListener();
+        restoreHostKeyboardShiftVisuals();
         scrim.setClickable(false);
         scrim.animate().cancel();
         card.animate().cancel();
@@ -342,6 +432,24 @@ public final class GboardTextShortcutsQuickAddOverlay {
             }
             dispatchResolvedText(payloadText);
             return true;
+        }
+
+        if (isShiftKeyCode(selectedCode)) {
+            if ("PRESS".equals(actionTypeName)
+                    || "DOUBLE_TAP".equals(actionTypeName)
+                    || actionTypeName == null) {
+                long now = SystemClock.uptimeMillis();
+                overlayShiftState = nextShiftStateOnKey(
+                        overlayShiftState,
+                        selectedCode,
+                        actionTypeName,
+                        now - lastShiftTapUptimeMs);
+                lastShiftTapUptimeMs = now;
+                lastShiftKeyEventUptimeMs = now;
+                int expectedGen = ++shiftGeneration;
+                MAIN_HANDLER.post(() -> pullKeyboardShiftStateIfAvailable(expectedGen));
+            }
+            return false;
         }
 
         if (selectedCode == KeyEvent.KEYCODE_DEL) {
@@ -534,6 +642,10 @@ public final class GboardTextShortcutsQuickAddOverlay {
             target.setSelection(prev);
         }
         target.invalidate();
+        if (target == activePhraseInput && overlayShiftState == SHIFT_OFF
+                && shouldAutoCapForField(target)) {
+            setOverlayShiftState(SHIFT_ONCE);
+        }
     }
 
     private static void moveCursor(int delta) {
@@ -559,7 +671,10 @@ public final class GboardTextShortcutsQuickAddOverlay {
             setFocusedField(activePhraseInput);
             return;
         }
-        insertText("\n");
+        insertText("\n", false);
+        if (focusedField == activePhraseInput && overlayShiftState == SHIFT_OFF) {
+            setOverlayShiftState(SHIFT_ONCE);
+        }
     }
 
     private static void applySpace() {
@@ -570,10 +685,18 @@ public final class GboardTextShortcutsQuickAddOverlay {
             }
             return;
         }
-        insertText(" ");
+        insertText(" ", false);
+        if (focusedField == activePhraseInput && overlayShiftState == SHIFT_OFF
+                && shouldAutoCapForField(activePhraseInput)) {
+            setOverlayShiftState(SHIFT_ONCE);
+        }
     }
 
     private static void insertText(String text) {
+        insertText(text, true);
+    }
+
+    private static void insertText(String text, boolean fromTyping) {
         EditText target = focusedField;
         if (target == null || text == null || text.isEmpty()) {
             return;
@@ -584,6 +707,9 @@ public final class GboardTextShortcutsQuickAddOverlay {
             if (text.isEmpty()) {
                 return;
             }
+        }
+        if (fromTyping) {
+            text = applyShiftCase(text, overlayShiftState, Locale.getDefault());
         }
         Editable editable = target.getText();
         if (editable == null) {
@@ -600,6 +726,401 @@ public final class GboardTextShortcutsQuickAddOverlay {
         editable.replace(lo, hi, text);
         target.setSelection(Math.min(editable.length(), lo + text.length()));
         target.invalidate();
+        if (!shiftPointerHeld && fromTyping && overlayShiftState == SHIFT_ONCE
+                && containsLetterOrDigit(text)) {
+            setOverlayShiftState(SHIFT_OFF);
+        }
+    }
+
+    static boolean isShiftKeyCode(int selectedCode) {
+        return selectedCode == KeyEvent.KEYCODE_SHIFT_LEFT
+                || selectedCode == KeyEvent.KEYCODE_SHIFT_RIGHT
+                || selectedCode == KeyEvent.KEYCODE_CAPS_LOCK;
+    }
+
+    static int nextShiftStateOnKey(
+            int currentState,
+            int selectedCode,
+            String actionTypeName,
+            long elapsedSinceLastShiftTapMs) {
+        if (selectedCode == KeyEvent.KEYCODE_CAPS_LOCK) {
+            return currentState == SHIFT_LOCK ? SHIFT_OFF : SHIFT_LOCK;
+        }
+        if ("DOUBLE_TAP".equals(actionTypeName)) {
+            return SHIFT_LOCK;
+        }
+        if (currentState == SHIFT_OFF) {
+            return SHIFT_ONCE;
+        }
+        if (currentState == SHIFT_ONCE) {
+            if (elapsedSinceLastShiftTapMs >= 0L
+                    && elapsedSinceLastShiftTapMs <= DOUBLE_TAP_SHIFT_WINDOW_MS) {
+                return SHIFT_LOCK;
+            }
+            return SHIFT_OFF;
+        }
+        return SHIFT_OFF;
+    }
+
+    static String applyShiftCase(String text, int shiftState, Locale locale) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        Locale effectiveLocale = locale != null ? locale : Locale.ROOT;
+        if (shiftState == SHIFT_OFF) {
+            return text.toLowerCase(effectiveLocale);
+        }
+        return text.toUpperCase(effectiveLocale);
+    }
+
+    static boolean shouldAutoCapText(CharSequence text, int cursorPos) {
+        if (text == null || text.length() == 0) {
+            return true;
+        }
+        int pos = cursorPos < 0 ? text.length() : Math.min(cursorPos, text.length());
+        if (pos == 0) {
+            return true;
+        }
+        char prev = text.charAt(pos - 1);
+        if (prev == '\n') {
+            return true;
+        }
+        if (prev == ' ') {
+            int i = pos - 1;
+            while (i > 0 && text.charAt(i - 1) == ' ') {
+                i--;
+            }
+            if (i == 0) {
+                return true;
+            }
+            char beforeSpaces = text.charAt(i - 1);
+            return beforeSpaces == '.' || beforeSpaces == '!' || beforeSpaces == '?'
+                    || beforeSpaces == '\n';
+        }
+        return false;
+    }
+
+    private static boolean shouldAutoCapForField(EditText field) {
+        if (field == null) {
+            return false;
+        }
+        return shouldAutoCapText(field.getText(), field.getSelectionEnd());
+    }
+
+    private static boolean containsLetterOrDigit(String text) {
+        if (text == null) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            if (Character.isLetterOrDigit(cp)) {
+                return true;
+            }
+            i += Character.charCount(cp);
+        }
+        return false;
+    }
+
+    private static void setOverlayShiftState(int newState) {
+        overlayShiftState = newState;
+        shiftGeneration++;
+        syncKeyboardShiftVisuals();
+    }
+
+    private static void scheduleKeyboardShiftVisualSync() {
+        int expectedGen = shiftGeneration;
+        MAIN_HANDLER.post(() -> {
+            if (isActive() && shiftGeneration == expectedGen) {
+                syncKeyboardShiftVisuals();
+            }
+        });
+        MAIN_HANDLER.postDelayed(() -> {
+            if (isActive() && shiftGeneration == expectedGen) {
+                syncKeyboardShiftVisuals();
+            }
+        }, 40L);
+    }
+
+    private static void syncKeyboardShiftVisuals() {
+        long targetBits;
+        if (overlayShiftState == SHIFT_LOCK) {
+            targetBits = KEYBOARD_STATE_SHIFT_MASK;
+        } else if (overlayShiftState == SHIFT_ONCE) {
+            targetBits = KEYBOARD_STATE_SHIFT;
+        } else {
+            targetBits = 0L;
+        }
+        applyKeyboardShiftBits(targetBits);
+    }
+
+    private static void onShiftTouchReleased(int expectedGen) {
+        if (!isActive() || shiftGeneration != expectedGen) {
+            return;
+        }
+        long bits = readKeyboardShiftBits();
+        if (bits >= 0L) {
+            applyReadShiftBits(bits);
+            return;
+        }
+        // Fallback when keyboard state reflection is unavailable: advance local state machine
+        // unless handleActiveEvent already processed the same Shift tap.
+        long now = SystemClock.uptimeMillis();
+        if (now - lastShiftKeyEventUptimeMs <= 80L) {
+            return;
+        }
+        overlayShiftState = nextShiftStateOnKey(
+                overlayShiftState,
+                KeyEvent.KEYCODE_SHIFT_LEFT,
+                null,
+                now - lastShiftTapUptimeMs);
+        lastShiftTapUptimeMs = now;
+    }
+
+    private static void pullKeyboardShiftStateIfAvailable(int expectedGen) {
+        if (!isActive() || shiftGeneration != expectedGen) {
+            return;
+        }
+        long bits = readKeyboardShiftBits();
+        if (bits >= 0L) {
+            applyReadShiftBits(bits);
+        }
+    }
+
+    private static void applyReadShiftBits(long bits) {
+        if ((bits & KEYBOARD_STATE_SHIFT_LOCK) != 0L) {
+            overlayShiftState = SHIFT_LOCK;
+        } else if ((bits & KEYBOARD_STATE_SHIFT) != 0L) {
+            overlayShiftState = SHIFT_ONCE;
+        } else {
+            overlayShiftState = SHIFT_OFF;
+        }
+    }
+
+    private static void restoreHostKeyboardShiftVisuals() {
+        long bits = savedHostShiftBits;
+        savedHostShiftBits = -1L;
+        overlayShiftState = SHIFT_OFF;
+        shiftPointerHeld = false;
+        shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
+        shiftGeneration++;
+        if (bits >= 0L) {
+            applyKeyboardShiftBits(bits);
+        }
+    }
+
+    private static long readKeyboardShiftBits() {
+        Object keyboard = activePrimeKeyboardRef.get();
+        if (keyboard == null) {
+            return -1L;
+        }
+        if (!ensureKeyboardStateMethods(keyboard)) {
+            return -1L;
+        }
+        Method getStates = cachedGetStatesMethod;
+        if (getStates == null) {
+            return -1L;
+        }
+        try {
+            Object raw = getStates.invoke(keyboard);
+            if (raw instanceof Long stateBits) {
+                return stateBits.longValue() & KEYBOARD_STATE_SHIFT_MASK;
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1L;
+    }
+
+    private static void applyKeyboardShiftBits(long targetBits) {
+        Object keyboard = activePrimeKeyboardRef.get();
+        if (keyboard == null || !ensureKeyboardStateMethods(keyboard)) {
+            return;
+        }
+        Method changeState = cachedChangeStateMethod;
+        if (changeState == null) {
+            return;
+        }
+        try {
+            boolean wantLock = (targetBits & KEYBOARD_STATE_SHIFT_LOCK) != 0L;
+            boolean wantShift = (targetBits & KEYBOARD_STATE_SHIFT) != 0L;
+            if (!wantLock && !wantShift) {
+                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT_MASK, Boolean.FALSE);
+            } else if (wantLock) {
+                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT_MASK, Boolean.TRUE);
+            } else {
+                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT_LOCK, Boolean.FALSE);
+                changeState.invoke(keyboard, KEYBOARD_STATE_SHIFT, Boolean.TRUE);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static boolean ensureKeyboardStateMethods(Object keyboard) {
+        if (keyboard == null) {
+            return false;
+        }
+        Class<?> cls = keyboard.getClass();
+        if (cachedKeyboardStateClass == cls && cachedChangeStateMethod != null) {
+            return true;
+        }
+        Method resolvedChange = resolveChangeStateMethod(cls);
+        Class<?> changeDeclaringIface = findChangeStateInterface(cls, resolvedChange);
+        Method resolvedGet = resolveGetStatesMethod(cls, changeDeclaringIface);
+        cachedKeyboardStateClass = cls;
+        cachedChangeStateMethod = resolvedChange;
+        cachedGetStatesMethod = resolvedGet;
+        if (!shiftSyncLogged) {
+            shiftSyncLogged = true;
+            String initBitsStr = "n/a";
+            if (resolvedGet != null) {
+                try {
+                    Object raw = resolvedGet.invoke(keyboard);
+                    if (raw instanceof Long stateBits) {
+                        initBitsStr = "0x" + Long.toHexString(stateBits.longValue());
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            logDiag("quickAdd shiftSync: class=" + cls.getSimpleName()
+                    + " changeState=" + (resolvedChange == null ? "null" : resolvedChange.getName())
+                    + " getStates=" + (resolvedGet == null ? "null" : resolvedGet.getName())
+                    + " initBits=" + initBitsStr);
+        }
+        return resolvedChange != null;
+    }
+
+    private static Class<?> findChangeStateInterface(Class<?> keyboardClass, Method changeMethod) {
+        if (keyboardClass == null || changeMethod == null) {
+            return null;
+        }
+        String name = changeMethod.getName();
+        for (Class<?> c = keyboardClass; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Class<?> iface : c.getInterfaces()) {
+                for (Method m : iface.getMethods()) {
+                    if (m.getName().equals(name)
+                            && m.getReturnType() == void.class
+                            && !Modifier.isStatic(m.getModifiers())
+                            && m.getParameterCount() == 2) {
+                        Class<?>[] p = m.getParameterTypes();
+                        if (p[0] == long.class && p[1] == boolean.class) {
+                            return m.getDeclaringClass();
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Method resolveChangeStateMethod(Class<?> keyboardClass) {
+        // 1. Prefer un-obfuscated IKeyboard#changeState(long, boolean) if present.
+        try {
+            Method m = keyboardClass.getMethod("changeState", long.class, boolean.class);
+            if (m.getReturnType() == void.class && !Modifier.isStatic(m.getModifiers())) {
+                m.setAccessible(true);
+                return m;
+            }
+        } catch (NoSuchMethodException ignored) {
+        }
+        // 2. Scan implemented interfaces (IKeyboard) for the unique (long, boolean) -> void method.
+        Method uniqueInterfaceMatch = null;
+        int interfaceMatchCount = 0;
+        for (Class<?> c = keyboardClass; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Class<?> iface : c.getInterfaces()) {
+                for (Method m : iface.getMethods()) {
+                    if (m.getReturnType() == void.class
+                            && !Modifier.isStatic(m.getModifiers())
+                            && m.getParameterCount() == 2) {
+                        Class<?>[] p = m.getParameterTypes();
+                        if (p[0] == long.class && p[1] == boolean.class) {
+                            if (uniqueInterfaceMatch == null
+                                    || !uniqueInterfaceMatch.getName().equals(m.getName())) {
+                                uniqueInterfaceMatch = m;
+                                interfaceMatchCount++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (interfaceMatchCount == 1 && uniqueInterfaceMatch != null) {
+            try {
+                Method impl = keyboardClass.getMethod(
+                        uniqueInterfaceMatch.getName(), long.class, boolean.class);
+                impl.setAccessible(true);
+                return impl;
+            } catch (Throwable ignored) {
+                uniqueInterfaceMatch.setAccessible(true);
+                return uniqueInterfaceMatch;
+            }
+        }
+        return null;
+    }
+
+    private static Method resolveGetStatesMethod(
+            Class<?> keyboardClass, Class<?> preferredInterface) {
+        try {
+            Method m = keyboardClass.getMethod("getStates");
+            if (m.getReturnType() == long.class && !Modifier.isStatic(m.getModifiers())) {
+                m.setAccessible(true);
+                return m;
+            }
+        } catch (NoSuchMethodException ignored) {
+        }
+        // First look directly on the IKeyboard interface that declared changeState(long, boolean).
+        if (preferredInterface != null) {
+            Method ifaceMatch = findUniqueZeroArgLongMethod(preferredInterface.getMethods());
+            if (ifaceMatch != null) {
+                return resolveImplZeroArgLong(keyboardClass, ifaceMatch);
+            }
+        }
+        Method uniqueInterfaceMatch = null;
+        int interfaceMatchCount = 0;
+        for (Class<?> c = keyboardClass; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Class<?> iface : c.getInterfaces()) {
+                for (Method m : iface.getMethods()) {
+                    if (m.getReturnType() == long.class
+                            && !Modifier.isStatic(m.getModifiers())
+                            && m.getParameterCount() == 0) {
+                        if (uniqueInterfaceMatch == null
+                                || !uniqueInterfaceMatch.getName().equals(m.getName())) {
+                            uniqueInterfaceMatch = m;
+                            interfaceMatchCount++;
+                        }
+                    }
+                }
+            }
+        }
+        if (interfaceMatchCount == 1 && uniqueInterfaceMatch != null) {
+            return resolveImplZeroArgLong(keyboardClass, uniqueInterfaceMatch);
+        }
+        return null;
+    }
+
+    private static Method findUniqueZeroArgLongMethod(Method[] methods) {
+        Method unique = null;
+        int count = 0;
+        for (Method m : methods) {
+            if (m.getReturnType() == long.class
+                    && !Modifier.isStatic(m.getModifiers())
+                    && m.getParameterCount() == 0) {
+                if (unique == null || !unique.getName().equals(m.getName())) {
+                    unique = m;
+                    count++;
+                }
+            }
+        }
+        return count == 1 ? unique : null;
+    }
+
+    private static Method resolveImplZeroArgLong(Class<?> keyboardClass, Method ifaceMethod) {
+        try {
+            Method impl = keyboardClass.getMethod(ifaceMethod.getName());
+            impl.setAccessible(true);
+            return impl;
+        } catch (Throwable ignored) {
+            ifaceMethod.setAccessible(true);
+            return ifaceMethod;
+        }
     }
 
     private static void showPopup(
@@ -733,6 +1254,11 @@ public final class GboardTextShortcutsQuickAddOverlay {
                         phraseInput.setText(clip);
                         phraseInput.setSelection(clip.length());
                         setFocusedField(phraseInput);
+                        if (overlayShiftState != SHIFT_LOCK) {
+                            setOverlayShiftState(shouldAutoCapForField(phraseInput)
+                                    ? SHIFT_ONCE
+                                    : SHIFT_OFF);
+                        }
                     }
                 }
             } catch (Throwable ignored) {
@@ -808,9 +1334,17 @@ public final class GboardTextShortcutsQuickAddOverlay {
                 active = false;
                 dismissingAnimated = false;
                 detachLayoutListener();
+                restoreHostKeyboardShiftVisuals();
                 clearActiveRefs();
             }
         });
+
+        savedHostShiftBits = readKeyboardShiftBits();
+        overlayShiftState = SHIFT_OFF;
+        lastShiftTapUptimeMs = 0L;
+        lastShiftKeyEventUptimeMs = 0L;
+        shiftPointerHeld = false;
+        shiftTouchTrackingPointerId = MotionEvent.INVALID_POINTER_ID;
 
         activeShortcutInput = shortcutInput;
         activePhraseInput = phraseInput;
@@ -846,6 +1380,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
         card.setTranslationY(dp(service, 10));
         popup.showAtLocation(decorView, Gravity.TOP | Gravity.START, 0, 0);
         attachKeyboardHeightObserver(service, decorView, popup);
+        scheduleKeyboardShiftVisualSync();
 
         scrim.animate()
                 .alpha(1f)
@@ -982,6 +1517,19 @@ public final class GboardTextShortcutsQuickAddOverlay {
                 field.setSelection(text.length());
             }
             field.invalidate();
+        }
+        if (previous != field) {
+            if (overlayShiftState != SHIFT_LOCK) {
+                int desired = (field == activePhraseInput && shouldAutoCapForField(field))
+                        ? SHIFT_ONCE
+                        : SHIFT_OFF;
+                setOverlayShiftState(desired);
+            } else {
+                syncKeyboardShiftVisuals();
+            }
+        } else if (field == activePhraseInput && overlayShiftState == SHIFT_OFF
+                && shouldAutoCapForField(field)) {
+            setOverlayShiftState(SHIFT_ONCE);
         }
     }
 

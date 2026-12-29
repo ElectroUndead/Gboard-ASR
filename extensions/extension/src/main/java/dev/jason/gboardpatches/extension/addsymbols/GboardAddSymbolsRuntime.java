@@ -373,6 +373,8 @@ public final class GboardAddSymbolsRuntime {
             logInfo("onKeyboardReady: type=" + keyboardTypeName
                     + ", activeCustomSession=" + isActiveCustomSession
                     + ", keyboard=" + keyboard.getClass().getName());
+            dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                    .onActiveKeyboardReady(keyboardTypeName, keyboard);
             if (isActiveCustomSession) {
                 rememberCurrentCustomEmoticonSessionKeyboard(keyboard);
                 clearPendingStockEmoticonTabSwitch();
