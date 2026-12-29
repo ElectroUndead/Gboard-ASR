@@ -440,7 +440,9 @@ public final class GboardLanguageSettingsFeature
                 Arrays.asList(swipeSection, longPressSection, perAppSection));
     }
 
-    private android.view.View buildExperimentalWarningBanner(Context ctx) {
+    private android.view.View buildExperimentalWarningBanner(
+            GboardPatchesSettingsContract.FeatureHost host) {
+        Context ctx = host.getContext();
         boolean nightMode = (ctx.getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
