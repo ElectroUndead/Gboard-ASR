@@ -35,11 +35,19 @@ Precompiled `.mpp` patch bundles are attached to every [GitHub Release](https://
 | **Clone (with Package Rename)** | `gboardasr.com.google.android.inputmethod.latin` | Installs alongside stock Gboard as a separate **Gboard ASR** keyboard. |
 | **Standalone (without Package Rename)** | `com.google.android.inputmethod.latin` | Patches the original package name (requires uninstalling stock Gboard first). |
 
+### Modular Gboard ASR Patches
+
+All Gboard ASR patches are independent and version-agnostic, so you can combine them with GboardSamsung patches or apply them directly onto stock Gboard:
+- **`GigaAM-Dev & Cloud Voice`**: offline and cloud speech recognition; includes the `offline_engines` option (`GigaAM + TinyASR`, `GigaAM only`, `TinyASR only`, or `Cloud only` with zero `.so` overhead).
+- **`Voice Spacebar Trigger`**: right-edge spacebar push-to-talk and option to hide the header microphone.
+- **`External YDIC Dictionary`**: offline `.ydic` suggestion strip and autocorrect (works independently of Voice).
+- **`Per-app keyboard language`**, **`iOS Emoji`**, **`iOS Keyboard Sounds`** (also works standalone without Samsung Custom Key Sounds), **`Disable telemetry & federated learning`**, **`Remove promotional banners`**, and optional **`Standalone Package Rename`** (for cloning stock Gboard without GboardSamsung).
+
 ---
 
 ## Voice Input, Dictionary & Add-ons
 
-Configured in **Gboard ASR Settings -> GigaAM & Add-ons**:
+Configured in **Gboard ASR Settings -> Gboard ASR Patches** (only installed modules are shown):
 
 ### Offline Speech Recognition (No Internet Needed)
 Models are downloaded on demand inside keyboard settings so the APK stays lightweight:
@@ -57,16 +65,17 @@ Models are downloaded on demand inside keyboard settings so the APK stays lightw
 - One-tap fallback to stock Google voice typing anytime.
 
 ### Dictation Controls & Utilities
-- **Two dictation modes:** standard modal window (with quick copy, edit, and provider switch) and live **streaming** mode.
+- **Two dictation modes:** **On "Done"** (recommended for `Multilingual v2` and cloud providers, with quick copy, edit, and provider switch) and live **Streaming** (`-> Field` direct typing without duplicates or `-> Window` preview).
+- **Microphone Sensitivity (`High` / `Auto` / `Low`):** adaptive speech gate with silence-safe software gain for quiet microphones without hallucinating on background noise.
 - **Right-edge spacebar push-to-talk:** hold the right side of the spacebar to dictate; release to insert text.
 - **Quick-access GigaAM tile:** tap for full settings, long-press for a quick mode/provider switcher.
 - Hide stock microphone icon in the top bar, auto-copy every recognized phrase to clipboard, browse dictation history, and export/import all voice settings and API keys to JSON.
-- Stock promotional banners inside Gboard are removed.
+- Stock promotional banners and telemetry inside Gboard are removed.
 
 ### External Offline Dictionary (YDIC)
 - Fast offline prefix and next-word suggestions plus spacebar autocorrect (tap Backspace to undo a correction) using `yandex_max_ru.ydic` (~52 MB).
-- Optional toggle to hide stock Gboard suggestions while YDIC is active.
-- **Setup:** place `yandex_max_ru.ydic` into `/sdcard/Download/` (auto-detected) or import it manually via **GigaAM & Add-ons -> Add-ons & Dictionary -> Pick .ydic**.
+- Optional toggle to hide stock Gboard suggestions while YDIC is active (keeps Gboard toolbar shortcuts intact).
+- **Setup:** place `yandex_max_ru.ydic` into `/sdcard/GigaAM/` or `/sdcard/Download/` (auto-detected) or import it manually via **Gboard ASR Patches -> Add-ons & Dictionary -> Pick .ydic**.
 
 ---
 
