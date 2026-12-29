@@ -52,9 +52,7 @@ public final class GboardSpacebarGestureRuntime {
     }
 
     public static boolean onHolderTouch(View holder, MotionEvent event) {
-        if (holder == null || event == null || isCancelling() || isHeaderHolder(holder)
-                || dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
-                        .isActive()) {
+        if (holder == null || event == null || isCancelling() || isHeaderHolder(holder)) {
             return false;
         }
         try {
@@ -666,6 +664,12 @@ public final class GboardSpacebarGestureRuntime {
     }
 
     private static EditText findVisibleInternalImeEditor(View holder) {
+        EditText overlayEditor =
+                dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsQuickAddOverlay
+                        .getFocusedField();
+        if (overlayEditor != null && overlayEditor.isShown()) {
+            return overlayEditor;
+        }
         if (holder == null) {
             return null;
         }

@@ -137,6 +137,10 @@ public final class GboardTextShortcutsQuickAddOverlay {
         return active && activePopup != null && activePopup.isShowing();
     }
 
+    public static EditText getFocusedField() {
+        return isActive() ? focusedField : null;
+    }
+
     /**
      * Shows the in-IME quick-add card above the keyboard. Returns {@code true} if shown (or
      * toggled closed), or {@code false} when the IME window does not have enough vertical space
