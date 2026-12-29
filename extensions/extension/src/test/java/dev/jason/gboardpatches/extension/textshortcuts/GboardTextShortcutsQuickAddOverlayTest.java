@@ -47,5 +47,84 @@ public final class GboardTextShortcutsQuickAddOverlayTest {
                 GboardTextShortcutsQuickAddOverlay.resolveTypedText("/", null, 47));
         Assert.assertEquals("x",
                 GboardTextShortcutsQuickAddOverlay.resolveTypedText(null, "x", 120));
+        // Explicit text payload must win over colliding Android KeyEvent constants.
+        Assert.assertEquals("B",
+                GboardTextShortcutsQuickAddOverlay.resolveTypedText("B", "b", 'B'));
+        Assert.assertEquals("C",
+                GboardTextShortcutsQuickAddOverlay.resolveTypedText("C", "c", 'C'));
+        Assert.assertEquals(">",
+                GboardTextShortcutsQuickAddOverlay.resolveTypedText(">", ".", '>'));
+        Assert.assertEquals("s",
+                GboardTextShortcutsQuickAddOverlay.resolveTypedText("s", "s", 's'));
+    }
+
+    @Test public void computeOverlayGeometryHandlesFullscreenGboardImeWindow() {
+        // Reproduces Samsung One UI Android 16 IME window:
+        // VRI[InputMethod] frame=[0,81][1080,2340], inputArea=[0,81][1080,2340],
+        // .keyboard-base-area.keyboard-outline top=1392.
+        GboardTextShortcutsQuickAddOverlay.OverlayGeometry geometry =
+                GboardTextShortcutsQuickAddOverlay.computeOverlayGeometry(
+                        2340,   // screenHeight
+                        81,     // topFrameOffset (status bar)
+                        1392,   // baseAreaTop (.keyboard-base-area.keyboard-outline)
+                        1392,   // headerTop (keyboard_header_view_holder)
+                        -1,     // softKeyboardTop
+                        81,     // inputAreaTop (spans full IME window!)
+                        2259,   // inputAreaHeight
+                        2259,   // decorHeight
+                        210);   // fullSpanTolerancePx (~80dp)
+        Assert.assertEquals(1311, geometry.popupHeight);
+        Assert.assertEquals(81, geometry.topFrameOffset);
+        Assert.assertEquals(1392, geometry.keyboardScreenTop);
+        Assert.assertEquals("keyboard-base-area", geometry.source);
+    }
+
+    @Test public void computeOverlayGeometryRespectsSecondToolbarAboveBaseArea() {
+        GboardTextShortcutsQuickAddOverlay.OverlayGeometry geometry =
+                GboardTextShortcutsQuickAddOverlay.computeOverlayGeometry(
+                        2340,
+                        81,
+                        1392,   // baseAreaTop
+                        1277,   // header/keyboardHolder top with second toolbar above header
+                        -1,
+                        81,
+                        2259,
+                        2259,
+                        210);
+        Assert.assertEquals(1196, geometry.popupHeight);
+        Assert.assertEquals(1277, geometry.keyboardScreenTop);
+        Assert.assertEquals("keyboard-holder", geometry.source);
+    }
+
+    @Test public void computeOverlayGeometryIgnoresFullWindowInputAreaWhenNoKeyboardViewFound() {
+        GboardTextShortcutsQuickAddOverlay.OverlayGeometry geometry =
+                GboardTextShortcutsQuickAddOverlay.computeOverlayGeometry(
+                        2340,
+                        81,
+                        -1,
+                        -1,
+                        -1,
+                        81,     // inputAreaTop == status bar, NOT keyboard top
+                        2259,
+                        2259,
+                        210);
+        Assert.assertEquals(0, geometry.popupHeight);
+        Assert.assertEquals("none", geometry.source);
+    }
+
+    @Test public void computeOverlayGeometrySupportsCompactImeWindowFallback() {
+        GboardTextShortcutsQuickAddOverlay.OverlayGeometry geometry =
+                GboardTextShortcutsQuickAddOverlay.computeOverlayGeometry(
+                        2340,
+                        81,
+                        -1,
+                        -1,
+                        -1,
+                        1392,   // compact IME window where inputArea starts at keyboard top
+                        948,
+                        948,
+                        210);
+        Assert.assertEquals(1311, geometry.popupHeight);
+        Assert.assertEquals("inputArea-top", geometry.source);
     }
 }

@@ -43,6 +43,7 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 public final class GboardTextShortcutsQuickAddActivity extends Activity {
     private EditText shortcutInput;
     private boolean finishingSilently;
+    private boolean imeRequestedOnFocus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -258,16 +259,23 @@ public final class GboardTextShortcutsQuickAddActivity extends Activity {
         setContentView(root);
 
         shortcutInput.requestFocus();
-        shortcutInput.post(() -> {
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !imeRequestedOnFocus && shortcutInput != null) {
+            imeRequestedOnFocus = true;
+            shortcutInput.requestFocus();
             try {
                 InputMethodManager imm =
                         (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null && shortcutInput != null) {
+                if (imm != null) {
                     imm.showSoftInput(shortcutInput, InputMethodManager.SHOW_IMPLICIT);
                 }
             } catch (Throwable ignored) {
             }
-        });
+        }
     }
 
     @Override

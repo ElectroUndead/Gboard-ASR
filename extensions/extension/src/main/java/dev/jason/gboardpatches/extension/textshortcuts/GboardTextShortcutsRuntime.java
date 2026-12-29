@@ -76,6 +76,7 @@ public final class GboardTextShortcutsRuntime {
             dev.jason.gboardpatches.extension.clipboard.GboardClipboardSearchButton
                     .maybeConsumePendingPaste(ims);
         }
+        GboardTextShortcutsQuickAddOverlay.dismissIfShowing();
         passwordFieldActive = isPasswordEditor(editorInfo);
         clearUndoState();
         hideSuggestionChip();
@@ -481,6 +482,7 @@ public final class GboardTextShortcutsRuntime {
         if (service != null && GboardTextShortcutsQuickAddOverlay.showOrToggle(service)) {
             return;
         }
+        logDiag("quickAdd falling back to activity (servicePresent=" + (service != null) + ")");
         Context ctx = service != null ? service : fallbackContext;
         if (ctx == null) {
             return;

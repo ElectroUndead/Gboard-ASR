@@ -4,7 +4,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -15,12 +19,18 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.Layout;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.ActionMode;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
@@ -32,7 +42,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
+
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.diagnostics.GboardLogManager;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 /**
@@ -42,19 +55,56 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
  * routes Gboard key events into the active card field while visible.
  */
 public final class GboardTextShortcutsQuickAddOverlay {
-    private static final int MIN_AVAILABLE_HEIGHT_DP = 260;
+    private static final int MIN_AVAILABLE_HEIGHT_DP = 220;
     private static final int CODE_GBOARD_DELETE = -10000;
     private static final int CODE_GBOARD_COMMIT_TEXT = -10009;
     private static final int CODE_GBOARD_EMOJI = -10027;
+    private static final String DOCKED_KEYBOARD_TAG = ".keyboard-base-area.keyboard-outline";
+    private static final String KEYBOARD_BASE_TAG_FRAGMENT = "keyboard-base-area";
+    private static final String HEADER_HOLDER_ID_NAME = "keyboard_header_view_holder";
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final ActionMode.Callback NOOP_ACTION_MODE_CALLBACK = new ActionMode.Callback() {
+        @Override public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+            return false;
+        }
+        @Override public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+            return false;
+        }
+        @Override public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+            return false;
+        }
+        @Override public void onDestroyActionMode(ActionMode mode) {
+        }
+    };
 
     private static volatile boolean active;
+    private static volatile int cachedHeaderHolderId;
     private static PopupWindow activePopup;
+    private static View activeScrim;
+    private static View activeCard;
     private static EditText activeShortcutInput;
     private static EditText activePhraseInput;
     private static EditText focusedField;
     private static boolean darkMode;
+    private static boolean dismissingAnimated;
+    private static int activePopupHeight;
+    private static WeakReference<View> layoutObservedDecorRef = new WeakReference<>(null);
+    private static ViewTreeObserver.OnGlobalLayoutListener activeLayoutListener;
+
+    static final class OverlayGeometry {
+        final int popupHeight;
+        final int topFrameOffset;
+        final int keyboardScreenTop;
+        final String source;
+
+        OverlayGeometry(int popupHeight, int topFrameOffset, int keyboardScreenTop, String source) {
+            this.popupHeight = popupHeight;
+            this.topFrameOffset = topFrameOffset;
+            this.keyboardScreenTop = keyboardScreenTop;
+            this.source = source;
+        }
+    }
 
     private GboardTextShortcutsQuickAddOverlay() {
     }
@@ -70,25 +120,42 @@ public final class GboardTextShortcutsQuickAddOverlay {
      */
     public static boolean showOrToggle(InputMethodService service) {
         if (service == null) {
+            logDiag("quickAdd skip: null service");
             return false;
         }
         if (isActive()) {
-            dismissIfShowing();
+            dismissAnimated();
             return true;
+        }
+        if (activePopup != null) {
+            dismissIfShowing();
         }
         try {
             Window imeWindow = service.getWindow() != null ? service.getWindow().getWindow() : null;
             View decorView = imeWindow != null ? imeWindow.getDecorView() : null;
             if (decorView == null || decorView.getWindowToken() == null) {
+                logDiag("quickAdd fallback: decorView/token unavailable");
                 return false;
             }
-            int availableHeight = resolveHeightAboveKeyboard(service, decorView);
-            if (availableHeight < dp(service, MIN_AVAILABLE_HEIGHT_DP)) {
+            OverlayGeometry geometry = resolveOverlayGeometry(service, decorView);
+            int minHeightPx = dp(service, MIN_AVAILABLE_HEIGHT_DP);
+            if (geometry.popupHeight < minHeightPx) {
+                logDiag("quickAdd fallback: availableHeight=" + geometry.popupHeight
+                        + " < min=" + minHeightPx
+                        + " kbTop=" + geometry.keyboardScreenTop
+                        + " topOffset=" + geometry.topFrameOffset
+                        + " source=" + geometry.source);
                 return false;
             }
-            showPopup(service, decorView, availableHeight);
+            showPopup(service, decorView, geometry);
+            logDiag("quickAdd overlay shown: height=" + geometry.popupHeight
+                    + " kbTop=" + geometry.keyboardScreenTop
+                    + " topOffset=" + geometry.topFrameOffset
+                    + " source=" + geometry.source);
             return true;
-        } catch (Throwable ignored) {
+        } catch (Throwable failure) {
+            logDiag("quickAdd overlay error: " + failure.getClass().getSimpleName()
+                    + ": " + failure.getMessage());
             dismissIfShowing();
             return false;
         }
@@ -100,15 +167,97 @@ public final class GboardTextShortcutsQuickAddOverlay {
             return;
         }
         active = false;
+        dismissingAnimated = false;
+        detachLayoutListener();
         PopupWindow popup = activePopup;
-        activePopup = null;
-        activeShortcutInput = null;
-        activePhraseInput = null;
-        focusedField = null;
+        View scrim = activeScrim;
+        View card = activeCard;
+        clearActiveRefs();
+        if (scrim != null) {
+            scrim.animate().cancel();
+        }
+        if (card != null) {
+            card.animate().cancel();
+        }
         if (popup != null) {
             try {
                 if (popup.isShowing()) {
                     popup.dismiss();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void dismissAnimated() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            MAIN_HANDLER.post(GboardTextShortcutsQuickAddOverlay::dismissAnimated);
+            return;
+        }
+        if (dismissingAnimated) {
+            return;
+        }
+        PopupWindow popup = activePopup;
+        View scrim = activeScrim;
+        View card = activeCard;
+        if (popup == null || !popup.isShowing() || scrim == null || card == null) {
+            dismissIfShowing();
+            return;
+        }
+        active = false;
+        dismissingAnimated = true;
+        detachLayoutListener();
+        scrim.setClickable(false);
+        scrim.animate().cancel();
+        card.animate().cancel();
+        float shiftY = dp(scrim.getContext(), 8);
+        card.animate()
+                .alpha(0f)
+                .scaleX(0.96f)
+                .scaleY(0.96f)
+                .translationY(shiftY)
+                .setDuration(110L)
+                .setInterpolator(new DecelerateInterpolator(1.5f))
+                .start();
+        scrim.animate()
+                .alpha(0f)
+                .setDuration(115L)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> {
+                    if (activePopup == popup) {
+                        clearActiveRefs();
+                        dismissingAnimated = false;
+                    }
+                    try {
+                        if (popup.isShowing()) {
+                            popup.dismiss();
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                })
+                .start();
+    }
+
+    private static void clearActiveRefs() {
+        activePopup = null;
+        activeScrim = null;
+        activeCard = null;
+        activeShortcutInput = null;
+        activePhraseInput = null;
+        focusedField = null;
+        activePopupHeight = 0;
+    }
+
+    private static void detachLayoutListener() {
+        ViewTreeObserver.OnGlobalLayoutListener listener = activeLayoutListener;
+        activeLayoutListener = null;
+        View decor = layoutObservedDecorRef.get();
+        layoutObservedDecorRef = new WeakReference<>(null);
+        if (decor != null && listener != null) {
+            try {
+                ViewTreeObserver vto = decor.getViewTreeObserver();
+                if (vto != null && vto.isAlive()) {
+                    vto.removeOnGlobalLayoutListener(listener);
                 }
             } catch (Throwable ignored) {
             }
@@ -128,44 +277,114 @@ public final class GboardTextShortcutsQuickAddOverlay {
         if (!isActive()) {
             return false;
         }
-        if (isLayoutOrModifierKey(selectedCode)) {
-            return false;
+        if (selectedCode < 0) {
+            if (selectedCode == CODE_GBOARD_DELETE) {
+                if (isRepeatOrPressAction(actionTypeName)) {
+                    MAIN_HANDLER.post(GboardTextShortcutsQuickAddOverlay::applyBackspace);
+                }
+                return true;
+            }
+            if (selectedCode != CODE_GBOARD_COMMIT_TEXT && selectedCode != CODE_GBOARD_EMOJI) {
+                return false;
+            }
+            if (!isTextEmitAction(actionTypeName)) {
+                return false;
+            }
+            String resolved = resolveNegativeCodeText(actionTypeName, payloadText, pressText);
+            if (resolved == null) {
+                return false;
+            }
+            dispatchResolvedText(resolved);
+            return true;
         }
-        boolean isBackspace = isBackspaceCode(selectedCode);
-        if (isBackspace) {
-            if ("PRESS".equals(actionTypeName)
-                    || "LONG_PRESS".equals(actionTypeName)
-                    || "REPEAT".equals(actionTypeName)
-                    || actionTypeName == null) {
+
+        // For non-negative codes, check an explicit text payload BEFORE Android KeyEvent constants.
+        // Unicode codepoints like 's' (115 == KEYCODE_CAPS_LOCK), 'q' (113 == KEYCODE_CTRL_LEFT),
+        // 'B' (66 == KEYCODE_ENTER), 'C' (67 == KEYCODE_DEL), '>' (62 == KEYCODE_SPACE),
+        // '?' (63 == KEYCODE_SYM), and '9' (57 == KEYCODE_ALT_LEFT) collide with KeyEvent codes.
+        if (payloadText != null && !payloadText.isEmpty()) {
+            if (!isTextEmitAction(actionTypeName)) {
+                return false;
+            }
+            dispatchResolvedText(payloadText);
+            return true;
+        }
+
+        if (selectedCode == KeyEvent.KEYCODE_DEL) {
+            if (isRepeatOrPressAction(actionTypeName)) {
                 MAIN_HANDLER.post(GboardTextShortcutsQuickAddOverlay::applyBackspace);
             }
             return true;
         }
-        if (!"PRESS".equals(actionTypeName)
-                && !"LONG_PRESS".equals(actionTypeName)
-                && !"SLIDE_UP".equals(actionTypeName)
-                && !"SLIDE_DOWN".equals(actionTypeName)
-                && !"SLIDE_LEFT".equals(actionTypeName)
-                && !"SLIDE_RIGHT".equals(actionTypeName)
-                && actionTypeName != null) {
-            // Non-press lifecycle actions (DOWN/UP) are ignored without leaking to the host app.
+        if (selectedCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+            if (isRepeatOrPressAction(actionTypeName)) {
+                MAIN_HANDLER.post(() -> moveCursor(-1));
+            }
+            return true;
+        }
+        if (selectedCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (isRepeatOrPressAction(actionTypeName)) {
+                MAIN_HANDLER.post(() -> moveCursor(1));
+            }
+            return true;
+        }
+        if (isLayoutOrModifierKey(selectedCode)) {
             return false;
         }
-        String resolvedText = resolveTypedText(payloadText, pressText, selectedCode);
+        if (!isTextEmitAction(actionTypeName)) {
+            return false;
+        }
+        String fallbackPress = "PRESS".equals(actionTypeName) || actionTypeName == null
+                ? pressText
+                : null;
+        String resolvedText = resolveTypedText(null, fallbackPress, selectedCode);
         if (resolvedText == null) {
             return false;
         }
+        dispatchResolvedText(resolvedText);
+        return true;
+    }
+
+    private static boolean isRepeatOrPressAction(String actionTypeName) {
+        return "PRESS".equals(actionTypeName)
+                || "LONG_PRESS".equals(actionTypeName)
+                || "REPEAT".equals(actionTypeName)
+                || actionTypeName == null;
+    }
+
+    private static boolean isTextEmitAction(String actionTypeName) {
+        return "PRESS".equals(actionTypeName)
+                || "LONG_PRESS".equals(actionTypeName)
+                || "SLIDE_UP".equals(actionTypeName)
+                || "SLIDE_DOWN".equals(actionTypeName)
+                || "SLIDE_LEFT".equals(actionTypeName)
+                || "SLIDE_RIGHT".equals(actionTypeName)
+                || actionTypeName == null;
+    }
+
+    private static String resolveNegativeCodeText(
+            String actionTypeName, String payloadText, String pressText) {
+        if (payloadText != null && !payloadText.isEmpty()) {
+            return payloadText;
+        }
+        if (("PRESS".equals(actionTypeName) || actionTypeName == null)
+                && pressText != null && !pressText.isEmpty()) {
+            return pressText;
+        }
+        return null;
+    }
+
+    private static void dispatchResolvedText(String resolvedText) {
         if ("\n".equals(resolvedText)) {
             MAIN_HANDLER.post(GboardTextShortcutsQuickAddOverlay::applyEnter);
-            return true;
+            return;
         }
         if (" ".equals(resolvedText)) {
             MAIN_HANDLER.post(GboardTextShortcutsQuickAddOverlay::applySpace);
-            return true;
+            return;
         }
         final String toInsert = resolvedText;
         MAIN_HANDLER.post(() -> insertText(toInsert));
-        return true;
     }
 
     static boolean isLayoutOrModifierKey(int selectedCode) {
@@ -199,14 +418,14 @@ public final class GboardTextShortcutsQuickAddOverlay {
     }
 
     static String resolveTypedText(String payloadText, String pressText, int selectedCode) {
+        if (payloadText != null && !payloadText.isEmpty()) {
+            return payloadText;
+        }
         if (selectedCode == KeyEvent.KEYCODE_ENTER || selectedCode == '\n') {
             return "\n";
         }
         if (selectedCode == KeyEvent.KEYCODE_SPACE || selectedCode == ' ') {
             return " ";
-        }
-        if (payloadText != null && !payloadText.isEmpty()) {
-            return payloadText;
         }
         if (pressText != null && !pressText.isEmpty()) {
             return pressText;
@@ -238,6 +457,25 @@ public final class GboardTextShortcutsQuickAddOverlay {
             editable.delete(prev, start);
             target.setSelection(prev);
         }
+        target.invalidate();
+    }
+
+    private static void moveCursor(int delta) {
+        EditText target = focusedField;
+        if (target == null) {
+            return;
+        }
+        Editable editable = target.getText();
+        if (editable == null) {
+            return;
+        }
+        int cur = target.getSelectionEnd();
+        if (cur < 0) {
+            cur = editable.length();
+        }
+        int next = Math.max(0, Math.min(editable.length(), cur + delta));
+        target.setSelection(next);
+        target.invalidate();
     }
 
     private static void applyEnter() {
@@ -285,10 +523,11 @@ public final class GboardTextShortcutsQuickAddOverlay {
         int hi = Math.max(start, end);
         editable.replace(lo, hi, text);
         target.setSelection(Math.min(editable.length(), lo + text.length()));
+        target.invalidate();
     }
 
     private static void showPopup(
-            InputMethodService service, View decorView, int availableHeight) {
+            InputMethodService service, View decorView, OverlayGeometry geometry) {
         darkMode = (service.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
 
@@ -305,15 +544,17 @@ public final class GboardTextShortcutsQuickAddOverlay {
         int rippleColor = darkMode ? Color.parseColor("#3DFFFFFF") : Color.parseColor("#26000000");
         int scrimColor = darkMode ? 0x88000000 : 0x5C000000;
 
-        int statusBarHeight = resolveStatusBarHeight(service);
         int sidePad = dp(service, 20);
-        int topPad = statusBarHeight + dp(service, 12);
+        // When topFrameOffset > 0 the PopupWindow already starts right below the status bar.
+        int topPad = geometry.topFrameOffset > 0
+                ? dp(service, 12)
+                : resolveStatusBarHeight(service) + dp(service, 12);
         int bottomPad = dp(service, 12);
 
         FrameLayout scrim = new FrameLayout(service);
         scrim.setBackgroundColor(scrimColor);
         scrim.setPadding(sidePad, topPad, sidePad, bottomPad);
-        scrim.setOnClickListener(v -> dismissIfShowing());
+        scrim.setOnClickListener(v -> dismissAnimated());
 
         LinearLayout card = new LinearLayout(service);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -434,7 +675,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
                 service,
                 text(service, R.string.gboard_patches_dialog_cancel),
                 cancelBg, Color.WHITE, 0, rippleColor, 44);
-        cancelBtn.setOnClickListener(v -> dismissIfShowing());
+        cancelBtn.setOnClickListener(v -> dismissAnimated());
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(0, dp(service, 44), 1f);
         cancelLp.rightMargin = gap;
         primaryRow.addView(cancelBtn, cancelLp);
@@ -457,7 +698,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
                 return;
             }
             GboardTextShortcutsSettings.upsertEntry(service, null, s, p);
-            dismissIfShowing();
+            dismissAnimated();
         });
         primaryRow.addView(saveBtn, new LinearLayout.LayoutParams(0, dp(service, 44), 1f));
         form.addView(primaryRow, primaryRowLp);
@@ -475,20 +716,23 @@ public final class GboardTextShortcutsQuickAddOverlay {
         PopupWindow popup = new PopupWindow(
                 scrim,
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                availableHeight,
+                geometry.popupHeight,
                 false);
         popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        popup.setTouchable(true);
         popup.setOutsideTouchable(false);
         popup.setClippingEnabled(false);
         popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NOT_NEEDED);
         popup.setAnimationStyle(0);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            popup.setTouchModal(false);
+        }
         popup.setOnDismissListener(() -> {
             if (activePopup == popup) {
                 active = false;
-                activePopup = null;
-                activeShortcutInput = null;
-                activePhraseInput = null;
-                focusedField = null;
+                dismissingAnimated = false;
+                detachLayoutListener();
+                clearActiveRefs();
             }
         });
 
@@ -512,28 +756,68 @@ public final class GboardTextShortcutsQuickAddOverlay {
         phraseInput.setOnClickListener(v -> setFocusedField(phraseInput));
 
         activePopup = popup;
+        activeScrim = scrim;
+        activeCard = card;
+        activePopupHeight = geometry.popupHeight;
+        dismissingAnimated = false;
         active = true;
 
         scrim.setAlpha(0f);
-        card.setScaleX(0.96f);
-        card.setScaleY(0.96f);
+        card.setAlpha(0f);
+        card.setScaleX(0.95f);
+        card.setScaleY(0.95f);
+        card.setTranslationY(dp(service, 10));
         popup.showAtLocation(decorView, Gravity.TOP | Gravity.START, 0, 0);
+        attachKeyboardHeightObserver(service, decorView, popup);
+
         scrim.animate()
                 .alpha(1f)
-                .setDuration(140L)
-                .setInterpolator(new DecelerateInterpolator())
+                .setDuration(150L)
+                .setInterpolator(new DecelerateInterpolator(1.5f))
                 .start();
         card.animate()
+                .alpha(1f)
                 .scaleX(1f)
                 .scaleY(1f)
-                .setDuration(160L)
-                .setInterpolator(new DecelerateInterpolator())
+                .translationY(0f)
+                .setDuration(170L)
+                .setInterpolator(new DecelerateInterpolator(2.0f))
                 .start();
+    }
+
+    private static void attachKeyboardHeightObserver(
+            InputMethodService service, View decorView, PopupWindow popup) {
+        detachLayoutListener();
+        int minHeightPx = dp(service, MIN_AVAILABLE_HEIGHT_DP);
+        ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
+            if (!isActive() || activePopup != popup) {
+                detachLayoutListener();
+                return;
+            }
+            try {
+                OverlayGeometry updated = resolveOverlayGeometry(service, decorView);
+                if (updated.popupHeight >= minHeightPx
+                        && Math.abs(updated.popupHeight - activePopupHeight) > 2) {
+                    activePopupHeight = updated.popupHeight;
+                    popup.update(0, 0, ViewGroup.LayoutParams.MATCH_PARENT, updated.popupHeight);
+                }
+            } catch (Throwable ignored) {
+            }
+        };
+        try {
+            ViewTreeObserver vto = decorView.getViewTreeObserver();
+            if (vto != null && vto.isAlive()) {
+                vto.addOnGlobalLayoutListener(listener);
+                layoutObservedDecorRef = new WeakReference<>(decorView);
+                activeLayoutListener = listener;
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static EditText createField(
             Context ctx, String hint, int textColor, int hintColor, boolean singleLine) {
-        EditText input = new EditText(ctx);
+        OverlayEditText input = new OverlayEditText(ctx);
         if (singleLine) {
             input.setSingleLine(true);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -553,20 +837,74 @@ public final class GboardTextShortcutsQuickAddOverlay {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             input.setShowSoftInputOnFocus(false);
         }
+        // Prevent Android/Samsung floating selection toolbar from attaching a nested PopupWindow
+        // to our PopupWindow sub-panel token.
+        input.setCustomSelectionActionModeCallback(NOOP_ACTION_MODE_CALLBACK);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            input.setCustomInsertionActionModeCallback(NOOP_ACTION_MODE_CALLBACK);
+        }
         input.setCursorVisible(true);
         return input;
     }
 
+    private static final class OverlayEditText extends EditText {
+        private final Paint caretPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float caretWidthPx;
+        private final float caretInsetPx;
+
+        OverlayEditText(Context context) {
+            super(context);
+            caretWidthPx = Math.max(2f, dp(context, 2));
+            caretInsetPx = dp(context, 1);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (this != focusedField || !isShown()) {
+                return;
+            }
+            try {
+                Layout layout = getLayout();
+                Editable editable = getText();
+                if (layout == null || editable == null) {
+                    return;
+                }
+                int sel = getSelectionEnd();
+                if (sel < 0) {
+                    sel = editable.length();
+                }
+                sel = Math.max(0, Math.min(editable.length(), sel));
+                int line = layout.getLineForOffset(sel);
+                float x = getTotalPaddingLeft() + layout.getPrimaryHorizontal(sel);
+                float top = getTotalPaddingTop() + layout.getLineTop(line) + caretInsetPx;
+                float bottom = getTotalPaddingTop() + layout.getLineBottom(line) - caretInsetPx;
+                if (bottom > top) {
+                    caretPaint.setColor(darkMode
+                            ? Color.parseColor("#4B8BF5")
+                            : Color.parseColor("#0A66FF"));
+                    canvas.drawRect(x, top, x + caretWidthPx, bottom, caretPaint);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     private static void setFocusedField(EditText field) {
+        EditText previous = focusedField;
         focusedField = field;
         styleFieldBorder(activeShortcutInput, field == activeShortcutInput);
         styleFieldBorder(activePhraseInput, field == activePhraseInput);
+        if (previous != null && previous != field) {
+            previous.invalidate();
+        }
         if (field != null) {
             field.requestFocus();
             Editable text = field.getText();
             if (text != null && field.getSelectionStart() < 0) {
                 field.setSelection(text.length());
             }
+            field.invalidate();
         }
     }
 
@@ -586,8 +924,58 @@ public final class GboardTextShortcutsQuickAddOverlay {
         input.setBackground(drawable);
     }
 
-    private static int resolveHeightAboveKeyboard(InputMethodService service, View decorView) {
-        int screenHeight = service.getResources().getDisplayMetrics().heightPixels;
+    private static OverlayGeometry resolveOverlayGeometry(
+            InputMethodService service, View decorView) {
+        int dmHeight = service.getResources().getDisplayMetrics().heightPixels;
+        int[] decorLoc = new int[2];
+        decorView.getLocationOnScreen(decorLoc);
+        int effectiveScreenHeight = Math.max(dmHeight, decorLoc[1] + decorView.getHeight());
+
+        int topFrameOffset = resolveTopFrameOffset(decorView, decorLoc[1]);
+        int fullSpanTolerance = dp(service, 80);
+
+        int baseAreaTop = -1;
+        View keyboardBase = findKeyboardBaseArea(decorView);
+        if (keyboardBase != null && isCompactKeyboardContainer(
+                keyboardBase, topFrameOffset, effectiveScreenHeight, fullSpanTolerance)) {
+            int[] loc = new int[2];
+            keyboardBase.getLocationOnScreen(loc);
+            if (loc[1] > topFrameOffset && loc[1] < effectiveScreenHeight) {
+                baseAreaTop = loc[1];
+            }
+        }
+
+        int headerTop = -1;
+        View headerHolder = findVisibleHeaderHolder(decorView);
+        if (headerHolder != null) {
+            int[] hLoc = new int[2];
+            headerHolder.getLocationOnScreen(hLoc);
+            if (hLoc[1] > topFrameOffset && hLoc[1] < effectiveScreenHeight) {
+                headerTop = hLoc[1];
+            }
+            // If the Second Toolbar is mounted above keyboard_header_view_holder inside their
+            // vertical LinearLayout parent, include it so the overlay sits cleanly above both.
+            ViewParent parent = headerHolder.getParent();
+            if (parent instanceof LinearLayout ll
+                    && ll.getOrientation() == LinearLayout.VERTICAL
+                    && isCompactKeyboardContainer(
+                            ll, topFrameOffset, effectiveScreenHeight, fullSpanTolerance)) {
+                int[] pLoc = new int[2];
+                ll.getLocationOnScreen(pLoc);
+                if (pLoc[1] > topFrameOffset && pLoc[1] < effectiveScreenHeight) {
+                    headerTop = headerTop > 0 ? Math.min(headerTop, pLoc[1]) : pLoc[1];
+                }
+            }
+        }
+
+        int softKeyboardTop = -1;
+        if (baseAreaTop <= 0 && headerTop <= 0) {
+            softKeyboardTop = findTopmostSoftKeyboardViewTop(
+                    decorView, topFrameOffset, effectiveScreenHeight);
+        }
+
+        int inputAreaTop = -1;
+        int inputAreaHeight = 0;
         View inputArea = service.getWindow() != null
                 ? service.getWindow().findViewById(android.R.id.inputArea)
                 : null;
@@ -595,19 +983,200 @@ public final class GboardTextShortcutsQuickAddOverlay {
                 && inputArea.getHeight() > 0) {
             int[] loc = new int[2];
             inputArea.getLocationOnScreen(loc);
-            if (loc[1] > 0 && loc[1] < screenHeight) {
-                return loc[1];
-            }
-            int byHeight = screenHeight - inputArea.getHeight();
-            if (byHeight > 0) {
-                return byHeight;
+            inputAreaTop = loc[1];
+            inputAreaHeight = inputArea.getHeight();
+        }
+
+        return computeOverlayGeometry(
+                effectiveScreenHeight,
+                topFrameOffset,
+                baseAreaTop,
+                headerTop,
+                softKeyboardTop,
+                inputAreaTop,
+                inputAreaHeight,
+                decorView.getHeight(),
+                fullSpanTolerance);
+    }
+
+    static OverlayGeometry computeOverlayGeometry(
+            int screenHeight,
+            int topFrameOffset,
+            int baseAreaTop,
+            int headerTop,
+            int softKeyboardTop,
+            int inputAreaTop,
+            int inputAreaHeight,
+            int decorHeight,
+            int fullSpanTolerancePx) {
+        int safeTopOffset = Math.max(0, topFrameOffset);
+        int chosenTop = -1;
+        String source = "none";
+
+        if (baseAreaTop > safeTopOffset && baseAreaTop < screenHeight) {
+            chosenTop = baseAreaTop;
+            source = "keyboard-base-area";
+        }
+        if (headerTop > safeTopOffset && headerTop < screenHeight) {
+            if (chosenTop <= 0 || headerTop < chosenTop) {
+                chosenTop = headerTop;
+                source = baseAreaTop > 0 ? "keyboard-holder" : "keyboard-header";
             }
         }
-        int decorHeight = decorView.getHeight();
-        if (decorHeight > 0 && decorHeight < screenHeight) {
-            return screenHeight - decorHeight;
+        if (chosenTop <= 0 && softKeyboardTop > safeTopOffset && softKeyboardTop < screenHeight) {
+            chosenTop = softKeyboardTop;
+            source = "soft-keyboard-view";
+        }
+        if (chosenTop <= 0
+                && inputAreaTop > safeTopOffset + fullSpanTolerancePx
+                && inputAreaTop < screenHeight) {
+            chosenTop = inputAreaTop;
+            source = "inputArea-top";
+        }
+        if (chosenTop <= 0
+                && inputAreaHeight > 0
+                && inputAreaHeight < screenHeight - safeTopOffset - fullSpanTolerancePx) {
+            chosenTop = screenHeight - inputAreaHeight;
+            source = "inputArea-height";
+        }
+        if (chosenTop <= 0
+                && decorHeight > 0
+                && decorHeight < screenHeight - safeTopOffset - fullSpanTolerancePx) {
+            chosenTop = screenHeight - decorHeight;
+            source = "decor-height";
+        }
+
+        int available = chosenTop > safeTopOffset ? (chosenTop - safeTopOffset) : 0;
+        return new OverlayGeometry(available, safeTopOffset, chosenTop, source);
+    }
+
+    private static boolean isCompactKeyboardContainer(
+            View view, int topFrameOffset, int screenHeight, int fullSpanTolerancePx) {
+        if (view == null || view.getVisibility() != View.VISIBLE || !view.isShown()) {
+            return false;
+        }
+        int h = view.getHeight();
+        return view.getWidth() > 0
+                && h > 0
+                && h < screenHeight - topFrameOffset - fullSpanTolerancePx;
+    }
+
+    private static int resolveTopFrameOffset(View decorView, int decorScreenTop) {
+        try {
+            Rect frame = new Rect();
+            decorView.getWindowVisibleDisplayFrame(frame);
+            if (frame.top > 0) {
+                return frame.top;
+            }
+        } catch (Throwable ignored) {
+        }
+        int statusBar = resolveStatusBarHeight(decorView.getContext());
+        if (decorScreenTop > 0 && decorScreenTop <= statusBar * 2) {
+            return decorScreenTop;
         }
         return 0;
+    }
+
+    private static View findKeyboardBaseArea(View root) {
+        View docked = findTaggedVisibleView(root, DOCKED_KEYBOARD_TAG, true);
+        if (docked != null) {
+            return docked;
+        }
+        return findTaggedVisibleView(root, KEYBOARD_BASE_TAG_FRAGMENT, false);
+    }
+
+    private static View findTaggedVisibleView(View view, String target, boolean exact) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        Object tag = view.getTag();
+        if (tag instanceof String s
+                && view.getWidth() > 0
+                && view.getHeight() > 0
+                && (exact ? target.equals(s) : s.contains(target))) {
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findTaggedVisibleView(group.getChildAt(i), target, exact);
+                if (match != null) {
+                    return match;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static View findVisibleHeaderHolder(View root) {
+        if (root == null) {
+            return null;
+        }
+        int cachedId = cachedHeaderHolderId;
+        if (cachedId != 0) {
+            View found = root.findViewById(cachedId);
+            if (found != null && found.getVisibility() == View.VISIBLE
+                    && found.getHeight() > 0 && isHeaderHolderView(found)) {
+                return found;
+            }
+        }
+        return findHeaderHolderRecursive(root, 0);
+    }
+
+    private static View findHeaderHolderRecursive(View view, int depth) {
+        if (view == null || depth > 20 || view.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (view.getHeight() > 0 && isHeaderHolderView(view)) {
+            cachedHeaderHolderId = view.getId();
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findHeaderHolderRecursive(group.getChildAt(i), depth + 1);
+                if (match != null) {
+                    return match;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isHeaderHolderView(View view) {
+        int id = view.getId();
+        if (id == View.NO_ID) {
+            return false;
+        }
+        try {
+            return HEADER_HOLDER_ID_NAME.equals(view.getResources().getResourceEntryName(id));
+        } catch (Resources.NotFoundException ignored) {
+            return false;
+        }
+    }
+
+    private static int findTopmostSoftKeyboardViewTop(
+            View view, int topFrameOffset, int screenHeight) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return -1;
+        }
+        int best = -1;
+        String cls = view.getClass().getSimpleName();
+        if (cls != null && cls.contains("SoftKeyboardView") && view.getHeight() > 0) {
+            int[] loc = new int[2];
+            view.getLocationOnScreen(loc);
+            if (loc[1] > topFrameOffset && loc[1] < screenHeight) {
+                best = loc[1];
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                int childTop = findTopmostSoftKeyboardViewTop(
+                        group.getChildAt(i), topFrameOffset, screenHeight);
+                if (childTop > 0 && (best <= 0 || childTop < best)) {
+                    best = childTop;
+                }
+            }
+        }
+        return best;
     }
 
     private static int resolveStatusBarHeight(Context ctx) {
@@ -647,6 +1216,13 @@ public final class GboardTextShortcutsQuickAddOverlay {
         button.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(rippleColor), shape, shape));
         return button;
+    }
+
+    private static void logDiag(String message) {
+        if (!GboardLogManager.isEnabled()) {
+            return;
+        }
+        GboardLogManager.log("TextShortcuts", message);
     }
 
     private static String text(Context ctx, int resId) {
