@@ -49,6 +49,10 @@ public final class VoiceSettings {
     public static final String KEY_COPY_TO_CLIPBOARD = "copy_dictation_to_clipboard";
     public static final String KEY_SHOW_HISTORY_BUTTON = "show_history_quick_button";
     public static final String KEY_DICTATION_HISTORY = "dictation_history_json";
+    public static final String KEY_IOS_EMOJI_ENABLED = "ios_emoji_enabled";
+    public static final String KEY_IOS_SOUNDS_ENABLED = "ios_sounds_enabled";
+    public static final String KEY_IOS_SOUNDS_VOLUME = "ios_sounds_volume";
+    public static final String KEY_MIC_SENSITIVITY = "mic_sensitivity";
     private static final int MAX_HISTORY_ENTRIES = 100;
 
     public static final class HistoryEntry {
@@ -68,7 +72,8 @@ public final class VoiceSettings {
     }
 
     public static String getProvider(Context ctx) {
-        return prefs(ctx).getString(KEY_PROVIDER, PROVIDER_GIGAAM_DEV);
+        String configured = prefs(ctx).getString(KEY_PROVIDER, PROVIDER_GIGAAM_DEV);
+        return VoiceFeatures.resolveEffectiveProvider(ctx, configured);
     }
 
     public static void setProvider(Context ctx, String provider) {
@@ -281,7 +286,47 @@ public final class VoiceSettings {
         prefs(ctx).edit().remove(KEY_DICTATION_HISTORY).apply();
     }
 
+    public static boolean isIosEmojiEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_IOS_EMOJI_ENABLED, true);
+    }
+
+    public static void setIosEmojiEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_IOS_EMOJI_ENABLED, enabled).apply();
+    }
+
+    public static boolean isIosSoundsEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_IOS_SOUNDS_ENABLED, true);
+    }
+
+    public static void setIosSoundsEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_IOS_SOUNDS_ENABLED, enabled).apply();
+    }
+
+    public static int getIosSoundsVolume(Context ctx) {
+        return Math.max(0, Math.min(100, prefs(ctx).getInt(KEY_IOS_SOUNDS_VOLUME, 50)));
+    }
+
+    public static String getMicSensitivity(Context ctx) {
+        String v = prefs(ctx).getString(KEY_MIC_SENSITIVITY, StreamSpeechGate.SENSITIVITY_AUTO);
+        if (StreamSpeechGate.SENSITIVITY_HIGH.equals(v) || StreamSpeechGate.SENSITIVITY_LOW.equals(v)) {
+            return v;
+        }
+        return StreamSpeechGate.SENSITIVITY_AUTO;
+    }
+
+    public static void setMicSensitivity(Context ctx, String sensitivity) {
+        String clean = StreamSpeechGate.SENSITIVITY_HIGH.equals(sensitivity)
+                || StreamSpeechGate.SENSITIVITY_LOW.equals(sensitivity)
+                ? sensitivity
+                : StreamSpeechGate.SENSITIVITY_AUTO;
+        prefs(ctx).edit().putString(KEY_MIC_SENSITIVITY, clean).apply();
+    }
+
+    public static void setIosSoundsVolume(Context ctx, int volumePct) {
+        prefs(ctx).edit().putInt(KEY_IOS_SOUNDS_VOLUME, Math.max(0, Math.min(100, volumePct))).apply();
+    }
+
     public static boolean isInterceptEnabled(Context ctx) {
-        return !PROVIDER_STOCK.equals(getProvider(ctx));
+        return VoiceFeatures.hasVoiceCore(ctx) && !PROVIDER_STOCK.equals(getProvider(ctx));
     }
 }

@@ -12,8 +12,10 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.inputmethodservice.InputMethodService;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.WindowInsets;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -105,7 +107,11 @@ public final class VoiceDictationOverlay {
                 root.setOrientation(LinearLayout.VERTICAL);
                 root.setClickable(true);
                 root.setFocusable(false);
-                root.setPadding(dp(ims, 14), dp(ims, 10), dp(ims, 14), dp(ims, 10));
+                final int basePadH = dp(ims, 14);
+                final int basePadTop = dp(ims, 10);
+                final int basePadBottom = dp(ims, 10);
+                int bottomInset = resolveBottomNavInset(ims, decor, host);
+                root.setPadding(basePadH, basePadTop, basePadH, basePadBottom + bottomInset);
 
                 GradientDrawable rootBg = new GradientDrawable();
                 rootBg.setColor(bgCol);
@@ -128,18 +134,21 @@ public final class VoiceDictationOverlay {
                 switcherRow.setGravity(Gravity.CENTER_VERTICAL);
                 switcherRow.setPadding(0, dp(ims, 6), 0, dp(ims, 2));
 
-                String[][] quickProviders = {
-                        {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM"},
-                        {VoiceSettings.PROVIDER_TINYASR, "TinyASR"},
-                        {VoiceSettings.PROVIDER_ELEVENLABS, "ElevenLabs"},
-                        {VoiceSettings.PROVIDER_DEEPGRAM, "Deepgram"},
-                        {VoiceSettings.PROVIDER_GROQ, "Groq"}
-                };
-                for (int i = 0; i < quickProviders.length; i++) {
-                    final String pid = quickProviders[i][0];
+                java.util.List<String[]> quickProviders = new java.util.ArrayList<>();
+                if (VoiceFeatures.hasGigaAmEngine(ims)) {
+                    quickProviders.add(new String[]{VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM"});
+                }
+                if (VoiceFeatures.hasTinyAsrEngine(ims)) {
+                    quickProviders.add(new String[]{VoiceSettings.PROVIDER_TINYASR, "TinyASR"});
+                }
+                quickProviders.add(new String[]{VoiceSettings.PROVIDER_ELEVENLABS, "ElevenLabs"});
+                quickProviders.add(new String[]{VoiceSettings.PROVIDER_DEEPGRAM, "Deepgram"});
+                quickProviders.add(new String[]{VoiceSettings.PROVIDER_GROQ, "Groq"});
+                for (int i = 0; i < quickProviders.size(); i++) {
+                    final String pid = quickProviders.get(i)[0];
                     boolean active = pid.equals(provider);
                     TextView chip = new TextView(ims);
-                    chip.setText(quickProviders[i][1]);
+                    chip.setText(quickProviders.get(i)[1]);
                     chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                     chip.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
                     chip.setTextColor(active ? Color.WHITE : fgCol);
@@ -215,11 +224,12 @@ public final class VoiceDictationOverlay {
                         ? (streamMode ? "Стрим" : "По кнопке")
                         : "Облако");
                 modePill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                modePill.setTextColor(subCol);
+                modePill.setTextColor(localStreamSupported ? COLOR_DONE_BLUE : subCol);
                 modePill.setTypeface(Typeface.DEFAULT_BOLD);
                 modePill.setSingleLine(true);
                 modePill.setPadding(dp(ims, 8), dp(ims, 5), dp(ims, 8), dp(ims, 5));
-                modePill.setBackground(pill(ims, cardCol, strokeCol, 12));
+                modePill.setBackground(pill(ims, cardCol,
+                        localStreamSupported ? COLOR_DONE_BLUE : strokeCol, 12));
                 if (isOffline) {
                     modePill.setClickable(true);
                     modePill.setFocusable(false);
@@ -233,23 +243,27 @@ public final class VoiceDictationOverlay {
                 mpLp.rightMargin = dp(ims, 6);
                 topBar.addView(modePill, mpLp);
 
-                TextView targetPill = new TextView(ims);
-                targetPill.setText(directEditorInsert ? "В поле" : "В окно");
-                targetPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                targetPill.setTextColor(directEditorInsert ? COLOR_DONE_BLUE : subCol);
-                targetPill.setTypeface(Typeface.DEFAULT_BOLD);
-                targetPill.setSingleLine(true);
-                targetPill.setPadding(dp(ims, 8), dp(ims, 5), dp(ims, 8), dp(ims, 5));
-                targetPill.setBackground(pill(ims, cardCol,
-                        directEditorInsert ? COLOR_DONE_BLUE : strokeCol, 12));
-                targetPill.setClickable(true);
-                targetPill.setFocusable(false);
-                targetPill.setOnClickListener(v -> {
-                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    VoiceRuntime.toggleInsertTargetFromOverlay();
-                });
-                topBar.addView(targetPill, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                // Show "→ В поле / → В окно" ONLY during live streaming, where it actually
+                // chooses whether words type straight into the editor or into the preview box.
+                if (localStreamSupported) {
+                    TextView targetPill = new TextView(ims);
+                    targetPill.setText(directEditorInsert ? "→ В поле" : "→ В окно");
+                    targetPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                    targetPill.setTextColor(directEditorInsert ? COLOR_DONE_BLUE : subCol);
+                    targetPill.setTypeface(Typeface.DEFAULT_BOLD);
+                    targetPill.setSingleLine(true);
+                    targetPill.setPadding(dp(ims, 8), dp(ims, 5), dp(ims, 8), dp(ims, 5));
+                    targetPill.setBackground(pill(ims, cardCol,
+                            directEditorInsert ? COLOR_DONE_BLUE : strokeCol, 12));
+                    targetPill.setClickable(true);
+                    targetPill.setFocusable(false);
+                    targetPill.setOnClickListener(v -> {
+                        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        VoiceRuntime.toggleInsertTargetFromOverlay();
+                    });
+                    topBar.addView(targetPill, new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                }
 
                 View spacer = new View(ims);
                 topBar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
@@ -288,8 +302,8 @@ public final class VoiceDictationOverlay {
                 center.setGravity(Gravity.CENTER);
                 LinearLayout.LayoutParams centerLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                centerLp.topMargin = dp(ims, 8);
-                centerLp.bottomMargin = dp(ims, 10);
+                centerLp.topMargin = dp(ims, 6);
+                centerLp.bottomMargin = dp(ims, 8);
 
                 boolean showModalPreviewBox = !directEditorInsert;
                 if (showModalPreviewBox) {
@@ -301,6 +315,9 @@ public final class VoiceDictationOverlay {
                     previewBg.setColor(previewBgCol);
                     previewBg.setCornerRadius(dp(ims, 12));
                     previewScroll.setBackground(previewBg);
+                    if (!localStreamSupported) {
+                        previewScroll.setVisibility(View.GONE);
+                    }
 
                     TextView preview = new TextView(ims);
                     preview.setTag(TAG_PREVIEW);
@@ -316,8 +333,8 @@ public final class VoiceDictationOverlay {
                     previewScroll.addView(preview, new FrameLayout.LayoutParams(
                             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
                     LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT, dp(ims, 68));
-                    previewLp.bottomMargin = dp(ims, 8);
+                            LinearLayout.LayoutParams.MATCH_PARENT, dp(ims, 52));
+                    previewLp.bottomMargin = dp(ims, 6);
                     center.addView(previewScroll, previewLp);
                 }
 
@@ -470,9 +487,23 @@ public final class VoiceDictationOverlay {
                 panelLp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
                 modal.addView(root, panelLp);
 
+                modal.setOnApplyWindowInsetsListener((v, insets) -> {
+                    int dynInset = Math.max(
+                            extractNavBottomInset(insets) - host.getPaddingBottom(),
+                            resolveBottomNavInset(ims, decor, host));
+                    root.setPadding(basePadH, basePadTop, basePadH, basePadBottom + Math.max(0, dynInset));
+                    return insets;
+                });
                 host.addView(modal, new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
                 modal.bringToFront();
+                modal.requestApplyInsets();
+                modal.post(() -> {
+                    int postInset = resolveBottomNavInset(ims, decor, host);
+                    if (postInset > 0) {
+                        root.setPadding(basePadH, basePadTop, basePadH, basePadBottom + postInset);
+                    }
+                });
             } catch (Throwable ignored) {}
         });
     }
@@ -642,6 +673,93 @@ public final class VoiceDictationOverlay {
         FrameLayout.LayoutParams containerLp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
         host.addView(container, containerLp);
+    }
+
+    private static int extractNavBottomInset(WindowInsets insets) {
+        if (insets == null) return 0;
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                int nav = insets.getInsets(
+                        WindowInsets.Type.navigationBars()
+                                | WindowInsets.Type.tappableElement()
+                                | WindowInsets.Type.displayCutout()).bottom;
+                if (nav > 0) return nav;
+                return insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+            }
+            if (Build.VERSION.SDK_INT >= 23) {
+                return insets.getSystemWindowInsetBottom();
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    private static int resolveBottomNavInset(InputMethodService ims, ViewGroup decor, FrameLayout host) {
+        int hostPadBottom = host != null ? Math.max(0, host.getPaddingBottom()) : 0;
+        int inset = 0;
+        try {
+            if (Build.VERSION.SDK_INT >= 23) {
+                if (decor != null) {
+                    inset = Math.max(inset, extractNavBottomInset(decor.getRootWindowInsets()));
+                }
+                if (host != null) {
+                    inset = Math.max(inset, extractNavBottomInset(host.getRootWindowInsets()));
+                }
+            }
+        } catch (Throwable ignored) {}
+        int effectiveInset = Math.max(0, inset - hostPadBottom);
+
+        // Also measure gap between Gboard's own docked keyboard body and the bottom of host:
+        // on Android 15+ edge-to-edge IME windows, inputArea reaches the physical screen bottom
+        // while Gboard's keyboard_body_view_holder stops right above the 3-button/gesture nav bar.
+        if (host != null && host.getHeight() > 0) {
+            int[] hostLoc = new int[2];
+            host.getLocationOnScreen(hostLoc);
+            int hostInnerBottom = hostLoc[1] + host.getHeight() - hostPadBottom;
+            int kbBottom = findPriorityViewBottom(host, new String[]{
+                    "keyboard_body_view_holder",
+                    "key_pos_space",
+                    "keyboard_area",
+                    "keyboard_holder"
+            });
+            if (kbBottom > 0) {
+                int kbGap = hostInnerBottom - kbBottom;
+                if (kbGap > 0 && kbGap <= dp(ims, 96)) {
+                    effectiveInset = Math.max(effectiveInset, kbGap);
+                }
+            }
+        }
+        return effectiveInset;
+    }
+
+    private static int findPriorityViewBottom(View root, String[] namesInPriorityOrder) {
+        for (String targetName : namesInPriorityOrder) {
+            int found = findSingleNamedViewBottom(root, targetName);
+            if (found > 0) return found;
+        }
+        return -1;
+    }
+
+    private static int findSingleNamedViewBottom(View root, String targetName) {
+        if (root == null || !root.isShown() || root.getHeight() <= 0) return -1;
+        int id = root.getId();
+        if (id != View.NO_ID) {
+            try {
+                String entry = root.getResources().getResourceEntryName(id);
+                if (targetName.equals(entry)) {
+                    int[] loc = new int[2];
+                    root.getLocationOnScreen(loc);
+                    return loc[1] + root.getHeight();
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                int found = findSingleNamedViewBottom(vg.getChildAt(i), targetName);
+                if (found > 0) return found;
+            }
+        }
+        return -1;
     }
 
     private static int findKeyboardTopInHost(InputMethodService ims, FrameLayout host) {

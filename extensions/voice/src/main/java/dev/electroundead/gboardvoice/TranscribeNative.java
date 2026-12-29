@@ -62,7 +62,7 @@ public final class TranscribeNative {
             throw new IllegalStateException("Нативная библиотека transcribe.cpp не загружена: " + getLibraryError());
         }
         if (modelFile == null || !modelFile.isFile()) {
-            throw new IllegalStateException("Файл модели GigaAM-Dev не найден");
+            throw new IllegalStateException("Файл модели GigaAM не найден");
         }
         if (pcm == null || pcm.length == 0) return "";
         int effectiveThreads = Math.max(1, Math.min(8, threads));
