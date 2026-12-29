@@ -708,6 +708,7 @@ public final class TinyAsrModelManager {
             }
             lastFile = modelTarget;
         }
+        TinyAsrNative.unload();
         return lastFile;
     }
 
