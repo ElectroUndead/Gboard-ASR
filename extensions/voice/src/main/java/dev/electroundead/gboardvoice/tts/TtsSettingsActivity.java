@@ -72,23 +72,33 @@ public final class TtsSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        requestWindowFeature(Window.FEATURE_NO_TITLE);
-        initPalette();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            getWindow().setStatusBarColor(colorBg);
-            getWindow().setNavigationBarColor(colorBg);
+        try {
+            requestWindowFeature(Window.FEATURE_NO_TITLE);
+            initPalette();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                getWindow().setStatusBarColor(colorBg);
+                getWindow().setNavigationBarColor(colorBg);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !isDark) {
+                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            }
+            buildUi();
+        } catch (Throwable t) {
+            android.util.Log.e("GboardTts", "TtsSettingsActivity onCreate failed", t);
+            Toast.makeText(this, "Ошибка открытия Студии TTS: " + t.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+            finish();
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !isDark) {
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-        }
-        buildUi();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         if (refreshAll != null) {
-            refreshAll.run();
+            try {
+                refreshAll.run();
+            } catch (Throwable t) {
+                android.util.Log.w("GboardTts", "TtsSettingsActivity refresh failed", t);
+            }
         }
     }
 
@@ -969,8 +979,14 @@ public final class TtsSettingsActivity extends Activity {
     private void selectEngine(String engineValue) {
         VoiceSettings.setTtsEngine(this, engineValue);
         VoiceSettings.setTtsVoice(this, "");
-        TtsBridge.shutdown();
-        if (refreshAll != null) refreshAll.run();
+        TtsBridge.shutdownAsync();
+        if (refreshAll != null) {
+            try {
+                refreshAll.run();
+            } catch (Throwable t) {
+                android.util.Log.w("GboardTts", "refreshAll failed after selectEngine", t);
+            }
+        }
     }
 
     private static String shortEngineTitle(TtsBridge.EngineEntry eng) {

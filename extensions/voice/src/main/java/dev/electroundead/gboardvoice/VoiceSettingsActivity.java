@@ -430,7 +430,13 @@ public final class VoiceSettingsActivity extends Activity {
                     TONE_PRIMARY,
                     "Студия озвучки (TTS)",
                     "",
-                    () -> startActivity(new Intent(this, TtsSettingsActivity.class)));
+                    () -> {
+                        try {
+                            startActivity(new Intent(this, TtsSettingsActivity.class));
+                        } catch (Throwable t) {
+                            Toast.makeText(this, "Не удалось открыть Студию TTS", Toast.LENGTH_SHORT).show();
+                        }
+                    });
             applyExpressiveGroupCorners(dictationCard);
             root.addView(dictationCard);
 

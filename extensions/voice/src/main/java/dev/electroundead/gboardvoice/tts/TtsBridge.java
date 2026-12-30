@@ -17,6 +17,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -50,6 +51,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Bridge between Gboard ASR and Android TextToSpeech engines (including MyTTS
@@ -81,6 +84,7 @@ public final class TtsBridge {
     private static final long SPEAK_GRACE_MS = 900L;
     private static final long INIT_TIMEOUT_MS = 6000L;
     private static final String MENU_OVERLAY_TAG = "gboard_tts_quick_menu_overlay";
+    private static final ExecutorService TTS_IO_EXEC = Executors.newSingleThreadExecutor();
     private static volatile Handler sMainHandler;
 
     private static void postMain(Runnable r) {
@@ -252,21 +256,24 @@ public final class TtsBridge {
             String selfPkg = context.getPackageName();
             if (services != null) {
                 for (ResolveInfo ri : services) {
-                    if (ri == null || ri.serviceInfo == null) continue;
-                    String pkg = ri.serviceInfo.packageName;
-                    if (pkg == null || pkg.equals(selfPkg) || !seen.add(pkg)) continue;
-                    CharSequence labelCs = ri.loadLabel(pm);
-                    String label = labelCs != null ? labelCs.toString().trim() : "";
-                    if (label.isEmpty() && ri.serviceInfo.applicationInfo != null) {
-                        CharSequence appLabel = ri.serviceInfo.applicationInfo.loadLabel(pm);
-                        if (appLabel != null) label = appLabel.toString().trim();
+                    try {
+                        if (ri == null || ri.serviceInfo == null) continue;
+                        String pkg = ri.serviceInfo.packageName;
+                        if (pkg == null || pkg.equals(selfPkg) || !seen.add(pkg)) continue;
+                        CharSequence labelCs = ri.loadLabel(pm);
+                        String label = labelCs != null ? labelCs.toString().trim() : "";
+                        if (label.isEmpty() && ri.serviceInfo.applicationInfo != null) {
+                            CharSequence appLabel = ri.serviceInfo.applicationInfo.loadLabel(pm);
+                            if (appLabel != null) label = appLabel.toString().trim();
+                        }
+                        if (label.isEmpty()) label = pkg;
+                        boolean isMyTts = MYTTS_PACKAGE.equals(pkg);
+                        if (isMyTts && !label.toLowerCase(Locale.ROOT).contains("mytts")) {
+                            label = "MyTTS";
+                        }
+                        result.add(new EngineEntry(pkg, label, isMyTts));
+                    } catch (Throwable ignored) {
                     }
-                    if (label.isEmpty()) label = pkg;
-                    boolean isMyTts = MYTTS_PACKAGE.equals(pkg);
-                    if (isMyTts && !label.toLowerCase(Locale.ROOT).contains("mytts")) {
-                        label = "MyTTS";
-                    }
-                    result.add(new EngineEntry(pkg, label, isMyTts));
                 }
             }
             Collections.sort(result, (a, b) -> {
@@ -309,7 +316,21 @@ public final class TtsBridge {
         return mode;
     }
 
-    /** Loads available voices from the currently configured TTS engine asynchronously. */
+    /** True when Android's system default TTS engine is set to our own package (avoid self-binding loop). */
+    static boolean isSelfSystemDefaultEngine(Context context) {
+        if (context == null) return false;
+        try {
+            String selfPkg = context.getPackageName();
+            if (selfPkg == null || selfPkg.isEmpty()) return false;
+            String sysDefault = Settings.Secure.getString(
+                    context.getContentResolver(), "tts_default_synth");
+            return selfPkg.equals(sysDefault);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Loads available voices from the currently configured TTS engine asynchronously off the UI thread. */
     public static void loadAvailableVoices(Context context, VoicesCallback callback) {
         if (callback == null) return;
         if (context == null) {
@@ -320,34 +341,47 @@ public final class TtsBridge {
         if (appCtx == null) appCtx = context;
         rememberContext(appCtx);
 
-        String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(appCtx));
-        boolean hasMyTts = isMyTtsInstalled(appCtx);
-        String targetEngine = resolveTargetEnginePackage(mode, hasMyTts);
-        if (targetEngine != null && !isPackageInstalled(appCtx, targetEngine)) {
-            targetEngine = null;
-        }
-        String targetKey = targetEngine != null ? targetEngine : "";
-        boolean allowFallback = ENGINE_AUTO.equals(mode) && targetEngine != null;
+        final Context ctxRef = appCtx;
+        TTS_IO_EXEC.execute(() -> {
+            try {
+                String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(ctxRef));
+                boolean hasMyTts = isMyTtsInstalled(ctxRef);
+                String targetEngine = resolveTargetEnginePackage(mode, hasMyTts);
+                String selfPkg = ctxRef.getPackageName();
+                if (targetEngine != null && (targetEngine.equals(selfPkg) || !isPackageInstalled(ctxRef, targetEngine))) {
+                    targetEngine = null;
+                }
+                if (targetEngine == null && isSelfSystemDefaultEngine(ctxRef)) {
+                    postMain(() -> callback.onVoicesLoaded(Collections.emptyList()));
+                    return;
+                }
+                String targetKey = targetEngine != null ? targetEngine : "";
+                boolean allowFallback = ENGINE_AUTO.equals(mode) && targetEngine != null;
 
-        synchronized (LOCK) {
-            if (tts != null && boundEngineKey != null && !boundEngineKey.equals(targetKey)) {
-                shutdownLocked();
+                synchronized (LOCK) {
+                    if (tts != null && boundEngineKey != null && !boundEngineKey.equals(targetKey)) {
+                        shutdownLocked();
+                    }
+                    if (isInitStalledLocked()) {
+                        Log.w(TAG, "TTS init timed out for engine=" + boundEngineKey + ", resetting");
+                        shutdownLocked();
+                    }
+                    if (tts != null && ttsReady) {
+                        List<VoiceEntry> voices = snapshotVoicesLocked();
+                        postMain(() -> callback.onVoicesLoaded(voices));
+                        return;
+                    }
+                    pendingVoiceCallbacks.add(callback);
+                    allowFallbackOnError = allowFallback;
+                    if (!ttsInitializing) {
+                        initLocked(ctxRef, targetEngine);
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "loadAvailableVoices failed", t);
+                postMain(() -> callback.onVoicesLoaded(Collections.emptyList()));
             }
-            if (isInitStalledLocked()) {
-                Log.w(TAG, "TTS init timed out for engine=" + boundEngineKey + ", resetting");
-                shutdownLocked();
-            }
-            if (tts != null && ttsReady) {
-                List<VoiceEntry> voices = snapshotVoicesLocked();
-                postMain(() -> callback.onVoicesLoaded(voices));
-                return;
-            }
-            pendingVoiceCallbacks.add(callback);
-            allowFallbackOnError = allowFallback;
-            if (!ttsInitializing) {
-                initLocked(appCtx, targetEngine);
-            }
-        }
+        });
     }
 
     private static List<VoiceEntry> snapshotVoicesLocked() {
@@ -547,8 +581,19 @@ public final class TtsBridge {
         }
 
         String targetEngine = resolveTargetEnginePackage(mode, hasMyTts);
-        if (targetEngine != null && !isPackageInstalled(appCtx, targetEngine)) {
+        String selfPkg = appCtx.getPackageName();
+        if (targetEngine != null && (targetEngine.equals(selfPkg) || !isPackageInstalled(appCtx, targetEngine))) {
             targetEngine = null;
+        }
+        if (targetEngine == null && isSelfSystemDefaultEngine(appCtx)) {
+            if (SileroTtsEngine.isInstalled(appCtx)) {
+                return speakViaBuiltinSilero(appCtx, prepared);
+            }
+            if (SherpaTtsEngine.hasAnyInstalledVoice(appCtx)) {
+                return speakViaBuiltinSherpa(appCtx, prepared);
+            }
+            showToast(appCtx, "Скачайте RuVoice/Piper или выберите другой движок TTS");
+            return false;
         }
         String targetKey = targetEngine != null ? targetEngine : "";
         boolean allowFallback = ENGINE_AUTO.equals(mode) && targetEngine != null;
@@ -787,8 +832,28 @@ public final class TtsBridge {
         }
 
         String targetEngine = resolveTargetEnginePackage(mode, hasMyTts);
-        if (targetEngine != null && !isPackageInstalled(appCtx, targetEngine)) {
+        String selfPkg = appCtx.getPackageName();
+        if (targetEngine != null && (targetEngine.equals(selfPkg) || !isPackageInstalled(appCtx, targetEngine))) {
             targetEngine = null;
+        }
+        if (targetEngine == null && isSelfSystemDefaultEngine(appCtx)) {
+            List<String> exportChunks = splitIntoChunks(prepared, MAX_CHUNK_CHARS);
+            if (exportChunks.isEmpty()) return false;
+            final Context exportCtx = appCtx;
+            if (SileroTtsEngine.isInstalled(appCtx)) {
+                showToast(appCtx, TtsI18n.tr("Генерация аудио (.m4a)\u2026", "Generating audio (.m4a)\u2026"));
+                SileroTtsEngine.exportChunksToM4aAsync(exportCtx, exportChunks, () -> showToast(exportCtx, TtsI18n.tr(
+                        "Не удалось создать аудио (.m4a)", "Failed to generate audio (.m4a)")));
+                return true;
+            }
+            if (SherpaTtsEngine.hasAnyInstalledVoice(appCtx)) {
+                showToast(appCtx, TtsI18n.tr("Генерация аудио (.m4a)\u2026", "Generating audio (.m4a)\u2026"));
+                SherpaTtsEngine.exportChunksToM4aAsync(exportCtx, exportChunks, () -> showToast(exportCtx, TtsI18n.tr(
+                        "Не удалось создать аудио (.m4a)", "Failed to generate audio (.m4a)")));
+                return true;
+            }
+            showToast(appCtx, "Скачайте RuVoice/Piper или выберите другой движок TTS");
+            return false;
         }
         String targetKey = targetEngine != null ? targetEngine : "";
         boolean allowFallback = ENGINE_AUTO.equals(mode) && targetEngine != null;
@@ -849,6 +914,18 @@ public final class TtsBridge {
         }
         TtsMiniPlayer.hide();
         notifyPlaybackUi(false, 0, 0);
+    }
+
+    /** Non-blocking shutdown suitable for UI-thread engine switching without Binder stalls. */
+    public static void shutdownAsync() {
+        TtsMiniPlayer.hide();
+        notifyPlaybackUi(false, 0, 0);
+        TTS_IO_EXEC.execute(() -> {
+            try {
+                shutdown();
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     public static void shutdown() {
@@ -928,52 +1005,63 @@ public final class TtsBridge {
     }
 
     private static void onTtsInit(Context appCtx, String requestedKey, int status) {
-        synchronized (LOCK) {
-            if (!requestedKey.equals(boundEngineKey) || tts == null) {
-                return;
-            }
-            ttsInitializing = false;
-            Log.i(TAG, "onTtsInit engine=" + requestedKey + " status=" + status);
-            if (status == TextToSpeech.SUCCESS) {
-                ttsReady = true;
-                attachProgressListenerLocked(tts);
-                if (!pendingVoiceCallbacks.isEmpty()) {
-                    List<VoiceEntry> voices = snapshotVoicesLocked();
-                    flushVoiceCallbacksLocked(voices);
-                }
-                ExportJob exp = pendingExport;
-                pendingExport = null;
-                if (exp != null) {
-                    startExportJobLocked(exp);
+        try {
+            synchronized (LOCK) {
+                if (!requestedKey.equals(boundEngineKey) || tts == null) {
                     return;
                 }
-                String textToSpeak = pendingText;
-                pendingText = null;
-                if (textToSpeak != null && !textToSpeak.isEmpty()) {
-                    speakChunksLocked(appCtx, splitIntoChunks(textToSpeak, MAX_CHUNK_CHARS), 0, false);
+                ttsInitializing = false;
+                Log.i(TAG, "onTtsInit engine=" + requestedKey + " status=" + status);
+                if (status == TextToSpeech.SUCCESS) {
+                    ttsReady = true;
+                    attachProgressListenerLocked(tts);
+                    if (!pendingVoiceCallbacks.isEmpty()) {
+                        List<VoiceEntry> voices = snapshotVoicesLocked();
+                        flushVoiceCallbacksLocked(voices);
+                    }
+                    ExportJob exp = pendingExport;
+                    pendingExport = null;
+                    if (exp != null) {
+                        startExportJobLocked(exp);
+                        return;
+                    }
+                    String textToSpeak = pendingText;
+                    pendingText = null;
+                    if (textToSpeak != null && !textToSpeak.isEmpty()) {
+                        speakChunksLocked(appCtx, splitIntoChunks(textToSpeak, MAX_CHUNK_CHARS), 0, false);
+                    }
+                    return;
                 }
-                return;
+                Log.w(TAG, "TTS init failed for engine=" + requestedKey + " status=" + status);
+                String savedPending = pendingText;
+                ExportJob savedExport = pendingExport;
+                List<VoicesCallback> savedVoiceCbs = new ArrayList<>(pendingVoiceCallbacks);
+                pendingVoiceCallbacks.clear();
+                boolean fallback = allowFallbackOnError && !requestedKey.isEmpty();
+                shutdownLocked();
+                if (fallback) {
+                    pendingText = savedPending;
+                    pendingExport = savedExport;
+                    pendingVoiceCallbacks.addAll(savedVoiceCbs);
+                    allowFallbackOnError = false;
+                    initLocked(appCtx, null);
+                    return;
+                }
+                for (VoicesCallback cb : savedVoiceCbs) {
+                    postMain(() -> cb.onVoicesLoaded(Collections.emptyList()));
+                }
             }
-            Log.w(TAG, "TTS init failed for engine=" + requestedKey + " status=" + status);
-            String savedPending = pendingText;
-            ExportJob savedExport = pendingExport;
-            List<VoicesCallback> savedVoiceCbs = new ArrayList<>(pendingVoiceCallbacks);
-            pendingVoiceCallbacks.clear();
-            boolean fallback = allowFallbackOnError && !requestedKey.isEmpty();
-            shutdownLocked();
-            if (fallback) {
-                pendingText = savedPending;
-                pendingExport = savedExport;
-                pendingVoiceCallbacks.addAll(savedVoiceCbs);
-                allowFallbackOnError = false;
-                initLocked(appCtx, null);
-                return;
-            }
-            for (VoicesCallback cb : savedVoiceCbs) {
-                postMain(() -> cb.onVoicesLoaded(Collections.emptyList()));
+            showToast(appCtx, "Не удалось подключиться к TTS-движку");
+        } catch (Throwable t) {
+            Log.e(TAG, "onTtsInit crashed for engine=" + requestedKey, t);
+            synchronized (LOCK) {
+                List<VoicesCallback> savedVoiceCbs = new ArrayList<>(pendingVoiceCallbacks);
+                shutdownLocked();
+                for (VoicesCallback cb : savedVoiceCbs) {
+                    postMain(() -> cb.onVoicesLoaded(Collections.emptyList()));
+                }
             }
         }
-        showToast(appCtx, "Не удалось подключиться к TTS-движку");
     }
 
     private static void flushVoiceCallbacksLocked(List<VoiceEntry> voices) {

@@ -102,4 +102,10 @@ public class TtsBridgeTest {
         assertEquals("en", TtsBridge.detectLocaleForText("Hello world test").getLanguage());
         assertEquals("ru", TtsBridge.detectLocaleForText("Привет world мир").getLanguage());
     }
+
+    @Test
+    public void selfDefaultEngineGuardAndAsyncShutdownHandleNullSafely() {
+        assertFalse(TtsBridge.isSelfSystemDefaultEngine(null));
+        TtsBridge.shutdownAsync();
+    }
 }
