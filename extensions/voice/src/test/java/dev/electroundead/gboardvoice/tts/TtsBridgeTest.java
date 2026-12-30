@@ -107,5 +107,12 @@ public class TtsBridgeTest {
     public void selfDefaultEngineGuardAndAsyncShutdownHandleNullSafely() {
         assertFalse(TtsBridge.isSelfSystemDefaultEngine(null));
         TtsBridge.shutdownAsync();
+
+        assertTrue(TtsBridge.isHiddenSiblingTtsPackage("com.touchtype.swiftkey.beta.modded", "gboardasr.pkg"));
+        assertTrue(TtsBridge.isHiddenSiblingTtsPackage("com.touchtype.swiftkey", "gboardasr.pkg"));
+        assertTrue(TtsBridge.isHiddenSiblingTtsPackage("gboardasr.tinyasr.com.google.android.inputmethod.latin", "gboardasr.pkg"));
+        assertTrue(TtsBridge.isHiddenSiblingTtsPackage("gboardsamsung.com.google.android.inputmethod.latin", "gboardasr.pkg"));
+        assertFalse(TtsBridge.isHiddenSiblingTtsPackage("com.andreykamd.mykeyboard.tts", "gboardasr.pkg"));
+        assertFalse(TtsBridge.isHiddenSiblingTtsPackage("com.google.android.tts", "gboardasr.pkg"));
     }
 }

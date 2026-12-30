@@ -243,6 +243,16 @@ public final class TtsBridge {
         return MYTTS_PACKAGE.equals(resolved);
     }
 
+    /** Filters out self, sibling Gboard-ASR clones, and SwiftKey Reborn (which share built-in RuVoice/Piper). */
+    static boolean isHiddenSiblingTtsPackage(String pkg, String selfPkg) {
+        if (pkg == null || pkg.isEmpty()) return true;
+        if (pkg.equals(selfPkg)) return true;
+        String low = pkg.toLowerCase(Locale.ROOT);
+        return low.startsWith("com.touchtype.swiftkey")
+                || low.startsWith("gboardasr.")
+                || low.startsWith("gboardsamsung.");
+    }
+
     /** Discovers all installed Android TTS engines via {@code android.intent.action.TTS_SERVICE}. */
     public static List<EngineEntry> listInstalledEngines(Context context) {
         List<EngineEntry> result = new ArrayList<>();
@@ -259,7 +269,7 @@ public final class TtsBridge {
                     try {
                         if (ri == null || ri.serviceInfo == null) continue;
                         String pkg = ri.serviceInfo.packageName;
-                        if (pkg == null || pkg.equals(selfPkg) || !seen.add(pkg)) continue;
+                        if (isHiddenSiblingTtsPackage(pkg, selfPkg) || !seen.add(pkg)) continue;
                         CharSequence labelCs = ri.loadLabel(pm);
                         String label = labelCs != null ? labelCs.toString().trim() : "";
                         if (label.isEmpty() && ri.serviceInfo.applicationInfo != null) {
@@ -348,7 +358,7 @@ public final class TtsBridge {
                 boolean hasMyTts = isMyTtsInstalled(ctxRef);
                 String targetEngine = resolveTargetEnginePackage(mode, hasMyTts);
                 String selfPkg = ctxRef.getPackageName();
-                if (targetEngine != null && (targetEngine.equals(selfPkg) || !isPackageInstalled(ctxRef, targetEngine))) {
+                if (targetEngine != null && (isHiddenSiblingTtsPackage(targetEngine, selfPkg) || !isPackageInstalled(ctxRef, targetEngine))) {
                     targetEngine = null;
                 }
                 if (targetEngine == null && isSelfSystemDefaultEngine(ctxRef)) {
@@ -582,7 +592,7 @@ public final class TtsBridge {
 
         String targetEngine = resolveTargetEnginePackage(mode, hasMyTts);
         String selfPkg = appCtx.getPackageName();
-        if (targetEngine != null && (targetEngine.equals(selfPkg) || !isPackageInstalled(appCtx, targetEngine))) {
+        if (targetEngine != null && (isHiddenSiblingTtsPackage(targetEngine, selfPkg) || !isPackageInstalled(appCtx, targetEngine))) {
             targetEngine = null;
         }
         if (targetEngine == null && isSelfSystemDefaultEngine(appCtx)) {
@@ -833,7 +843,7 @@ public final class TtsBridge {
 
         String targetEngine = resolveTargetEnginePackage(mode, hasMyTts);
         String selfPkg = appCtx.getPackageName();
-        if (targetEngine != null && (targetEngine.equals(selfPkg) || !isPackageInstalled(appCtx, targetEngine))) {
+        if (targetEngine != null && (isHiddenSiblingTtsPackage(targetEngine, selfPkg) || !isPackageInstalled(appCtx, targetEngine))) {
             targetEngine = null;
         }
         if (targetEngine == null && isSelfSystemDefaultEngine(appCtx)) {
