@@ -723,13 +723,20 @@ public final class VoiceSettingsActivity extends Activity {
                         i.setType("*/*");
                         startActivityForResult(i, REQ_IMPORT_JSON);
                     });
+            addMenuRow(
+                    backupCard,
+                    VoiceSettingsIcons.ICON_RESET,
+                    TONE_SECONDARY,
+                    "Сбросить все настройки мода",
+                    "Вернуть голос, TTS, панель, YDIC и Gboard Patches к стандарту",
+                    this::showResetAllModSettingsDialog);
             applyExpressiveGroupCorners(backupCard);
             addCollapsibleSection(
                     root,
                     VoiceSettingsIcons.ICON_EXPORT,
                     TONE_PRIMARY,
-                    "Резервная копия (JSON)",
-                    "Экспорт и импорт настроек, ключей и панели",
+                    "Резервная копия и сброс",
+                    "Экспорт/импорт (JSON) и полный сброс настроек мода",
                     backupCard);
         }
 
@@ -2927,6 +2934,39 @@ public final class VoiceSettingsActivity extends Activity {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    private void showResetAllModSettingsDialog() {
+        TextView body = new TextView(this);
+        body.setText("Будут сброшены все настройки Gboard ASR (голос, TTS, панель диктовки, жесты, API-ключи, YDIC, iOS-опции) и настройки Gboard Patches.\n\nСкачанные офлайн-модели (GigaAM, TinyASR, RuVoice, Piper) и словарь YDIC останутся на устройстве.");
+        body.setTextColor(colorTextSecondary);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+
+        LinearLayout actions = makeDialogActionsRow();
+        Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
+        Button resetBtn = makeStyledPill("Сбросить всё", colorBtnDangerBg, colorWarn);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rlp.leftMargin = dp(8);
+        actions.addView(cancelBtn);
+        actions.addView(resetBtn, rlp);
+
+        AlertDialog dlg = createMorpheDialog("Сбросить все настройки мода?", null, body, actions, true);
+        cancelBtn.setOnClickListener(v -> dlg.dismiss());
+        resetBtn.setOnClickListener(v -> {
+            dlg.dismiss();
+            VoiceSettings.resetAllSettings(this);
+            try {
+                Class<?> mgr = Class.forName(
+                        "dev.jason.gboardpatches.extension.settings.GboardPatchesResetManager",
+                        false, getClassLoader());
+                mgr.getMethod("resetAllPatchSettings", Context.class).invoke(null, this);
+            } catch (Throwable ignored) {
+            }
+            Toast.makeText(this, "Все настройки мода сброшены к стандарту", Toast.LENGTH_LONG).show();
+            recreate();
+        });
+        dlg.show();
     }
 
     private void showQuickMenuDialog() {

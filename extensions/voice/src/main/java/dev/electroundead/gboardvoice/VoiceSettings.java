@@ -428,6 +428,23 @@ public final class VoiceSettings {
         prefs(ctx).edit().remove(KEY_PANEL_CONFIG).apply();
     }
 
+    /** Resets all Gboard ASR voice, TTS, panel, YDIC, and iOS mod preferences to defaults (keeps downloaded models). */
+    public static void resetAllSettings(Context ctx) {
+        if (ctx == null) return;
+        try {
+            prefs(ctx).edit().clear().commit();
+        } catch (Throwable ignored) {
+        }
+        try {
+            dev.electroundead.gboardvoice.tts.TtsBridge.shutdownAsync();
+        } catch (Throwable ignored) {
+        }
+        try {
+            TinyAsrNative.unload();
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean isPanelHintSeen(Context ctx) {
         return ctx != null && prefs(ctx).getBoolean(KEY_PANEL_HINT_SEEN, false);
     }

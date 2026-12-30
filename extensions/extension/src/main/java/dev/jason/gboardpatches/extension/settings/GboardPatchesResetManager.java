@@ -215,6 +215,13 @@ public final class GboardPatchesResetManager {
             GboardSpacebarLogoSettings.ensureDefaults(coreCe);
 
             invalidateAllCaches();
+            try {
+                Class<?> voiceSettings = Class.forName(
+                        "dev.electroundead.gboardvoice.VoiceSettings",
+                        false, context.getClassLoader());
+                voiceSettings.getMethod("resetAllSettings", Context.class).invoke(null, context);
+            } catch (Throwable ignored) {
+            }
             return coreOk;
         } catch (Throwable t) {
             Log.w(TAG, "Failed to reset all patch settings", t);
