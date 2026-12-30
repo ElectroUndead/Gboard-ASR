@@ -65,6 +65,7 @@ public final class TtsBridge {
     private static final int MAX_CHUNK_CHARS = 1800;
     private static final int MAX_TOTAL_CHARS = 20000;
     private static final long SPEAK_GRACE_MS = 900L;
+    private static final long INIT_TIMEOUT_MS = 6000L;
     private static volatile Handler sMainHandler;
 
     private static void postMain(Runnable r) {
@@ -83,6 +84,7 @@ public final class TtsBridge {
     private static TextToSpeech tts;
     private static boolean ttsReady = false;
     private static boolean ttsInitializing = false;
+    private static long ttsInitStartedMs = 0L;
     private static String boundEngineKey = null;
     private static String appliedVoiceName = null;
     private static boolean allowFallbackOnError = false;
@@ -275,6 +277,10 @@ public final class TtsBridge {
 
         synchronized (LOCK) {
             if (tts != null && boundEngineKey != null && !boundEngineKey.equals(targetKey)) {
+                shutdownLocked();
+            }
+            if (isInitStalledLocked()) {
+                Log.w(TAG, "TTS init timed out for engine=" + boundEngineKey + ", resetting");
                 shutdownLocked();
             }
             if (tts != null && ttsReady) {
@@ -488,8 +494,12 @@ public final class TtsBridge {
             if (tts != null && boundEngineKey != null && !boundEngineKey.equals(targetKey)) {
                 shutdownLocked();
             }
+            if (isInitStalledLocked()) {
+                Log.w(TAG, "TTS init timed out for engine=" + boundEngineKey + ", resetting");
+                shutdownLocked();
+            }
             if (tts != null && ttsReady) {
-                return speakChunksLocked(appCtx, splitIntoChunks(prepared, MAX_CHUNK_CHARS), 0);
+                return speakChunksLocked(appCtx, splitIntoChunks(prepared, MAX_CHUNK_CHARS), 0, true);
             }
             pendingText = prepared;
             allowFallbackOnError = allowFallback;
@@ -577,6 +587,10 @@ public final class TtsBridge {
             if (tts != null && boundEngineKey != null && !boundEngineKey.equals(targetKey)) {
                 shutdownLocked();
             }
+            if (isInitStalledLocked()) {
+                Log.w(TAG, "TTS init timed out for engine=" + boundEngineKey + ", resetting");
+                shutdownLocked();
+            }
             if (tts != null && ttsReady) {
                 startExportJobLocked(job);
                 return true;
@@ -640,6 +654,7 @@ public final class TtsBridge {
         lastUtteranceId = null;
         ttsReady = false;
         ttsInitializing = false;
+        ttsInitStartedMs = 0L;
         boundEngineKey = null;
         appliedVoiceName = null;
         if (tts != null) {
@@ -655,8 +670,15 @@ public final class TtsBridge {
         }
     }
 
+    private static boolean isInitStalledLocked() {
+        return ttsInitializing
+                && ttsInitStartedMs > 0L
+                && (SystemClock.uptimeMillis() - ttsInitStartedMs) > INIT_TIMEOUT_MS;
+    }
+
     private static void initLocked(Context appCtx, String enginePackage) {
         ttsInitializing = true;
+        ttsInitStartedMs = SystemClock.uptimeMillis();
         ttsReady = false;
         appliedVoiceName = null;
         boundEngineKey = enginePackage != null ? enginePackage : "";
@@ -691,6 +713,7 @@ public final class TtsBridge {
                 return;
             }
             ttsInitializing = false;
+            Log.i(TAG, "onTtsInit engine=" + requestedKey + " status=" + status);
             if (status == TextToSpeech.SUCCESS) {
                 ttsReady = true;
                 attachProgressListenerLocked(tts);
@@ -707,7 +730,7 @@ public final class TtsBridge {
                 String textToSpeak = pendingText;
                 pendingText = null;
                 if (textToSpeak != null && !textToSpeak.isEmpty()) {
-                    speakChunksLocked(appCtx, splitIntoChunks(textToSpeak, MAX_CHUNK_CHARS), 0);
+                    speakChunksLocked(appCtx, splitIntoChunks(textToSpeak, MAX_CHUNK_CHARS), 0, false);
                 }
                 return;
             }
@@ -942,6 +965,10 @@ public final class TtsBridge {
     }
 
     private static boolean speakChunksLocked(Context appCtx, List<String> chunks, int startIndex) {
+        return speakChunksLocked(appCtx, chunks, startIndex, true);
+    }
+
+    private static boolean speakChunksLocked(Context appCtx, List<String> chunks, int startIndex, boolean allowRebind) {
         if (tts == null || !ttsReady || chunks == null || chunks.isEmpty()) return false;
         try {
             applySpeechParamsLocked(appCtx);
@@ -959,11 +986,29 @@ public final class TtsBridge {
                 params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
                 int queueMode = (i == activeChunkIndex) ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
                 int rc = tts.speak(chunks.get(i), queueMode, params, utteranceId);
+                if (i == activeChunkIndex) {
+                    Log.i(TAG, "speak engine=" + boundEngineKey + " chunks=" + chunks.size() + " rc=" + rc);
+                }
                 if (rc == TextToSpeech.SUCCESS) {
                     ok = true;
                 } else if (i == activeChunkIndex) {
+                    if (allowRebind) {
+                        String retryEngine = boundEngineKey;
+                        StringBuilder retryText = new StringBuilder();
+                        for (int j = activeChunkIndex; j < chunks.size(); j++) {
+                            if (retryText.length() > 0) retryText.append(' ');
+                            retryText.append(chunks.get(j));
+                        }
+                        Log.w(TAG, "tts.speak failed rc=" + rc + ", rebinding engine=" + retryEngine);
+                        shutdownLocked();
+                        pendingText = retryText.toString();
+                        initLocked(appCtx, (retryEngine != null && !retryEngine.isEmpty()) ? retryEngine : null);
+                        return true;
+                    }
                     speaking = false;
                     TtsMiniPlayer.hide();
+                    notifyPlaybackUi(false, 0, 0);
+                    showToast(appCtx, "Не удалось озвучить текст");
                     return false;
                 }
             }
