@@ -540,12 +540,33 @@ public final class TinyAsrModelManager {
         return null;
     }
 
+    static String resolveFallbackLanguageForEnabled(List<String> enabledLangs, String layoutLang) {
+        if (enabledLangs == null || enabledLangs.isEmpty()) {
+            return (layoutLang == null || layoutLang.trim().isEmpty()) ? "ru" : layoutLang.trim();
+        }
+        if (layoutLang != null && !layoutLang.trim().isEmpty()) {
+            String norm = layoutLang.trim().replace('_', '-').toLowerCase(Locale.US);
+            int dash = norm.indexOf('-');
+            String base = dash > 0 ? norm.substring(0, dash) : norm;
+            for (String code : enabledLangs) {
+                if (code == null) continue;
+                String low = code.toLowerCase(Locale.US);
+                if (low.equals(norm) || low.equals(base) || low.startsWith(base + "-")) {
+                    return code;
+                }
+            }
+        }
+        return enabledLangs.get(0);
+    }
+
     public static String resolveEffectiveLanguage(Context ctx) {
         String configured = VoiceSettings.getTinyAsrLanguage(ctx);
         if (VoiceSettings.TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(configured)
                 || VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(configured)) {
             String layoutLang = resolveKeyboardLayoutLanguage(ctx);
-            return resolveModelForLanguage(ctx, layoutLang).lang;
+            List<String> enabled = resolveRuntimeEnabledLanguages(ctx);
+            String picked = resolveFallbackLanguageForEnabled(enabled, layoutLang);
+            return resolveModelForLanguage(ctx, picked).lang;
         }
         return resolveModelForLanguage(ctx, configured).lang;
     }

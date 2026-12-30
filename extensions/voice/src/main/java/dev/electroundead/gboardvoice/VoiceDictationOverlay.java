@@ -61,6 +61,7 @@ public final class VoiceDictationOverlay {
     private static final String TAG_PAUSE_ICON = "gigaam_dictation_pause_icon";
     private static final String TAG_COPY_BTN = "gigaam_dictation_copy_btn";
     private static final String TAG_LANG_BTN = "gigaam_dictation_lang_btn";
+    private static final String TAG_HEADER_LANG_PILL = "gigaam_dictation_header_lang_pill";
     private static final String TAG_LANG_SWITCHER_ROW = "gigaam_dictation_lang_row";
     private static final String TAG_PTT_HINT = "gigaam_dictation_ptt_hint";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -172,6 +173,10 @@ public final class VoiceDictationOverlay {
                 View title = modal.findViewWithTag(TAG_TITLE);
                 if (title instanceof TextView) {
                     ((TextView) title).setText(formatProviderShort(ims, provider) + " \u25be");
+                }
+                View headerLangPill = modal.findViewWithTag(TAG_HEADER_LANG_PILL);
+                if (headerLangPill instanceof TextView) {
+                    ((TextView) headerLangPill).setText(formatHeaderLangPillLabel(ims) + " \u25be");
                 }
                 View langBtn = modal.findViewWithTag(TAG_LANG_BTN);
                 if (langBtn instanceof TextView) {
@@ -1105,6 +1110,32 @@ public final class VoiceDictationOverlay {
             });
             pillViews.add(enginePill);
             pillTexts.add(engineLabel);
+
+            String[][] langChoices = VoiceRuntime.getLanguageChoicesForOverlay(ims);
+            if (langChoices.length > 0) {
+                TextView langPill = new TextView(ims);
+                langPill.setTag(TAG_HEADER_LANG_PILL);
+                String langPillBase = formatHeaderLangPillLabel(ims);
+                String langPillLabel = langPillBase + " \u25be";
+                langPill.setText(langPillLabel);
+                langPill.setTextColor(p.accentFill);
+                langPill.setTypeface(Typeface.DEFAULT_BOLD);
+                langPill.setBackground(VoicePanelTheme.makeRipplePill(ims, p.accentSoft, p.accentFill, 1, 12, p.rippleCol));
+                langPill.setClickable(true);
+                langPill.setFocusable(false);
+                langPill.setOnClickListener(v -> {
+                    if (editPreview) return;
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    beginSwitcherTransition(langSwitcher);
+                    engineSwitcher.setVisibility(View.GONE);
+                    enginePill.setText(engineName + " \u25be");
+                    boolean opening = langSwitcher.getVisibility() != View.VISIBLE;
+                    langSwitcher.setVisibility(opening ? View.VISIBLE : View.GONE);
+                    langPill.setText(formatHeaderLangPillLabel(ims) + (opening ? " \u25b4" : " \u25be"));
+                });
+                pillViews.add(langPill);
+                pillTexts.add(langPillLabel);
+            }
 
             TextView modePill = new TextView(ims);
             String modeLabel = isOffline ? (sStreamMode ? "Стрим" : "По кнопке") : "Облако";
@@ -2152,18 +2183,31 @@ public final class VoiceDictationOverlay {
         return scroll;
     }
 
-    private static String formatProviderShort(Context ctx, String provider) {
+    private static String formatHeaderLangPillLabel(Context ctx) {
+        String provider = VoiceSettings.getProvider(ctx);
         if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
             String lang = VoiceSettings.getTinyAsrLanguage(ctx);
             if (VoiceSettings.TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(lang)) {
                 String detected = VoiceRuntime.getDetectedTinyAsrLang();
                 if (detected != null && !detected.isEmpty()) {
-                    return "TinyASR \u00b7 Авто (" + detected.toUpperCase(java.util.Locale.US) + ")";
+                    return "Авто·" + detected.toUpperCase(java.util.Locale.US);
                 }
-                return "TinyASR \u00b7 Авто";
+                return "Авто";
             }
-            if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(lang)) return "TinyASR \u00b7 Раскл.";
-            return "TinyASR \u00b7 " + lang.toUpperCase(java.util.Locale.US);
+            if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(lang)) {
+                return "Раскл.";
+            }
+            int dash = lang.indexOf('-');
+            String base = dash > 0 ? lang.substring(0, dash) : lang;
+            return base.toUpperCase(java.util.Locale.US);
+        }
+        String multi = VoiceModelManager.resolveMultilingualEffectiveLanguage(ctx);
+        return (multi == null || multi.isEmpty()) ? "Авто" : multi.toUpperCase(java.util.Locale.US);
+    }
+
+    private static String formatProviderShort(Context ctx, String provider) {
+        if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
+            return "TinyASR";
         } else if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider)) {
             return "ElevenLabs";
         } else if (VoiceSettings.PROVIDER_DEEPGRAM.equals(provider)) {
@@ -2172,8 +2216,7 @@ public final class VoiceDictationOverlay {
             return "Groq";
         }
         if (VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ctx))) {
-            String lang = VoiceModelManager.resolveMultilingualEffectiveLanguage(ctx);
-            return "GigaAM v2 (" + (lang.isEmpty() ? "авто" : lang) + ")";
+            return "GigaAM v2";
         }
         return "GigaAM";
     }

@@ -130,4 +130,14 @@ public class TinyAsrLidTest {
         assertArrayEquals(new String[]{"uz", "uz-Latn"},
                 TinyAsrModelManager.resolvePackAndLang(withUzZh, withUzZh.get(0), "uz"));
     }
+
+    @Test
+    public void autoFallbackPrefersEnabledBundleOverUnselectedKeyboardLayout() {
+        java.util.List<String> ruUz = java.util.Arrays.asList("ru", "uz-Latn");
+        // Keyboard layout is en_US, which is NOT in RU+UZ bundle -> must fall back to "ru", NOT "en"
+        assertEquals("ru", TinyAsrModelManager.resolveFallbackLanguageForEnabled(ruUz, "en_US"));
+        assertEquals("ru", TinyAsrModelManager.resolveFallbackLanguageForEnabled(ruUz, "ru-RU"));
+        assertEquals("uz-Latn", TinyAsrModelManager.resolveFallbackLanguageForEnabled(ruUz, "uz_UZ"));
+        assertEquals("ru", TinyAsrModelManager.resolveFallbackLanguageForEnabled(ruUz, null));
+    }
 }
