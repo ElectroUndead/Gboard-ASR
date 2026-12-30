@@ -160,6 +160,7 @@ public final class GboardPatchesBackupManagerTest {
             assertTrue(module.getModuleName().chars().allMatch(character -> character < 128));
         }
         assertTrue(ids.contains("gboard-asr.voice"));
+        assertTrue(ids.contains("gboard-patches.ocr"));
     }
 
     @Test
