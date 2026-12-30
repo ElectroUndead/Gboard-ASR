@@ -54,9 +54,11 @@ public final class GboardSymbolFooterOrderSettingsFeatureTest {
             Assert.assertTrue(
                     screen.getSections().get(0).getItems().get(0).getSummary().contains("Стикеры"));
 
-            GboardSymbolFooterOrderSettings.writeHiddenTabs(
-                    preferences,
-                    Collections.singletonList(GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF));
+            preferences.edit()
+                    .putString(
+                            GboardSymbolFooterOrderSettings.PREF_KEY_SYMBOL_FOOTER_HIDDEN,
+                            GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF)
+                    .commit();
             GboardPatchesSettingsContract.Screen screenWithHidden = feature.buildScreen(host);
             Assert.assertTrue(
                     screenWithHidden.getSections().get(0).getItems().get(0).getSummary()
