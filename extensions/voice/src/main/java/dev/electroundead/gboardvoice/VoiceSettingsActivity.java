@@ -971,6 +971,7 @@ public final class VoiceSettingsActivity extends Activity {
         final java.util.LinkedHashSet<String> selected = new java.util.LinkedHashSet<>(
                 TinyAsrModelManager.resolveSelectedLanguages(this));
         if (selected.isEmpty()) selected.add("ru");
+        final String[] preferredPackRef = { VoiceSettings.getTinyAsrPack(this) };
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -1012,6 +1013,15 @@ public final class VoiceSettingsActivity extends Activity {
                         }
                     }
                 }
+                if (matches && presets[i].preferredPackId != null) {
+                    String curPref = (preferredPackRef[0] == null || preferredPackRef[0].isEmpty())
+                            ? "en-ru-uk" : preferredPackRef[0];
+                    if (TinyAsrModelManager.PACK_ID_RU_IT.equals(presets[i].preferredPackId)) {
+                        matches = TinyAsrModelManager.PACK_ID_RU_IT.equals(curPref);
+                    } else if ("en-ru-uk".equals(presets[i].preferredPackId)) {
+                        matches = !TinyAsrModelManager.PACK_ID_RU_IT.equals(curPref);
+                    }
+                }
                 chip.setTextColor(matches ? colorAccent : colorTextPrimary);
                 chip.setBackground(makeRippleBg(matches ? colorBtnPrimaryBg : colorBtnSecondary, dp(14)));
             }
@@ -1035,7 +1045,7 @@ public final class VoiceSettingsActivity extends Activity {
                 }
             }
             java.util.List<TinyAsrModelManager.ModelPack> req =
-                    TinyAsrModelManager.resolveRequiredPacksForLanguages(curList);
+                    TinyAsrModelManager.resolveRequiredPacksForLanguages(curList, preferredPackRef[0]);
             java.util.List<String> missingIds = new ArrayList<>();
             StringBuilder reqNames = new StringBuilder();
             for (int i = 0; i < req.size(); i++) {
@@ -1093,6 +1103,11 @@ public final class VoiceSettingsActivity extends Activity {
                     chip.setOnClickListener(v -> {
                         selected.clear();
                         for (String code : preset.languages) selected.add(code);
+                        if (preset.preferredPackId != null) {
+                            preferredPackRef[0] = preset.preferredPackId;
+                        } else if (TinyAsrModelManager.PACK_ID_RU_IT.equals(preferredPackRef[0])) {
+                            preferredPackRef[0] = "en-ru-uk";
+                        }
                         refreshDialogState.run();
                     });
                     presetChips[idx] = chip;
@@ -1200,7 +1215,7 @@ public final class VoiceSettingsActivity extends Activity {
             java.util.List<String> chosenLangs = new ArrayList<>(selected);
             VoiceSettings.setTinyAsrEnabledLangs(this, chosenLangs);
             java.util.List<TinyAsrModelManager.ModelPack> reqPacks =
-                    TinyAsrModelManager.resolveRequiredPacksForLanguages(chosenLangs);
+                    TinyAsrModelManager.resolveRequiredPacksForLanguages(chosenLangs, preferredPackRef[0]);
             if (!reqPacks.isEmpty()) {
                 VoiceSettings.setTinyAsrPack(this, reqPacks.get(0).id);
             }

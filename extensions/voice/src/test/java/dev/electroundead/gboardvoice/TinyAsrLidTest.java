@@ -104,6 +104,32 @@ public class TinyAsrLidTest {
         assertEquals("en-ru-uk", reqRuKk.get(0).id);
         assertEquals("kk-ky", reqRuKk.get(1).id);
 
+        // Preset RU + IT (alesha-pro/TinyASR-RU-IT) resolves cleanly to en-ru-uk-it when preferred
+        TinyAsrModelManager.ModelPack ruItPack = TinyAsrModelManager.findPack(TinyAsrModelManager.PACK_ID_RU_IT);
+        assertEquals("en-ru-uk-it", ruItPack.id);
+        assertEquals("en-ru-uk-it.tzf", ruItPack.getFileName());
+        assertEquals("https://huggingface.co/alesha-pro/TinyASR-RU-IT/resolve/main/en-ru-uk.tzf.gz",
+                ruItPack.downloadUrl);
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuIt =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(
+                        java.util.Arrays.asList("ru", "en", "uk"), TinyAsrModelManager.PACK_ID_RU_IT);
+        assertEquals(1, reqRuIt.size());
+        assertEquals("en-ru-uk-it", reqRuIt.get(0).id);
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuItStock =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(
+                        java.util.Arrays.asList("ru", "en", "uk"), "en-ru-uk");
+        assertEquals(1, reqRuItStock.size());
+        assertEquals("en-ru-uk", reqRuItStock.get(0).id);
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuItPlusKk =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(
+                        java.util.Arrays.asList("ru", "kk"), TinyAsrModelManager.PACK_ID_RU_IT);
+        assertEquals(2, reqRuItPlusKk.size());
+        assertEquals("en-ru-uk-it", reqRuItPlusKk.get(0).id);
+        assertEquals("kk-ky", reqRuItPlusKk.get(1).id);
+
         // Preset RU + UZ normalizes uz-Latn -> uz for tinylid.bin while keeping uz-Latn for ASR
         java.util.List<String> ruUz = java.util.Arrays.asList("ru", "uz-Latn");
         java.util.List<TinyAsrModelManager.ModelPack> reqUz =

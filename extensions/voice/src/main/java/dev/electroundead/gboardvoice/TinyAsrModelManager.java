@@ -31,12 +31,16 @@ public final class TinyAsrModelManager {
     public static final String VAD_FILE_NAME = "silero_vad.onnx";
     public static final String LID_FILE_NAME = "tinylid.bin";
 
+    public static final String PACK_ID_RU_IT = "en-ru-uk-it";
+
     private static final String BASE_URL_PRIMARY =
             "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/";
     private static final String BASE_URL_FALLBACK =
             "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/";
     private static final String RU_KY_PACK_URL =
             "https://huggingface.co/ElectroUndead/TinyASR-ru-ky/resolve/main/models/ru-ky.tzf.gz";
+    private static final String RU_IT_PACK_URL =
+            "https://huggingface.co/alesha-pro/TinyASR-RU-IT/resolve/main/en-ru-uk.tzf.gz";
 
     private static final long MIN_MODEL_BYTES = 10L * 1024L * 1024L;
     private static final long MIN_VAD_BYTES = 500L * 1024L;
@@ -55,20 +59,27 @@ public final class TinyAsrModelManager {
         public final String label;
         public final String subtitle;
         public final String[] languages;
+        public final String preferredPackId;
 
         public LanguagePreset(String id, String label, String subtitle, String[] languages) {
+            this(id, label, subtitle, languages, null);
+        }
+
+        public LanguagePreset(String id, String label, String subtitle, String[] languages, String preferredPackId) {
             this.id = id;
             this.label = label;
             this.subtitle = subtitle;
             this.languages = languages;
+            this.preferredPackId = preferredPackId;
         }
     }
 
     public static final LanguagePreset[] LANGUAGE_PRESETS = {
-            new LanguagePreset("ru_en", "RU + EN", "~36 МБ · 1 пакет", new String[]{"ru", "en"}),
-            new LanguagePreset("ru_en_uk", "RU + EN + UK", "~36 МБ · 1 пакет", new String[]{"ru", "en", "uk"}),
+            new LanguagePreset("ru_en", "RU + EN", "~36 МБ · 1 пакет", new String[]{"ru", "en"}, "en-ru-uk"),
+            new LanguagePreset("ru_it", "RU + IT (EN/UK)", "~32 МБ · IT-термины", new String[]{"ru", "en", "uk"}, PACK_ID_RU_IT),
+            new LanguagePreset("ru_en_uk", "RU + EN + UK", "~36 МБ · 1 пакет", new String[]{"ru", "en", "uk"}, "en-ru-uk"),
             new LanguagePreset("ru_kk", "RU + KK", "Русский + Казахский (~76 МБ)", new String[]{"ru", "kk"}),
-            new LanguagePreset("ru_ky", "RU + KY", "~36 МБ · 1 пакет", new String[]{"ru", "ky"}),
+            new LanguagePreset("ru_ky", "RU + KY", "~36 МБ · 1 пакет", new String[]{"ru", "ky"}, "ru-ky"),
             new LanguagePreset("ru_en_ky", "RU + EN + KY", "RU + EN + Кыргызский (~76 МБ)", new String[]{"ru", "en", "ky"}),
             new LanguagePreset("ru_uz", "RU + UZ", "Русский + Узбекский (~69 МБ)", new String[]{"ru", "uz-Latn"})
     };
@@ -121,6 +132,10 @@ public final class TinyAsrModelManager {
             new ModelPack("en-ru-uk", "Русский / English / Українська (~36 МБ)",
                     new String[]{"ru", "en", "uk"},
                     new String[]{"Русский (ru)", "English (en)", "Українська (uk)"}),
+            new ModelPack(PACK_ID_RU_IT, "Русский + IT / EN / UK (~32 МБ · alesha-pro)",
+                    new String[]{"ru", "en", "uk"},
+                    new String[]{"Русский (ru)", "English (en)", "Українська (uk)"},
+                    RU_IT_PACK_URL),
             new ModelPack("ru-ky", "Русский / Кыргызча (~36 МБ)",
                     new String[]{"ru", "ky"},
                     new String[]{"Русский (ru)", "Кыргызча (ky)"},
@@ -169,12 +184,17 @@ public final class TinyAsrModelManager {
     private TinyAsrModelManager() {}
 
     public static ModelPack findPack(String packId) {
+        ModelPack exact = findPackExact(packId);
+        return exact != null ? exact : PACKS[0];
+    }
+
+    static ModelPack findPackExact(String packId) {
         if (packId != null) {
             for (ModelPack p : PACKS) {
                 if (p.id.equals(packId)) return p;
             }
         }
-        return PACKS[0];
+        return null;
     }
 
     /** Strictly matches a requested language tag against a pack's supported codes, or returns null. */
@@ -342,6 +362,15 @@ public final class TinyAsrModelManager {
 
     /** Returns the ordered unique ModelPacks required to cover all requested language codes. */
     public static List<ModelPack> resolveRequiredPacksForLanguages(List<String> langs) {
+        return resolveRequiredPacksForLanguages(langs, null);
+    }
+
+    /**
+     * Returns the ordered unique ModelPacks required to cover all requested language codes,
+     * preferring {@code preferredPackId} (e.g. {@link #PACK_ID_RU_IT}) when it covers a language
+     * or the entire requested set.
+     */
+    public static List<ModelPack> resolveRequiredPacksForLanguages(List<String> langs, String preferredPackId) {
         List<String> cleanLangs = new ArrayList<>();
         if (langs != null) {
             for (String code : langs) {
@@ -352,22 +381,23 @@ public final class TinyAsrModelManager {
                 }
             }
         }
+        ModelPack preferred = findPackExact(preferredPackId);
         if (cleanLangs.size() >= 2) {
+            if (preferred != null && packCoversAll(preferred, cleanLangs)) {
+                return Collections.singletonList(preferred);
+            }
             for (ModelPack p : PACKS) {
-                boolean coversAll = true;
-                for (String code : cleanLangs) {
-                    if (matchPackLanguageStrict(p, code) == null) {
-                        coversAll = false;
-                        break;
-                    }
-                }
-                if (coversAll) {
+                if (packCoversAll(p, cleanLangs)) {
                     return Collections.singletonList(p);
                 }
             }
         }
         LinkedHashMap<String, ModelPack> out = new LinkedHashMap<>();
         for (String code : cleanLangs) {
+            if (preferred != null && matchPackLanguageStrict(preferred, code) != null) {
+                out.putIfAbsent(preferred.id, preferred);
+                continue;
+            }
             for (ModelPack p : PACKS) {
                 if (matchPackLanguageStrict(p, code) != null) {
                     out.putIfAbsent(p.id, p);
@@ -376,6 +406,15 @@ public final class TinyAsrModelManager {
             }
         }
         return new ArrayList<>(out.values());
+    }
+
+    private static boolean packCoversAll(ModelPack p, List<String> langs) {
+        for (String code : langs) {
+            if (matchPackLanguageStrict(p, code) == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -465,12 +504,13 @@ public final class TinyAsrModelManager {
 
     public static List<ModelPack> listRequiredPacksForSelectedLanguages(Context ctx) {
         List<String> configured = VoiceSettings.getTinyAsrEnabledLangs(ctx);
+        String preferredPackId = VoiceSettings.getTinyAsrPack(ctx);
         if (!configured.isEmpty()) {
-            List<ModelPack> req = resolveRequiredPacksForLanguages(configured);
+            List<ModelPack> req = resolveRequiredPacksForLanguages(configured, preferredPackId);
             if (!req.isEmpty()) return req;
         }
         List<ModelPack> single = new ArrayList<>(1);
-        single.add(findPack(VoiceSettings.getTinyAsrPack(ctx)));
+        single.add(findPack(preferredPackId));
         return single;
     }
 
@@ -532,7 +572,11 @@ public final class TinyAsrModelManager {
     }
 
     public static String formatSelectedLanguagesBundle(Context ctx) {
-        return formatLanguagesShort(resolveSelectedLanguages(ctx), " + ");
+        String base = formatLanguagesShort(resolveSelectedLanguages(ctx), " + ");
+        if (PACK_ID_RU_IT.equals(VoiceSettings.getTinyAsrPack(ctx))) {
+            return base + " · IT";
+        }
+        return base;
     }
 
     public static ResolvedPackLang resolveModelForLanguage(Context ctx, String requested) {
