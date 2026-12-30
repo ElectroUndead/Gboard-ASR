@@ -912,16 +912,21 @@ public final class VoiceRuntime {
         return x >= 0 && x < key.getWidth() && y >= 0 && y < key.getHeight();
     }
 
+    private static final int TILE_NONE = 0;
+    private static final int TILE_GIGAAM = 1;
+    private static final int TILE_TTS = 2;
+
     private static final android.os.Handler sGigaTileHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private static volatile boolean sGigaTileLongPressConsumed = false;
-    private static volatile boolean sGigaTileTracking = false;
+    private static volatile int sTrackedTileKind = TILE_NONE;
     private static volatile boolean sGigaTileDispatchingCancel = false;
     private static float sGigaTileDownX = 0f;
     private static float sGigaTileDownY = 0f;
     private static java.lang.ref.WeakReference<View> sGigaTileHostRef = new java.lang.ref.WeakReference<>(null);
     private static final Runnable sGigaTileLongPressTask = () -> {
-        if (!sGigaTileTracking) return;
-        sGigaTileTracking = false;
+        int kind = sTrackedTileKind;
+        if (kind == TILE_NONE) return;
+        sTrackedTileKind = TILE_NONE;
         sGigaTileLongPressConsumed = true;
         View host = sGigaTileHostRef.get();
         if (host != null) {
@@ -937,7 +942,11 @@ public final class VoiceRuntime {
                     cancel.recycle();
                 }
             } catch (Throwable ignored) {}
-            openQuickMenu(host.getContext());
+            if (kind == TILE_TTS) {
+                dev.electroundead.gboardvoice.tts.TtsBridge.showQuickMenuFromAccessPoint(host.getContext());
+            } else {
+                openQuickMenu(host.getContext());
+            }
         }
     };
 
@@ -951,34 +960,42 @@ public final class VoiceRuntime {
         } catch (Throwable ignored) {}
     }
 
-    private static boolean hitsGigaTile(View root, MotionEvent event) {
-        if (root == null || event == null) return false;
+    private static int hitToolbarTileKind(View root, MotionEvent event) {
+        if (root == null || event == null) return TILE_NONE;
         int[] rootLoc = new int[2];
         root.getLocationOnScreen(rootLoc);
         float rx = rootLoc[0] + event.getX();
         float ry = rootLoc[1] + event.getY();
-        return findGigaTileAt(root, rx, ry);
+        return findToolbarTileKindAt(root, rx, ry);
     }
 
-    private static boolean findGigaTileAt(View v, float rx, float ry) {
-        if (v == null || v.getVisibility() != View.VISIBLE) return false;
+    private static int matchTileLabel(CharSequence text) {
+        if (text == null) return TILE_NONE;
+        if ("GigaAM".contentEquals(text)) return TILE_GIGAAM;
+        if ("Озвучка".contentEquals(text) || "Read aloud".contentEquals(text)) return TILE_TTS;
+        return TILE_NONE;
+    }
+
+    private static int findToolbarTileKindAt(View v, float rx, float ry) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return TILE_NONE;
         int[] loc = new int[2];
         v.getLocationOnScreen(loc);
         if (rx < loc[0] || rx > loc[0] + v.getWidth() || ry < loc[1] || ry > loc[1] + v.getHeight()) {
-            return false;
+            return TILE_NONE;
         }
-        CharSequence cd = v.getContentDescription();
-        if (cd != null && "GigaAM".contentEquals(cd)) return true;
+        int kind = matchTileLabel(v.getContentDescription());
+        if (kind != TILE_NONE) return kind;
         if (v instanceof android.widget.TextView tv) {
-            CharSequence t = tv.getText();
-            if (t != null && "GigaAM".contentEquals(t)) return true;
+            kind = matchTileLabel(tv.getText());
+            if (kind != TILE_NONE) return kind;
         }
         if (v instanceof android.view.ViewGroup vg) {
             for (int i = vg.getChildCount() - 1; i >= 0; i--) {
-                if (findGigaTileAt(vg.getChildAt(i), rx, ry)) return true;
+                kind = findToolbarTileKindAt(vg.getChildAt(i), rx, ry);
+                if (kind != TILE_NONE) return kind;
             }
         }
-        return false;
+        return TILE_NONE;
     }
 
     public static boolean onSoftKeyboardTouch(View view, MotionEvent event) {
@@ -1001,25 +1018,26 @@ public final class VoiceRuntime {
             if (action == MotionEvent.ACTION_DOWN) {
                 sGigaTileLongPressConsumed = false;
                 sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
-                if (hitsGigaTile(view, event)) {
-                    sGigaTileTracking = true;
+                int hitKind = hitToolbarTileKind(view, event);
+                if (hitKind != TILE_NONE) {
+                    sTrackedTileKind = hitKind;
                     sGigaTileDownX = event.getX();
                     sGigaTileDownY = event.getY();
                     sGigaTileHostRef = new java.lang.ref.WeakReference<>(view);
                     sGigaTileHandler.postDelayed(sGigaTileLongPressTask, 500L);
                 } else {
-                    sGigaTileTracking = false;
+                    sTrackedTileKind = TILE_NONE;
                 }
-            } else if (action == MotionEvent.ACTION_MOVE && sGigaTileTracking) {
+            } else if (action == MotionEvent.ACTION_MOVE && sTrackedTileKind != TILE_NONE) {
                 int slop = android.view.ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
                 float dx = event.getX() - sGigaTileDownX;
                 float dy = event.getY() - sGigaTileDownY;
                 if (dx * dx + dy * dy > slop * slop) {
-                    sGigaTileTracking = false;
+                    sTrackedTileKind = TILE_NONE;
                     sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
                 }
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                sGigaTileTracking = false;
+                sTrackedTileKind = TILE_NONE;
                 sGigaTileHandler.removeCallbacks(sGigaTileLongPressTask);
                 if (sGigaTileLongPressConsumed) {
                     sGigaTileLongPressConsumed = false;

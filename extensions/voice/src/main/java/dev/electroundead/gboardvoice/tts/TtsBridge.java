@@ -8,6 +8,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.os.Bundle;
 import android.os.Handler;
@@ -18,10 +22,18 @@ import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.text.InputType;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import dev.electroundead.gboardvoice.VoiceRuntime;
@@ -68,6 +80,7 @@ public final class TtsBridge {
     static final int MAX_TOTAL_CHARS = 20000;
     private static final long SPEAK_GRACE_MS = 900L;
     private static final long INIT_TIMEOUT_MS = 6000L;
+    private static final String MENU_OVERLAY_TAG = "gboard_tts_quick_menu_overlay";
     private static volatile Handler sMainHandler;
 
     private static void postMain(Runnable r) {
@@ -1515,6 +1528,429 @@ public final class TtsBridge {
             showToast(context, "Не удалось открыть MyTTS");
             return false;
         }
+    }
+
+    /** Invoked reflectively by Gboard's toolbar Access Point tile on short tap. */
+    public static boolean speakOrStopFromAccessPoint(Context context) {
+        InputMethodService ims = VoiceRuntime.getActiveIms();
+        if (ims != null) {
+            return speakOrStop(ims);
+        }
+        return speakClipboard(context);
+    }
+
+    /** Invoked reflectively by Gboard's toolbar Access Point tile on long press. */
+    public static void showQuickMenuFromAccessPoint(Context context) {
+        InputMethodService ims = VoiceRuntime.getActiveIms();
+        if (ims != null) {
+            showQuickMenu(ims);
+            return;
+        }
+        if (context != null) {
+            try {
+                Intent i = new Intent(context, TtsSettingsActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(i);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** Extracts text from the active editor/selection/clipboard and exports it as .m4a. */
+    public static boolean exportAndShareFromIms(InputMethodService ims) {
+        if (ims == null) return false;
+        EditorInfo ei = ims.getCurrentInputEditorInfo();
+        if (ei != null && isPasswordInputType(ei.inputType)) {
+            showToast(ims, TtsI18n.tr(
+                    "Озвучка отключена для полей пароля",
+                    "Speech export is disabled in password fields"));
+            return false;
+        }
+        String text = extractTextToSpeak(ims);
+        if (text == null || text.isEmpty()) {
+            showToast(ims, TtsI18n.tr(
+                    "Нет текста для создания аудио",
+                    "No text to export as audio"));
+            return false;
+        }
+        return exportAndShareAudio(ims, text);
+    }
+
+    /** Opens MyTTS word-stress dialog pre-filled with the word under cursor or selection. */
+    public static boolean openAddStress(InputMethodService ims) {
+        if (ims == null) return false;
+        String selected = null;
+        String before = null;
+        String after = null;
+        InputConnection ic = ims.getCurrentInputConnection();
+        if (ic != null) {
+            try {
+                CharSequence s = ic.getSelectedText(0);
+                if (s != null) selected = s.toString();
+            } catch (Throwable ignored) {}
+            try {
+                CharSequence b = ic.getTextBeforeCursor(64, 0);
+                if (b != null) before = b.toString();
+            } catch (Throwable ignored) {}
+            try {
+                CharSequence a = ic.getTextAfterCursor(64, 0);
+                if (a != null) after = a.toString();
+            } catch (Throwable ignored) {}
+        }
+        String word = extractWordFromContext(selected, before, after);
+        return openAddStress(ims, word);
+    }
+
+    /** Shows a compact Material 3 inline quick-action menu inside the IME {@code inputArea}. */
+    public static void showQuickMenu(InputMethodService ims) {
+        if (ims == null) return;
+        postMain(() -> {
+            try {
+                Dialog dlg = ims.getWindow();
+                if (dlg == null || dlg.getWindow() == null) return;
+                ViewGroup inputArea = dlg.getWindow().getDecorView().findViewById(android.R.id.inputArea);
+                if (inputArea == null) return;
+
+                dismissQuickMenu(inputArea);
+
+                boolean dark = isNightMode(ims);
+                int accent = dark ? Color.parseColor("#8AB4F8") : Color.parseColor("#1A73E8");
+                int sheetBg = dark ? Color.parseColor("#181C24") : Color.parseColor("#F5F7FC");
+                int sheetStroke = dark ? Color.parseColor("#2B3140") : Color.parseColor("#D5DCEB");
+                int itemBg = dark ? Color.parseColor("#232836") : Color.parseColor("#FFFFFF");
+                int itemStroke = dark ? Color.parseColor("#32394A") : Color.parseColor("#DCE3F0");
+                int textPrimary = dark ? Color.parseColor("#F1F3F4") : Color.parseColor("#1F2329");
+
+                FrameLayout scrim = new FrameLayout(ims);
+                scrim.setTag(MENU_OVERLAY_TAG);
+                scrim.setBackgroundColor(dark ? 0xA6000000 : 0x73000000);
+                scrim.setClickable(true);
+                scrim.setFocusable(true);
+                scrim.setOnClickListener(v -> dismissQuickMenu(inputArea));
+
+                LinearLayout card = new LinearLayout(ims);
+                card.setOrientation(LinearLayout.VERTICAL);
+                int padH = dp(ims, 14);
+                int padV = dp(ims, 12);
+                card.setPadding(padH, padV, padH, padV);
+                card.setBackground(roundedRect(sheetBg, dp(ims, 20), dp(ims, 1), sheetStroke));
+                card.setClickable(true);
+
+                boolean myTts = isMyTtsInstalled(ims);
+                TextView title = new TextView(ims);
+                title.setText(TtsI18n.tr("Озвучка текста · ", "Text-to-Speech · ")
+                        + activeEngineBadgeLabel(ims));
+                title.setTextColor(accent);
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                title.setTypeface(Typeface.DEFAULT_BOLD);
+                title.setPadding(dp(ims, 4), 0, dp(ims, 4), dp(ims, 6));
+                card.addView(title);
+
+                String speakLabel = isSpeaking()
+                        ? TtsI18n.tr("Остановить озвучку", "Stop speaking")
+                        : TtsI18n.tr("Озвучить текст", "Speak text");
+                addMenuRow(ims, card, speakLabel, itemBg, itemStroke, textPrimary, () -> {
+                    dismissQuickMenu(inputArea);
+                    speakOrStop(ims);
+                });
+                addMenuRow(ims, card,
+                        TtsI18n.tr("Озвучить буфер обмена", "Read clipboard aloud"),
+                        itemBg, itemStroke, textPrimary,
+                        () -> {
+                            dismissQuickMenu(inputArea);
+                            speakClipboard(ims);
+                        });
+                addMenuRow(ims, card,
+                        TtsI18n.tr("Отправить как аудио (.m4a)", "Share as audio (.m4a)"),
+                        itemBg, itemStroke, textPrimary,
+                        () -> {
+                            dismissQuickMenu(inputArea);
+                            exportAndShareFromIms(ims);
+                        });
+
+                if (isMyTtsActiveEngine(ims)) {
+                    addMenuRow(ims, card,
+                            TtsI18n.tr("Выбрать голос / режим MyTTS", "Pick MyTTS voice / mode"),
+                            itemBg, itemStroke, textPrimary,
+                            () -> {
+                                dismissQuickMenu(inputArea);
+                                openMyTtsPickVoiceDialog(ims);
+                            });
+                } else {
+                    addMenuRow(ims, card,
+                            TtsI18n.tr("Выбрать голос", "Pick voice"),
+                            itemBg, itemStroke, textPrimary,
+                            () -> showInlineVoicePicker(ims));
+                }
+
+                if (myTts) {
+                    addMenuRow(ims, card,
+                            TtsI18n.tr("Добавить ударение (MyTTS)", "Add word stress (MyTTS)"),
+                            itemBg, itemStroke, textPrimary,
+                            () -> {
+                                dismissQuickMenu(inputArea);
+                                openAddStress(ims);
+                            });
+                }
+
+                addMenuRow(ims, card,
+                        TtsI18n.tr("Студия озвучки (TTS)", "TTS Studio settings"),
+                        itemBg, itemStroke, textPrimary,
+                        () -> {
+                            dismissQuickMenu(inputArea);
+                            try {
+                                Intent i = new Intent(ims, TtsSettingsActivity.class);
+                                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                ims.startActivity(i);
+                            } catch (Throwable ignored) {
+                            }
+                        });
+
+                ScrollView scroll = new ScrollView(ims);
+                scroll.addView(card);
+                FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cardLp.gravity = Gravity.CENTER;
+                int margin = dp(ims, 16);
+                cardLp.setMargins(margin, dp(ims, 8), margin, dp(ims, 8));
+                scrim.addView(scroll, cardLp);
+
+                inputArea.addView(scrim, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to show TTS quick menu", t);
+            }
+        });
+    }
+
+    /** Shows an inline Material 3 voice selector inside {@code inputArea}. */
+    public static void showInlineVoicePicker(InputMethodService ims) {
+        if (ims == null) return;
+        postMain(() -> {
+            try {
+                Dialog dlg = ims.getWindow();
+                if (dlg == null || dlg.getWindow() == null) return;
+                ViewGroup inputArea = dlg.getWindow().getDecorView().findViewById(android.R.id.inputArea);
+                if (inputArea == null) return;
+
+                dismissQuickMenu(inputArea);
+
+                boolean dark = isNightMode(ims);
+                int accent = dark ? Color.parseColor("#8AB4F8") : Color.parseColor("#1A73E8");
+                int onAccent = dark ? Color.parseColor("#0B1B33") : Color.WHITE;
+                int sheetBg = dark ? Color.parseColor("#181C24") : Color.parseColor("#F5F7FC");
+                int sheetStroke = dark ? Color.parseColor("#2B3140") : Color.parseColor("#D5DCEB");
+                int itemBg = dark ? Color.parseColor("#232836") : Color.parseColor("#FFFFFF");
+                int itemStroke = dark ? Color.parseColor("#32394A") : Color.parseColor("#DCE3F0");
+                int textPrimary = dark ? Color.parseColor("#F1F3F4") : Color.parseColor("#1F2329");
+                int textSecondary = dark ? Color.parseColor("#9AA0A6") : Color.parseColor("#5F6368");
+
+                FrameLayout scrim = new FrameLayout(ims);
+                scrim.setTag(MENU_OVERLAY_TAG);
+                scrim.setBackgroundColor(dark ? 0xB8000000 : 0x80000000);
+                scrim.setClickable(true);
+                scrim.setFocusable(true);
+                scrim.setOnClickListener(v -> dismissQuickMenu(inputArea));
+
+                LinearLayout card = new LinearLayout(ims);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(ims, 14), dp(ims, 12), dp(ims, 14), dp(ims, 12));
+                card.setBackground(roundedRect(sheetBg, dp(ims, 20), dp(ims, 1), sheetStroke));
+                card.setClickable(true);
+
+                TextView title = new TextView(ims);
+                title.setText(TtsI18n.tr("Выбор голоса · ", "Pick voice · ")
+                        + activeEngineBadgeLabel(ims));
+                title.setTextColor(accent);
+                title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                title.setTypeface(Typeface.DEFAULT_BOLD);
+                title.setPadding(dp(ims, 4), 0, dp(ims, 4), dp(ims, 8));
+                card.addView(title);
+
+                ScrollView scroll = new ScrollView(ims);
+                LinearLayout list = new LinearLayout(ims);
+                list.setOrientation(LinearLayout.VERTICAL);
+                scroll.addView(list);
+                card.addView(scroll, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(ims, 210)));
+
+                FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+                int margin = dp(ims, 16);
+                cardLp.setMargins(margin, dp(ims, 8), margin, dp(ims, 8));
+                scrim.addView(card, cardLp);
+                inputArea.addView(scrim, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+                // 1) Built-in RuVoice · Silero v5 speakers
+                if (shouldUseBuiltinSilero(ims)) {
+                    String activeId = SileroTtsEngine.resolveActiveSpeaker(ims).id;
+                    for (SileroTtsEngine.Speaker spk : SileroTtsEngine.SPEAKERS) {
+                        boolean active = spk.id.equals(activeId);
+                        String rowText = (active ? "\u2713 " : "") + spk.displayName();
+                        addMenuRow(ims, list, rowText,
+                                active ? accent : itemBg,
+                                active ? accent : itemStroke,
+                                active ? onAccent : textPrimary,
+                                () -> {
+                                    VoiceSettings.setTtsSileroSpeakerId(ims, spk.id);
+                                    dismissQuickMenu(inputArea);
+                                    showToast(ims, "RuVoice · " + spk.displayName());
+                                });
+                    }
+                    return;
+                }
+
+                // 2) Built-in Sherpa-ONNX Piper installed voices
+                if (shouldUseBuiltinSherpa(ims)) {
+                    SherpaTtsEngine.VoiceModel activeVm = SherpaTtsEngine.resolveActiveVoice(ims);
+                    String activeId = activeVm != null ? activeVm.id : "";
+                    int shown = 0;
+                    for (SherpaTtsEngine.VoiceModel vm : SherpaTtsEngine.CATALOG) {
+                        if (!SherpaTtsEngine.isVoiceInstalled(ims, vm.id)) continue;
+                        boolean active = vm.id.equals(activeId);
+                        String rowText = (active ? "\u2713 " : "") + vm.displayName();
+                        addMenuRow(ims, list, rowText,
+                                active ? accent : itemBg,
+                                active ? accent : itemStroke,
+                                active ? onAccent : textPrimary,
+                                () -> {
+                                    VoiceSettings.setTtsBuiltinVoiceId(ims, vm.id);
+                                    dismissQuickMenu(inputArea);
+                                    showToast(ims, vm.displayName());
+                                });
+                        shown++;
+                    }
+                    if (shown == 0) {
+                        TextView empty = new TextView(ims);
+                        empty.setText(TtsI18n.tr(
+                                "Скачайте голос Piper в Студии озвучки (TTS).",
+                                "Download a Piper voice in TTS Studio."));
+                        empty.setTextColor(textSecondary);
+                        empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                        empty.setPadding(dp(ims, 6), dp(ims, 10), dp(ims, 6), dp(ims, 6));
+                        list.addView(empty);
+                    }
+                    return;
+                }
+
+                // 3) Android System TTS voices
+                TextView loading = new TextView(ims);
+                loading.setText(TtsI18n.tr("Загрузка списка голосов\u2026", "Loading voices\u2026"));
+                loading.setTextColor(textSecondary);
+                loading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                loading.setPadding(dp(ims, 8), dp(ims, 12), dp(ims, 8), dp(ims, 12));
+                list.addView(loading);
+
+                String currentVoice = VoiceSettings.getTtsVoice(ims);
+                loadAvailableVoices(ims, voices -> {
+                    if (scrim.getParent() == null) return;
+                    list.removeAllViews();
+
+                    String defLabel = (currentVoice.isEmpty() ? "\u2713 " : "")
+                            + TtsI18n.tr("По умолчанию движка", "Engine default");
+                    addMenuRow(ims, list, defLabel,
+                            currentVoice.isEmpty() ? accent : itemBg,
+                            currentVoice.isEmpty() ? accent : itemStroke,
+                            currentVoice.isEmpty() ? onAccent : textPrimary,
+                            () -> {
+                                VoiceSettings.setTtsVoice(ims, "");
+                                dismissQuickMenu(inputArea);
+                                showToast(ims, TtsI18n.tr("Голос: по умолчанию", "Voice: engine default"));
+                            });
+
+                    if (voices.isEmpty()) {
+                        TextView empty = new TextView(ims);
+                        empty.setText(TtsI18n.tr(
+                                "Движок использует свой голос по умолчанию.",
+                                "Engine uses its built-in default voice."));
+                        empty.setTextColor(textSecondary);
+                        empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                        empty.setPadding(dp(ims, 6), dp(ims, 10), dp(ims, 6), dp(ims, 6));
+                        list.addView(empty);
+                        if (isMyTtsInstalled(ims)) {
+                            addMenuRow(ims, list,
+                                    TtsI18n.tr("Открыть выбор моделей MyTTS\u2026", "Open MyTTS model picker\u2026"),
+                                    itemBg, itemStroke, textPrimary,
+                                    () -> {
+                                        dismissQuickMenu(inputArea);
+                                        openMyTtsPickVoiceDialog(ims);
+                                    });
+                        }
+                        return;
+                    }
+
+                    int limit = Math.min(voices.size(), 40);
+                    for (int i = 0; i < limit; i++) {
+                        VoiceEntry v = voices.get(i);
+                        boolean active = v.name.equals(currentVoice);
+                        String badge = v.offline
+                                ? TtsI18n.tr("офлайн", "offline")
+                                : TtsI18n.tr("онлайн", "online");
+                        String rowText = (active ? "\u2713 " : "") + v.displayName + " (" + badge + ")";
+                        addMenuRow(ims, list, rowText,
+                                active ? accent : itemBg,
+                                active ? accent : itemStroke,
+                                active ? onAccent : textPrimary,
+                                () -> {
+                                    VoiceSettings.setTtsVoice(ims, v.name);
+                                    dismissQuickMenu(inputArea);
+                                    showToast(ims, v.displayName);
+                                });
+                    }
+                });
+            } catch (Throwable t) {
+                Log.e(TAG, "Failed to show inline voice picker", t);
+            }
+        });
+    }
+
+    private static void dismissQuickMenu(ViewGroup inputArea) {
+        if (inputArea == null) return;
+        View existing = inputArea.findViewWithTag(MENU_OVERLAY_TAG);
+        if (existing != null) {
+            inputArea.removeView(existing);
+        }
+    }
+
+    private static void addMenuRow(Context ctx, LinearLayout parent, String text,
+                                   int fillColor, int strokeColor, int textColor, Runnable action) {
+        TextView btn = new TextView(ctx);
+        btn.setText(text);
+        btn.setTextColor(textColor);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        btn.setPadding(dp(ctx, 14), dp(ctx, 9), dp(ctx, 14), dp(ctx, 9));
+        btn.setBackground(roundedRect(fillColor, dp(ctx, 13), dp(ctx, 1), strokeColor));
+        btn.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(ctx, 6);
+        parent.addView(btn, lp);
+    }
+
+    private static GradientDrawable roundedRect(int fillColor, int radiusPx, int strokeWidthPx, int strokeColor) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.RECTANGLE);
+        d.setColor(fillColor);
+        d.setCornerRadius(radiusPx);
+        if (strokeWidthPx > 0) {
+            d.setStroke(strokeWidthPx, strokeColor);
+        }
+        return d;
+    }
+
+    private static boolean isNightMode(Context ctx) {
+        if (ctx == null) return true;
+        try {
+            int uiMode = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return uiMode == Configuration.UI_MODE_NIGHT_YES;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    private static int dp(Context ctx, int value) {
+        return Math.round(value * ctx.getResources().getDisplayMetrics().density);
     }
 
     private static void showToast(Context ctx, String msg) {

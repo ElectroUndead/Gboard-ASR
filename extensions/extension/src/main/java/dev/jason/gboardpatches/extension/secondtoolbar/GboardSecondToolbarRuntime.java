@@ -2372,6 +2372,24 @@ public final class GboardSecondToolbarRuntime {
 
         container.setOnLongClickListener(view -> {
             try {
+                if (dev.jason.gboardpatches.extension.accesspoint.GboardTtsAccessPointContribution.TOKEN_READ_ALOUD
+                        .equals(button.token)) {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    dev.jason.gboardpatches.extension.accesspoint.GboardTtsAccessPointContribution
+                            .openQuickMenu(context);
+                    return true;
+                }
+                if (dev.jason.gboardpatches.extension.accesspoint.GboardGigaAmAccessPointContribution.TOKEN
+                        .equals(button.token)) {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    android.content.Intent quickIntent = new android.content.Intent();
+                    quickIntent.setClassName(context.getPackageName(),
+                            "dev.electroundead.gboardvoice.VoiceSettingsActivity");
+                    quickIntent.putExtra("quick_menu", true);
+                    quickIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(quickIntent);
+                    return true;
+                }
                 Toast.makeText(context, button.label, Toast.LENGTH_SHORT).show();
             } catch (Throwable failure) {
                 logError("show button tooltip toast failed", failure);

@@ -3020,7 +3020,14 @@ public final class VoiceSettingsActivity extends Activity {
         ttsQuickRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         ttsQuickRow.setTextColor(colorAccent);
         ttsQuickRow.setTypeface(null, Typeface.BOLD);
-        ttsQuickRow.setPadding(dp(8), dp(12), dp(8), dp(12));
+        ttsQuickRow.setPadding(dp(8), dp(10), dp(8), dp(10));
+
+        TextView patchesQuickRow = new TextView(this);
+        patchesQuickRow.setText("    Настройки клавиатуры (Gboard Patches)  \u2192");
+        patchesQuickRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        patchesQuickRow.setTextColor(colorAccent);
+        patchesQuickRow.setTypeface(null, Typeface.BOLD);
+        patchesQuickRow.setPadding(dp(8), dp(10), dp(8), dp(10));
 
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -3039,7 +3046,20 @@ public final class VoiceSettingsActivity extends Activity {
             startActivity(new Intent(this, TtsSettingsActivity.class));
             finish();
         });
+        patchesQuickRow.setOnClickListener(v -> {
+            dialog.dismiss();
+            try {
+                Intent pIntent = new Intent();
+                pIntent.setClassName(getPackageName(),
+                        "dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity");
+                startActivity(pIntent);
+            } catch (Throwable ignored) {
+                Toast.makeText(this, "Gboard Patches недоступны", Toast.LENGTH_SHORT).show();
+            }
+            finish();
+        });
         root.addView(ttsQuickRow, root.getChildCount());
+        root.addView(patchesQuickRow, root.getChildCount());
         allBtn.setOnClickListener(v -> {
             dialog.dismiss();
             Intent full = new Intent(this, VoiceSettingsActivity.class);
