@@ -27,6 +27,8 @@ internal object VoiceConstants {
     const val TTS_PROCESS_TEXT_ACTIVITY_CLASS = "dev.electroundead.gboardvoice.tts.TtsProcessTextActivity"
     const val TTS_CONTROL_RECEIVER_CLASS = "dev.electroundead.gboardvoice.tts.TtsControlReceiver"
     const val TTS_QUICK_TILE_SERVICE_CLASS = "dev.electroundead.gboardvoice.tts.TtsQuickTileService"
+    const val TTS_SCREEN_READER_SERVICE_CLASS = "dev.electroundead.gboardvoice.tts.TtsScreenReaderService"
+    const val TTS_SYSTEM_SERVICE_CLASS = "dev.electroundead.gboardvoice.tts.TtsSystemService"
     const val TTS_AUDIO_PROVIDER_CLASS = "dev.electroundead.gboardvoice.tts.TtsAudioProvider"
     const val TTS_ACTION_STOP = "dev.electroundead.gboardvoice.tts.ACTION_STOP"
     const val TTS_ACTION_CYCLE_SPEED = "dev.electroundead.gboardvoice.tts.ACTION_CYCLE_SPEED"

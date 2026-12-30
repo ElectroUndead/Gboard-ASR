@@ -8,6 +8,8 @@ import android.os.Looper;
 import android.view.View;
 import android.widget.Toast;
 
+import dev.electroundead.gboardvoice.VoiceSettings;
+
 /**
  * Invisible translucent Activity handling system-wide text-to-speech triggers without
  * opening the keyboard or leaving the current browser/app:
@@ -21,9 +23,12 @@ import android.widget.Toast;
 public final class TtsProcessTextActivity extends Activity {
     public static final String EXTRA_READ_CLIPBOARD =
             "dev.electroundead.gboardvoice.tts.EXTRA_READ_CLIPBOARD";
+    public static final String EXTRA_READ_SCREEN =
+            "dev.electroundead.gboardvoice.tts.EXTRA_READ_SCREEN";
     public static final String EXTRA_SHOW_SPEED_SHEET =
             "dev.electroundead.gboardvoice.tts.EXTRA_SHOW_SPEED_SHEET";
     private static final long CLIPBOARD_FOCUS_TIMEOUT_MS = 750L;
+    private static final long SCREEN_SHADE_COLLAPSE_DELAY_MS = 420L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean awaitingClipboardFocus = false;
@@ -61,6 +66,19 @@ public final class TtsProcessTextActivity extends Activity {
             setContentView(TtsSpeedSheet.buildContentView(this, this::finishSilently));
             return;
         }
+        if (intent != null && intent.getBooleanExtra(EXTRA_READ_SCREEN, false)) {
+            final android.content.Context appCtx = getApplicationContext();
+            finishSilently();
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                String screenText = TtsScreenReaderService.readVisibleScreen(appCtx);
+                if (screenText != null && !screenText.isEmpty()) {
+                    TtsBridge.speakText(appCtx, screenText);
+                } else {
+                    TtsBridge.speakClipboard(appCtx);
+                }
+            }, SCREEN_SHADE_COLLAPSE_DELAY_MS);
+            return;
+        }
         if (intent != null && intent.getBooleanExtra(EXTRA_READ_CLIPBOARD, false)) {
             awaitingClipboardFocus = true;
             mainHandler.postDelayed(clipboardTimeout, CLIPBOARD_FOCUS_TIMEOUT_MS);
@@ -69,6 +87,17 @@ public final class TtsProcessTextActivity extends Activity {
 
         String text = extractIntentText(intent);
         if (text != null && !text.isEmpty()) {
+            if (intent != null && Intent.ACTION_PROCESS_TEXT.equals(intent.getAction())) {
+                String expandMode = VoiceSettings.getTtsSelectionExpand(this);
+                if (!VoiceSettings.TTS_EXPAND_EXACT.equals(expandMode) && TtsScreenReaderService.isConnected()) {
+                    boolean readOnly = intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true);
+                    String expanded = TtsScreenReaderService.expandSelectionOnScreen(
+                            this, text, expandMode, readOnly);
+                    if (expanded != null && !expanded.isEmpty()) {
+                        text = expanded;
+                    }
+                }
+            }
             TtsBridge.speakText(this, text);
         } else {
             try {

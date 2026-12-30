@@ -58,6 +58,9 @@ public final class VoiceSettingsBackup {
         root.put(VoiceSettings.KEY_MIC_SENSITIVITY, VoiceSettings.getMicSensitivity(ctx));
         root.put(VoiceSettings.KEY_TTS_ENGINE, VoiceSettings.getTtsEngine(ctx));
         root.put(VoiceSettings.KEY_TTS_VOICE, VoiceSettings.getTtsVoice(ctx));
+        root.put(VoiceSettings.KEY_TTS_BUILTIN_VOICE_ID, VoiceSettings.getTtsBuiltinVoiceId(ctx));
+        root.put(VoiceSettings.KEY_TTS_SILERO_SPEAKER_ID, VoiceSettings.getTtsSileroSpeakerId(ctx));
+        root.put(VoiceSettings.KEY_TTS_SELECTION_EXPAND, VoiceSettings.getTtsSelectionExpand(ctx));
         root.put(VoiceSettings.KEY_TTS_SPEECH_RATE, VoiceSettings.getTtsSpeechRatePercent(ctx));
         root.put(VoiceSettings.KEY_TTS_PITCH, VoiceSettings.getTtsPitchPercent(ctx));
         root.put(VoiceSettings.KEY_TTS_SMART_CLEAN, VoiceSettings.isTtsSmartClean(ctx));
@@ -94,6 +97,9 @@ public final class VoiceSettingsBackup {
         if (root.has(VoiceSettings.KEY_MIC_SENSITIVITY)) VoiceSettings.setMicSensitivity(ctx, root.getString(VoiceSettings.KEY_MIC_SENSITIVITY));
         if (root.has(VoiceSettings.KEY_TTS_ENGINE)) VoiceSettings.setTtsEngine(ctx, root.getString(VoiceSettings.KEY_TTS_ENGINE));
         if (root.has(VoiceSettings.KEY_TTS_VOICE)) VoiceSettings.setTtsVoice(ctx, root.getString(VoiceSettings.KEY_TTS_VOICE));
+        if (root.has(VoiceSettings.KEY_TTS_BUILTIN_VOICE_ID)) VoiceSettings.setTtsBuiltinVoiceId(ctx, root.getString(VoiceSettings.KEY_TTS_BUILTIN_VOICE_ID));
+        if (root.has(VoiceSettings.KEY_TTS_SILERO_SPEAKER_ID)) VoiceSettings.setTtsSileroSpeakerId(ctx, root.getString(VoiceSettings.KEY_TTS_SILERO_SPEAKER_ID));
+        if (root.has(VoiceSettings.KEY_TTS_SELECTION_EXPAND)) VoiceSettings.setTtsSelectionExpand(ctx, root.getString(VoiceSettings.KEY_TTS_SELECTION_EXPAND));
         if (root.has(VoiceSettings.KEY_TTS_SPEECH_RATE)) VoiceSettings.setTtsSpeechRatePercent(ctx, root.getInt(VoiceSettings.KEY_TTS_SPEECH_RATE));
         if (root.has(VoiceSettings.KEY_TTS_PITCH)) VoiceSettings.setTtsPitchPercent(ctx, root.getInt(VoiceSettings.KEY_TTS_PITCH));
         if (root.has(VoiceSettings.KEY_TTS_SMART_CLEAN)) VoiceSettings.setTtsSmartClean(ctx, root.getBoolean(VoiceSettings.KEY_TTS_SMART_CLEAN));

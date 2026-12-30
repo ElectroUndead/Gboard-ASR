@@ -59,11 +59,13 @@ public final class TtsBridge {
     public static final String EXTRA_WORD = "word";
 
     public static final String ENGINE_AUTO = "auto";
+    public static final String ENGINE_BUILTIN_SILERO = "builtin_silero";
+    public static final String ENGINE_BUILTIN_SHERPA = "builtin_sherpa";
     public static final String ENGINE_MYTTS = "mytts";
     public static final String ENGINE_SYSTEM = "system";
 
     private static final int MAX_CHUNK_CHARS = 1800;
-    private static final int MAX_TOTAL_CHARS = 20000;
+    static final int MAX_TOTAL_CHARS = 20000;
     private static final long SPEAK_GRACE_MS = 900L;
     private static final long INIT_TIMEOUT_MS = 6000L;
     private static volatile Handler sMainHandler;
@@ -157,10 +159,35 @@ public final class TtsBridge {
         if (mode == null) return ENGINE_AUTO;
         String m = mode.trim();
         if (m.isEmpty() || ENGINE_AUTO.equals(m)) return ENGINE_AUTO;
+        if (ENGINE_BUILTIN_SILERO.equals(m)) return ENGINE_BUILTIN_SILERO;
+        if (ENGINE_BUILTIN_SHERPA.equals(m)) return ENGINE_BUILTIN_SHERPA;
         if (ENGINE_MYTTS.equals(m)) return ENGINE_MYTTS;
         if (ENGINE_SYSTEM.equals(m)) return ENGINE_SYSTEM;
         if (m.contains(".")) return m;
         return ENGINE_AUTO;
+    }
+
+    /** True when TTS should run through our built-in Silero v5 (RuVoice 48 kHz) offline engine. */
+    public static boolean shouldUseBuiltinSilero(Context context) {
+        if (context == null) return false;
+        String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(context));
+        if (ENGINE_BUILTIN_SILERO.equals(mode)) return true;
+        if (ENGINE_AUTO.equals(mode)) {
+            return SileroTtsEngine.isInstalled(context);
+        }
+        return false;
+    }
+
+    /** True when TTS should run through our built-in Sherpa-ONNX Piper offline engine. */
+    public static boolean shouldUseBuiltinSherpa(Context context) {
+        if (context == null) return false;
+        String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(context));
+        if (ENGINE_BUILTIN_SHERPA.equals(mode)) return true;
+        if (ENGINE_AUTO.equals(mode)) {
+            if (SileroTtsEngine.isInstalled(context)) return false;
+            return SherpaTtsEngine.hasAnyInstalledVoice(context);
+        }
+        return false;
     }
 
     public static boolean isMyTtsInstalled(Context context) {
@@ -182,6 +209,8 @@ public final class TtsBridge {
     /** Resolves the Android TTS engine package to bind, or {@code null} for system default. */
     public static String resolveTargetEnginePackage(String engineMode, boolean myTtsInstalled) {
         String mode = normalizeEngineMode(engineMode);
+        if (ENGINE_BUILTIN_SILERO.equals(mode)) return null;
+        if (ENGINE_BUILTIN_SHERPA.equals(mode)) return null;
         if (ENGINE_SYSTEM.equals(mode)) return null;
         if (ENGINE_MYTTS.equals(mode)) return myTtsInstalled ? MYTTS_PACKAGE : null;
         if (ENGINE_AUTO.equals(mode)) return myTtsInstalled ? MYTTS_PACKAGE : null;
@@ -191,6 +220,7 @@ public final class TtsBridge {
     /** True when the currently configured TTS engine resolves to MyTTS. */
     public static boolean isMyTtsActiveEngine(Context context) {
         if (context == null) return false;
+        if (shouldUseBuiltinSilero(context) || shouldUseBuiltinSherpa(context)) return false;
         String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(context));
         String resolved = resolveTargetEnginePackage(mode, isMyTtsInstalled(context));
         return MYTTS_PACKAGE.equals(resolved);
@@ -206,11 +236,12 @@ public final class TtsBridge {
             Intent intent = new Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE);
             List<ResolveInfo> services = pm.queryIntentServices(intent, 0);
             Set<String> seen = new HashSet<>();
+            String selfPkg = context.getPackageName();
             if (services != null) {
                 for (ResolveInfo ri : services) {
                     if (ri == null || ri.serviceInfo == null) continue;
                     String pkg = ri.serviceInfo.packageName;
-                    if (pkg == null || !seen.add(pkg)) continue;
+                    if (pkg == null || pkg.equals(selfPkg) || !seen.add(pkg)) continue;
                     CharSequence labelCs = ri.loadLabel(pm);
                     String label = labelCs != null ? labelCs.toString().trim() : "";
                     if (label.isEmpty() && ri.serviceInfo.applicationInfo != null) {
@@ -237,16 +268,26 @@ public final class TtsBridge {
 
     /** Short badge label describing the currently configured TTS engine for UI cards. */
     public static String activeEngineBadgeLabel(Context context) {
-        if (context == null) return "Авто";
+        if (context == null) return TtsI18n.tr("Авто", "Auto");
+        if (shouldUseBuiltinSilero(context)) {
+            SileroTtsEngine.Speaker spk = SileroTtsEngine.resolveActiveSpeaker(context);
+            return "RuVoice · " + spk.displayName();
+        }
+        if (shouldUseBuiltinSherpa(context)) {
+            SherpaTtsEngine.VoiceModel vm = SherpaTtsEngine.resolveActiveVoice(context);
+            return vm != null
+                    ? TtsI18n.tr("Офлайн · ", "Offline · ") + vm.displayName()
+                    : TtsI18n.tr("Встроенный TTS", "Built-in TTS");
+        }
         String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(context));
         if (ENGINE_SYSTEM.equals(mode)) {
-            return "Системный";
+            return TtsI18n.tr("Системный", "System");
         }
         if (ENGINE_MYTTS.equals(mode)) {
             return "MyTTS";
         }
         if (ENGINE_AUTO.equals(mode)) {
-            return isMyTtsInstalled(context) ? "MyTTS" : "Авто";
+            return isMyTtsInstalled(context) ? "MyTTS" : TtsI18n.tr("Авто", "Auto");
         }
         if ("com.google.android.tts".equals(mode)) return "Google TTS";
         for (EngineEntry e : listInstalledEngines(context)) {
@@ -375,6 +416,8 @@ public final class TtsBridge {
     }
 
     public static boolean isSpeaking() {
+        if (SileroTtsEngine.isSpeaking()) return true;
+        if (SherpaTtsEngine.isSpeaking()) return true;
         synchronized (LOCK) {
             if (tts != null && ttsReady) {
                 try {
@@ -476,6 +519,13 @@ public final class TtsBridge {
         String prepared = prepareTextForSpeech(appCtx, rawText);
         if (prepared.isEmpty()) return false;
 
+        if (shouldUseBuiltinSilero(appCtx)) {
+            return speakViaBuiltinSilero(appCtx, prepared);
+        }
+        if (shouldUseBuiltinSherpa(appCtx)) {
+            return speakViaBuiltinSherpa(appCtx, prepared);
+        }
+
         String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(appCtx));
         boolean hasMyTts = isMyTtsInstalled(appCtx);
         if (ENGINE_MYTTS.equals(mode) && !hasMyTts) {
@@ -510,9 +560,105 @@ public final class TtsBridge {
         }
     }
 
+    private static boolean speakViaBuiltinSilero(Context appCtx, String prepared) {
+        SherpaTtsEngine.stop();
+        synchronized (LOCK) {
+            pendingText = null;
+            if (tts != null) {
+                try {
+                    tts.stop();
+                } catch (Throwable ignored) {
+                }
+            }
+            speaking = false;
+        }
+        if (!SileroTtsEngine.isInstalled(appCtx)) {
+            showToast(appCtx, TtsI18n.tr(
+                    "Скачайте RuVoice (Silero v5) в Gboard ASR → Студия озвучки (TTS)",
+                    "Download RuVoice (Silero v5) in Gboard ASR → TTS Studio"));
+            return false;
+        }
+        List<String> chunks = splitIntoChunks(prepared, MAX_CHUNK_CHARS);
+        if (chunks.isEmpty()) return false;
+        return SileroTtsEngine.speakChunks(appCtx, chunks, 0, new SherpaTtsEngine.PlaybackCallbacks() {
+            @Override
+            public void onChunkProgress(int currentOneBased, int totalChunks) {
+                InputMethodService ims = VoiceRuntime.getActiveIms();
+                if (ims != null) {
+                    TtsMiniPlayer.showOrUpdate(ims, currentOneBased, totalChunks);
+                }
+                notifyPlaybackUi(true, currentOneBased, totalChunks);
+            }
+
+            @Override
+            public void onFinished() {
+                TtsMiniPlayer.hide();
+                notifyPlaybackUi(false, 0, 0);
+            }
+
+            @Override
+            public void onError(String message) {
+                TtsMiniPlayer.hide();
+                notifyPlaybackUi(false, 0, 0);
+                if (message != null && !message.isEmpty()) {
+                    showToast(appCtx, message);
+                }
+            }
+        });
+    }
+
+    private static boolean speakViaBuiltinSherpa(Context appCtx, String prepared) {
+        SileroTtsEngine.stop();
+        synchronized (LOCK) {
+            pendingText = null;
+            if (tts != null) {
+                try {
+                    tts.stop();
+                } catch (Throwable ignored) {
+                }
+            }
+            speaking = false;
+        }
+        List<String> chunks = splitIntoChunks(prepared, MAX_CHUNK_CHARS);
+        if (chunks.isEmpty()) return false;
+        return SherpaTtsEngine.speakChunks(appCtx, chunks, 0, new SherpaTtsEngine.PlaybackCallbacks() {
+            @Override
+            public void onChunkProgress(int currentOneBased, int totalChunks) {
+                InputMethodService ims = VoiceRuntime.getActiveIms();
+                if (ims != null) {
+                    TtsMiniPlayer.showOrUpdate(ims, currentOneBased, totalChunks);
+                }
+                notifyPlaybackUi(true, currentOneBased, totalChunks);
+            }
+
+            @Override
+            public void onFinished() {
+                TtsMiniPlayer.hide();
+                notifyPlaybackUi(false, 0, 0);
+            }
+
+            @Override
+            public void onError(String message) {
+                TtsMiniPlayer.hide();
+                notifyPlaybackUi(false, 0, 0);
+                if (message != null && !message.isEmpty()) {
+                    showToast(appCtx, message);
+                }
+            }
+        });
+    }
+
     /** Restarts playback from the current chunk so live speed changes take effect immediately. */
     public static void restartFromCurrentChunk(Context context) {
         rememberContext(context);
+        if (SileroTtsEngine.isSpeaking()) {
+            SileroTtsEngine.restartFromCurrentChunk();
+            return;
+        }
+        if (SherpaTtsEngine.isSpeaking()) {
+            SherpaTtsEngine.restartFromCurrentChunk();
+            return;
+        }
         Context appCtx = lastAppContext != null ? lastAppContext : context;
         synchronized (LOCK) {
             if (tts == null || !ttsReady || activeChunks == null || activeChunks.isEmpty() || appCtx == null) return;
@@ -582,8 +728,42 @@ public final class TtsBridge {
 
         String prepared = prepareTextForSpeech(appCtx, rawText);
         if (prepared.isEmpty()) {
-            showToast(appCtx, "Нет текста для создания аудио");
+            showToast(appCtx, TtsI18n.tr("Нет текста для создания аудио", "No text to export as audio"));
             return false;
+        }
+
+        if (shouldUseBuiltinSilero(appCtx)) {
+            List<String> chunks = splitIntoChunks(prepared, MAX_CHUNK_CHARS);
+            if (chunks.isEmpty()) return false;
+            if (!SileroTtsEngine.isInstalled(appCtx)) {
+                showToast(appCtx, TtsI18n.tr(
+                        "Скачайте RuVoice (Silero v5) в Gboard ASR → Студия озвучки (TTS)",
+                        "Download RuVoice (Silero v5) in Gboard ASR → TTS Studio"));
+                return false;
+            }
+            showToast(appCtx, TtsI18n.tr("Генерация аудио (.m4a)\u2026", "Generating audio (.m4a)\u2026"));
+            final Context exportCtx = appCtx;
+            SileroTtsEngine.exportChunksToM4aAsync(exportCtx, chunks, () -> showToast(exportCtx, TtsI18n.tr(
+                    "Не удалось создать аудио (.m4a)",
+                    "Failed to generate audio (.m4a)")));
+            return true;
+        }
+
+        if (shouldUseBuiltinSherpa(appCtx)) {
+            List<String> chunks = splitIntoChunks(prepared, MAX_CHUNK_CHARS);
+            if (chunks.isEmpty()) return false;
+            if (!SherpaTtsEngine.hasAnyInstalledVoice(appCtx)) {
+                showToast(appCtx, TtsI18n.tr(
+                        "Скачайте встроенный голос в Gboard ASR → Студия озвучки (TTS)",
+                        "Download a built-in voice in Gboard ASR → TTS Studio"));
+                return false;
+            }
+            showToast(appCtx, TtsI18n.tr("Генерация аудио (.m4a)\u2026", "Generating audio (.m4a)\u2026"));
+            final Context exportCtx = appCtx;
+            SherpaTtsEngine.exportChunksToM4aAsync(exportCtx, chunks, () -> showToast(exportCtx, TtsI18n.tr(
+                    "Не удалось создать аудио (.m4a)",
+                    "Failed to generate audio (.m4a)")));
+            return true;
         }
 
         String mode = normalizeEngineMode(VoiceSettings.getTtsEngine(appCtx));
@@ -637,6 +817,8 @@ public final class TtsBridge {
     }
 
     public static void stop() {
+        SileroTtsEngine.stop();
+        SherpaTtsEngine.stop();
         synchronized (LOCK) {
             pendingText = null;
             speaking = false;
@@ -657,6 +839,8 @@ public final class TtsBridge {
     }
 
     public static void shutdown() {
+        SileroTtsEngine.shutdown();
+        SherpaTtsEngine.shutdown();
         synchronized (LOCK) {
             shutdownLocked();
         }
@@ -1148,6 +1332,16 @@ public final class TtsBridge {
                 if (sel != null) selected = sel.toString();
             } catch (Throwable ignored) {
             }
+            if (selected != null && !selected.trim().isEmpty()
+                    && !VoiceSettings.TTS_EXPAND_EXACT.equals(VoiceSettings.getTtsSelectionExpand(ims))) {
+                try {
+                    CharSequence after = ic.getTextAfterCursor(8192, 0);
+                    selected = expandSelectionInField(
+                            selected, after != null ? after.toString() : "",
+                            VoiceSettings.getTtsSelectionExpand(ims));
+                } catch (Throwable ignored) {
+                }
+            }
             try {
                 ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
                 if (et != null && et.text != null) {
@@ -1178,6 +1372,23 @@ public final class TtsBridge {
         if (!f.isEmpty()) return f;
         String c = sanitizeText(clipboardText);
         return c.isEmpty() ? null : c;
+    }
+
+    /**
+     * Expands a short selection inside an editable field using {@code textAfterCursor}:
+     * {@code paragraph} appends up to the next newline, {@code screen} appends the rest of the field,
+     * and {@code exact} keeps only the selected fragment.
+     */
+    public static String expandSelectionInField(String selected, String textAfterCursor, String expandMode) {
+        if (selected == null) return "";
+        if (VoiceSettings.TTS_EXPAND_EXACT.equals(expandMode)) return selected;
+        if (textAfterCursor == null || textAfterCursor.isEmpty()) return selected;
+        if (VoiceSettings.TTS_EXPAND_SCREEN.equals(expandMode)) {
+            return selected + textAfterCursor;
+        }
+        int nl = textAfterCursor.indexOf('\n');
+        String restOfLine = nl >= 0 ? textAfterCursor.substring(0, nl) : textAfterCursor;
+        return selected + restOfLine;
     }
 
     public static String sanitizeText(String text) {

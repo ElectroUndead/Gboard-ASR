@@ -60,6 +60,13 @@ public final class VoiceSettings {
     public static final String KEY_PANEL_HINT_SEEN = "dictation_panel_hint_seen";
     public static final String KEY_TTS_ENGINE = "tts_engine";
     public static final String KEY_TTS_VOICE = "tts_voice_name";
+    public static final String KEY_TTS_BUILTIN_VOICE_ID = "tts_builtin_voice_id";
+    public static final String KEY_TTS_SILERO_SPEAKER_ID = "tts_silero_speaker_id";
+    public static final String KEY_TTS_SELECTION_EXPAND = "tts_selection_expand";
+    public static final String TTS_EXPAND_EXACT = "exact";
+    public static final String TTS_EXPAND_LINE = "line";
+    public static final String TTS_EXPAND_PARAGRAPH = "paragraph";
+    public static final String TTS_EXPAND_SCREEN = "screen";
     public static final String KEY_TTS_SPEECH_RATE = "tts_speech_rate";
     public static final String KEY_TTS_PITCH = "tts_pitch";
     public static final String KEY_TTS_SMART_CLEAN = "tts_smart_clean";
@@ -501,5 +508,45 @@ public final class VoiceSettings {
     public static void setTtsMiniPlayerEnabled(Context ctx, boolean enabled) {
         if (ctx == null) return;
         prefs(ctx).edit().putBoolean(KEY_TTS_MINI_PLAYER, enabled).apply();
+    }
+
+    public static String getTtsBuiltinVoiceId(Context ctx) {
+        if (ctx == null) return "";
+        String val = prefs(ctx).getString(KEY_TTS_BUILTIN_VOICE_ID, "");
+        return val == null ? "" : val.trim();
+    }
+
+    public static void setTtsBuiltinVoiceId(Context ctx, String voiceId) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putString(KEY_TTS_BUILTIN_VOICE_ID, voiceId == null ? "" : voiceId.trim()).apply();
+    }
+
+    public static String getTtsSileroSpeakerId(Context ctx) {
+        if (ctx == null) return "xenia";
+        String val = prefs(ctx).getString(KEY_TTS_SILERO_SPEAKER_ID, "xenia");
+        return (val == null || val.trim().isEmpty()) ? "xenia" : val.trim();
+    }
+
+    public static void setTtsSileroSpeakerId(Context ctx, String speakerId) {
+        if (ctx == null) return;
+        String clean = (speakerId == null || speakerId.trim().isEmpty()) ? "xenia" : speakerId.trim();
+        prefs(ctx).edit().putString(KEY_TTS_SILERO_SPEAKER_ID, clean).apply();
+    }
+
+    public static String getTtsSelectionExpand(Context ctx) {
+        if (ctx == null) return TTS_EXPAND_EXACT;
+        String val = prefs(ctx).getString(KEY_TTS_SELECTION_EXPAND, TTS_EXPAND_EXACT);
+        if (TTS_EXPAND_LINE.equals(val) || TTS_EXPAND_PARAGRAPH.equals(val) || TTS_EXPAND_SCREEN.equals(val)) {
+            return val;
+        }
+        return TTS_EXPAND_EXACT;
+    }
+
+    public static void setTtsSelectionExpand(Context ctx, String mode) {
+        if (ctx == null) return;
+        String clean = (TTS_EXPAND_LINE.equals(mode) || TTS_EXPAND_PARAGRAPH.equals(mode) || TTS_EXPAND_SCREEN.equals(mode))
+                ? mode
+                : TTS_EXPAND_EXACT;
+        prefs(ctx).edit().putString(KEY_TTS_SELECTION_EXPAND, clean).apply();
     }
 }

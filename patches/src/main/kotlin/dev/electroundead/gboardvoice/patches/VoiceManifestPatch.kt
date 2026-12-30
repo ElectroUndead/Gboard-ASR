@@ -13,6 +13,20 @@ private const val TTS_PROCESS_TEXT_LABEL_RES = "gboard_tts_process_text_label"
 private const val TTS_TILE_LABEL_RES = "gboard_tts_tile_label"
 private const val TTS_TILE_ICON_RES = "gboard_tts_tile_icon"
 private const val TTS_TILE_ICON_PATH = "res/drawable/gboard_tts_tile_icon.xml"
+private const val TTS_ACCESSIBILITY_LABEL_RES = "gboard_tts_accessibility_label"
+private const val TTS_ACCESSIBILITY_DESC_RES = "gboard_tts_accessibility_desc"
+private const val TTS_ACCESSIBILITY_XML_RES = "gboard_tts_accessibility"
+private const val TTS_ACCESSIBILITY_XML_PATH = "res/xml/gboard_tts_accessibility.xml"
+private const val TTS_ENGINE_LABEL_RES = "gboard_tts_engine_label"
+private const val TTS_ACCESSIBILITY_XML = """<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/gboard_tts_accessibility_desc"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackSpoken"
+    android:notificationTimeout="300"
+    android:canRetrieveWindowContent="true"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews" />
+"""
 private const val TTS_TILE_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -42,6 +56,13 @@ private fun ensureTtsResources(context: ResourcePatchContext) = with(context) {
     document(VALUES_STRINGS_PATH).use { doc ->
         upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Read aloud")
         upsertStringResource(doc, TTS_TILE_LABEL_RES, "Read clipboard")
+        upsertStringResource(doc, TTS_ACCESSIBILITY_LABEL_RES, "Gboard ASR — Screen Reader TTS")
+        upsertStringResource(
+            doc,
+            TTS_ACCESSIBILITY_DESC_RES,
+            "Lets Gboard ASR read the rest of a line, paragraph, or screen when you select the start of text and tap Read aloud. Text is never sent anywhere and is only read on demand.",
+        )
+        upsertStringResource(doc, TTS_ENGINE_LABEL_RES, "Gboard ASR — Offline TTS")
     }
 
     val ruFile = this[VALUES_RU_STRINGS_PATH, false]
@@ -52,16 +73,31 @@ private fun ensureTtsResources(context: ResourcePatchContext) = with(context) {
     document(VALUES_RU_STRINGS_PATH).use { doc ->
         upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Озвучить")
         upsertStringResource(doc, TTS_TILE_LABEL_RES, "Озвучить буфер")
+        upsertStringResource(doc, TTS_ACCESSIBILITY_LABEL_RES, "Gboard ASR — Озвучка с экрана")
+        upsertStringResource(
+            doc,
+            TTS_ACCESSIBILITY_DESC_RES,
+            "Позволяет дочитывать строку, абзац или экран целиком, когда вы выделяете начало текста и нажимаете «Озвучить». Текст никуда не отправляется и считывается только по вашему нажатию.",
+        )
+        upsertStringResource(doc, TTS_ENGINE_LABEL_RES, "Gboard ASR — Офлайн TTS")
     }
 
     val iconFile = this[TTS_TILE_ICON_PATH, false]
     iconFile.parentFile?.mkdirs()
     iconFile.writeText(TTS_TILE_ICON_XML, Charsets.UTF_8)
 
+    val accXmlFile = this[TTS_ACCESSIBILITY_XML_PATH, false]
+    accXmlFile.parentFile?.mkdirs()
+    accXmlFile.writeText(TTS_ACCESSIBILITY_XML, Charsets.UTF_8)
+
     PublicXmlManager(this["res/values/public.xml"]).use { publicIds ->
         publicIds.createPublicId("string", TTS_PROCESS_TEXT_LABEL_RES)
         publicIds.createPublicId("string", TTS_TILE_LABEL_RES)
+        publicIds.createPublicId("string", TTS_ACCESSIBILITY_LABEL_RES)
+        publicIds.createPublicId("string", TTS_ACCESSIBILITY_DESC_RES)
+        publicIds.createPublicId("string", TTS_ENGINE_LABEL_RES)
         publicIds.createPublicId("drawable", TTS_TILE_ICON_RES)
+        publicIds.createPublicId("xml", TTS_ACCESSIBILITY_XML_RES)
     }
 }
 
@@ -192,6 +228,53 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
             val tileFilter = document.createElement("intent-filter")
             ensureAction(document, tileFilter, "android.service.quicksettings.action.QS_TILE")
             ttsQuickTile.appendChild(tileFilter)
+        }
+
+        val ttsScreenReader = application.childElements("service").firstOrNull {
+            it.androidAttribute("name") == VoiceConstants.TTS_SCREEN_READER_SERVICE_CLASS
+        } ?: document.createElement("service").also { application.appendChild(it) }
+        ttsScreenReader.setAndroidAttribute("name", VoiceConstants.TTS_SCREEN_READER_SERVICE_CLASS)
+        ttsScreenReader.setAndroidAttribute("label", "@string/$TTS_ACCESSIBILITY_LABEL_RES")
+        ttsScreenReader.setAndroidAttribute("permission", "android.permission.BIND_ACCESSIBILITY_SERVICE")
+        ttsScreenReader.setAndroidAttribute("exported", "true")
+        val hasAccFilter = ttsScreenReader.childElements("intent-filter").any { filter ->
+            filter.childElements("action").any {
+                it.androidAttribute("name") == "android.accessibilityservice.AccessibilityService"
+            }
+        }
+        if (!hasAccFilter) {
+            val accFilter = document.createElement("intent-filter")
+            ensureAction(document, accFilter, "android.accessibilityservice.AccessibilityService")
+            ttsScreenReader.appendChild(accFilter)
+        }
+        val hasAccMeta = ttsScreenReader.childElements("meta-data").any {
+            it.androidAttribute("name") == "android.accessibilityservice"
+        }
+        if (!hasAccMeta) {
+            val meta = document.createElement("meta-data")
+            meta.setAndroidAttribute("name", "android.accessibilityservice")
+            meta.setAndroidAttribute("resource", "@xml/$TTS_ACCESSIBILITY_XML_RES")
+            ttsScreenReader.appendChild(meta)
+        }
+
+        val ttsSystemService = application.childElements("service").firstOrNull {
+            it.androidAttribute("name") == VoiceConstants.TTS_SYSTEM_SERVICE_CLASS
+        } ?: document.createElement("service").also { application.appendChild(it) }
+        ttsSystemService.setAndroidAttribute("name", VoiceConstants.TTS_SYSTEM_SERVICE_CLASS)
+        ttsSystemService.setAndroidAttribute("label", "@string/$TTS_ENGINE_LABEL_RES")
+        ttsSystemService.setAndroidAttribute("exported", "true")
+        val hasSysTtsFilter = ttsSystemService.childElements("intent-filter").any { filter ->
+            filter.childElements("action").any {
+                it.androidAttribute("name") == "android.intent.action.TTS_SERVICE"
+            }
+        }
+        if (!hasSysTtsFilter) {
+            val sysFilter = document.createElement("intent-filter")
+            ensureAction(document, sysFilter, "android.intent.action.TTS_SERVICE")
+            val cat = document.createElement("category")
+            cat.setAndroidAttribute("name", "android.intent.category.DEFAULT")
+            sysFilter.appendChild(cat)
+            ttsSystemService.appendChild(sysFilter)
         }
     }
 }
