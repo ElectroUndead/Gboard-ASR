@@ -146,7 +146,6 @@ public final class GboardKeyEffectsRuntime {
 
             // Issue #81: start synchronized repeat feedback poller when holding Delete/Backspace
             if (role == GboardKeySoundsEngine.ROLE_BACK && deleteHoldOn) {
-                int actionIndex = event.getActionIndex();
                 int pointerId = event.getPointerId(actionIndex);
                 startDeleteHoldFeedback(ims, host, pointerId);
             }
