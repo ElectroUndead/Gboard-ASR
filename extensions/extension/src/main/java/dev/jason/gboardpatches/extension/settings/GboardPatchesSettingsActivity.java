@@ -4722,7 +4722,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                     .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
                             .leadingIcon(GboardPatchesIcons.TAG, "slate")
                             .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
-                                    context, GboardNewSettingsHighlight.ITEM_ABOUT_V427))));
+                                    context, GboardNewSettingsHighlight.ITEM_ABOUT_V428))));
             infoCards.add(new GboardPatchesSettingsContract.CommandRow(
                     String.format(ui.whats_new_row_title_fmt, GboardWhatsNewSheet.CURRENT_PATCHES_VERSION),
                     ui.whats_new_row_subtitle,
@@ -4736,7 +4736,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                     .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
                             .leadingIcon(GboardPatchesIcons.CODE, "slate")
                             .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
-                                    context, GboardNewSettingsHighlight.ITEM_WHATS_NEW_V427))));
+                                    context, GboardNewSettingsHighlight.ITEM_WHATS_NEW_V428))));
             infoCards.add(new GboardPatchesSettingsContract.CommandRow(
                     ui.history_row_title,
                     ui.history_row_subtitle,
@@ -4750,7 +4750,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                     .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
                             .leadingIcon(GboardPatchesIcons.SEARCH, "slate")
                             .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
-                                    context, GboardNewSettingsHighlight.ITEM_HISTORY_V427))));
+                                    context, GboardNewSettingsHighlight.ITEM_HISTORY_V428))));
             sections.add(new GboardPatchesSettingsContract.Section(
                     GboardSettingsText.get(context, R.string.gboard_patches_section_about),
                     infoCards));

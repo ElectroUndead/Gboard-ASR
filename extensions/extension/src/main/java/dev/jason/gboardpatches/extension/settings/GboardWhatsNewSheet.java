@@ -81,6 +81,22 @@ public final class GboardWhatsNewSheet {
             "settings-previews/whatsnew/samsung_cursor_haptic_en.webp";
     private static final String ASSET_DELETE_HOLD_HAPTIC =
             "settings-previews/whatsnew/samsung_haptics_delete_cursor_en.webp";
+    private static final String ASSET_EMOJIS_PANEL_SETTINGS_V428 =
+            "settings-previews/whatsnew/emojis_panel_settings_v428_en.webp";
+    private static final String ASSET_EMOJIS_PANEL_DIALOG_V428 =
+            "settings-previews/whatsnew/emojis_panel_dialog_v428_en.webp";
+    private static final String ASSET_SPACEBAR_SEARCH_V428 =
+            "settings-previews/whatsnew/spacebar_search_v428_en.webp";
+    private static final String ASSET_RESTORE_REDESIGN_V428 =
+            "settings-previews/whatsnew/restore_redesign_v428_en.webp";
+    private static final String ASSET_CLIPBOARD_SEARCH_SETTING_V428 =
+            "settings-previews/whatsnew/clipboard_search_setting_v428_en.webp";
+    private static final String ASSET_CLIPBOARD_SEARCH_HEADER_V428 =
+            "settings-previews/whatsnew/clipboard_search_header_v428_en.webp";
+    private static final String ASSET_PER_APP_LANGUAGE_V428 =
+            "settings-previews/whatsnew/per_app_language_v428_en.webp";
+    private static final String ASSET_RESTART_BANNER_V428 =
+            "settings-previews/whatsnew/restart_banner_v428_en.webp";
 
     static final class ReleaseEntry {
         final String version;
@@ -300,12 +316,58 @@ public final class GboardWhatsNewSheet {
                         ui.section_features,
                         nightMode ? 0xFF34D399 : 0xFF059669));
                 boolean isV4270Media = CURRENT_PATCHES_VERSION.startsWith("4.27.0");
+                boolean isV4280Media = CURRENT_PATCHES_VERSION.startsWith("4.28.0");
                 for (int i = 0; i < release.features.length; i++) {
                     TextView tv = makeBulletText(activity, release.features[i], textBody);
-                    boolean hasMedia = isV4270Media && (i >= 0 && i <= 5);
+                    boolean hasMedia = (isV4270Media && (i >= 0 && i <= 5))
+                            || (isV4280Media && (i >= 0 && i <= 4));
                     greenCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.features.length - 1 ? 10 : 0)));
 
+                    if (isV4280Media) {
+                        if (i == 0) {
+                            View settingsImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_EMOJIS_PANEL_SETTINGS_V428, ui.tap_to_expand, 220);
+                            if (settingsImg != null) {
+                                greenCard.addView(settingsImg, centeredMediaLp(activity, 8));
+                            }
+                            View dialogImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_EMOJIS_PANEL_DIALOG_V428, ui.tap_to_expand, 240);
+                            if (dialogImg != null) {
+                                greenCard.addView(dialogImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 1) {
+                            View spacebarImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_SPACEBAR_SEARCH_V428, ui.tap_to_expand, 240);
+                            if (spacebarImg != null) {
+                                greenCard.addView(spacebarImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 2) {
+                            View restoreImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_RESTORE_REDESIGN_V428, ui.tap_to_expand, 260);
+                            if (restoreImg != null) {
+                                greenCard.addView(restoreImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 3) {
+                            View clipSettingImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_CLIPBOARD_SEARCH_SETTING_V428, ui.tap_to_expand, 140);
+                            if (clipSettingImg != null) {
+                                greenCard.addView(clipSettingImg, centeredMediaLp(activity, 8));
+                            }
+                            View clipHeaderImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_CLIPBOARD_SEARCH_HEADER_V428, ui.tap_to_expand, 120);
+                            if (clipHeaderImg != null) {
+                                greenCard.addView(clipHeaderImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 4) {
+                            View perAppLangImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_PER_APP_LANGUAGE_V428, ui.tap_to_expand, 240);
+                            if (perAppLangImg != null) {
+                                greenCard.addView(perAppLangImg, centeredMediaLp(activity, 12));
+                            }
+                        }
+                        continue;
+                    }
                     if (!isV4270Media) {
                         continue;
                     }
@@ -379,12 +441,24 @@ public final class GboardWhatsNewSheet {
                 blueCard.addView(makeSectionTitle(
                         activity, ui.section_fixes, nightMode ? 0xFF60A5FA : 0xFF0381FE));
                 boolean isV4270FixMedia = CURRENT_PATCHES_VERSION.startsWith("4.27.0");
+                boolean isV4280FixMedia = CURRENT_PATCHES_VERSION.startsWith("4.28.0");
                 for (int i = 0; i < release.fixes.length; i++) {
                     TextView tv = makeBulletText(activity, release.fixes[i], textBody);
-                    boolean hasMedia = isV4270FixMedia && ((i == 0) || (i == 2));
+                    boolean hasMedia = (isV4270FixMedia && ((i == 0) || (i == 2)))
+                            || (isV4280FixMedia && (i == 0));
                     blueCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.fixes.length - 1 ? 10 : 0)));
 
+                    if (isV4280FixMedia) {
+                        if (i == 0) {
+                            View restartBarImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_RESTART_BANNER_V428, ui.tap_to_expand, 140);
+                            if (restartBarImg != null) {
+                                blueCard.addView(restartBarImg, centeredMediaLp(activity, 12));
+                            }
+                        }
+                        continue;
+                    }
                     if (!isV4270FixMedia) {
                         continue;
                     }
