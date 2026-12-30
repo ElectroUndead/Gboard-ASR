@@ -18,6 +18,24 @@ public final class TinyAsrNative {
     private static final String TAG = "GboardVoice.TinyASR";
     private static final int DEFAULT_BEAM = 0; // 0 = TinyASR default (beam=4)
     static final int MAX_CACHED_MODELS = 2;
+    public static final int LID_SPEECH_SAMPLES = 11200; // ~0.7 s at 16 kHz
+    public static final long LID_MAX_WAIT_MS = 1600L; // hard ceiling so Auto-Voice never stalls
+
+    /**
+     * Sensitive speech-energy trigger for TinyLID that stays immune to high RMS noise-gate
+     * settings or voice-poisoned noiseFloor calibration (TinyLID runs Silero neural VAD itself).
+     */
+    public static boolean isLidSpeechEnergy(double rms, double noiseFloor) {
+        double floor = (Double.isNaN(noiseFloor) || noiseFloor < 0.0) ? 8.0 : Math.min(noiseFloor, 24.0);
+        double thresh = Math.max(18.0, Math.min(floor * 1.6, 36.0));
+        return rms >= thresh;
+    }
+
+    /** True when the initial Auto-Voice probe buffer should be sent to TinyLID now. */
+    public static boolean shouldFlushLidProbe(boolean speechDetected, int bufferedSamples, long waitedMs) {
+        if (bufferedSamples < LID_SPEECH_SAMPLES) return false;
+        return speechDetected || waitedMs >= LID_MAX_WAIT_MS;
+    }
 
     private static volatile boolean sLibLoaded = false;
     private static volatile Throwable sLibError = null;

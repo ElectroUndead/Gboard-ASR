@@ -165,6 +165,22 @@ public class TinyAsrLidTest {
     }
 
     @Test
+    public void tinyLidProbeTriggersOnSoftSpeechAndNeverStallsPastDeadline() {
+        // High calibrated noiseFloor (e.g. user spoke immediately during calibration) must not block LID trigger
+        assertTrue(TinyAsrNative.isLidSpeechEnergy(38.0, 80.0));
+        assertTrue(TinyAsrNative.isLidSpeechEnergy(22.0, 10.0));
+        assertFalse(TinyAsrNative.isLidSpeechEnergy(10.0, 8.0));
+
+        // Fires immediately once ~0.7s speech buffered
+        assertFalse(TinyAsrNative.shouldFlushLidProbe(true, 8000, 500L));
+        assertTrue(TinyAsrNative.shouldFlushLidProbe(true, TinyAsrNative.LID_SPEECH_SAMPLES, 700L));
+        // Even if RMS stays below threshold (very quiet mic), hard deadline opens TinyLID instead of hanging
+        assertFalse(TinyAsrNative.shouldFlushLidProbe(false, TinyAsrNative.LID_SPEECH_SAMPLES, 900L));
+        assertTrue(TinyAsrNative.shouldFlushLidProbe(
+                false, TinyAsrNative.LID_SPEECH_SAMPLES, TinyAsrNative.LID_MAX_WAIT_MS));
+    }
+
+    @Test
     public void hasValidFileHeaderValidatesTzfTinylidAndOnnxMagicBytes() throws Exception {
         java.io.File dir = java.nio.file.Files.createTempDirectory("tinyasr_hdr_test").toFile();
         try {

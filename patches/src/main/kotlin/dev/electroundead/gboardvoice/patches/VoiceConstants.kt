@@ -30,6 +30,8 @@ internal object VoiceConstants {
     const val TTS_AUDIO_PROVIDER_CLASS = "dev.electroundead.gboardvoice.tts.TtsAudioProvider"
     const val TTS_ACTION_STOP = "dev.electroundead.gboardvoice.tts.ACTION_STOP"
     const val TTS_ACTION_CYCLE_SPEED = "dev.electroundead.gboardvoice.tts.ACTION_CYCLE_SPEED"
+    const val TTS_ACTION_SPEED_DOWN = "dev.electroundead.gboardvoice.tts.ACTION_SPEED_DOWN"
+    const val TTS_ACTION_SPEED_UP = "dev.electroundead.gboardvoice.tts.ACTION_SPEED_UP"
     const val MYTTS_PACKAGE = "com.andreykamd.mykeyboard.tts"
 
     const val FEATURE_MARKER = "dev.electroundead.gboardvoice.feature.voice_v2"

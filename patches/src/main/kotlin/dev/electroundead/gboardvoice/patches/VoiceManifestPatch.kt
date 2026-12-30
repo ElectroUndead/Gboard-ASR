@@ -40,7 +40,7 @@ private fun ensureTtsResources(context: ResourcePatchContext) = with(context) {
     runCatching { decode(VALUES_RU_STRINGS_PATH) }
 
     document(VALUES_STRINGS_PATH).use { doc ->
-        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "Read aloud (Gboard)")
+        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Read aloud")
         upsertStringResource(doc, TTS_TILE_LABEL_RES, "Read clipboard")
     }
 
@@ -50,7 +50,7 @@ private fun ensureTtsResources(context: ResourcePatchContext) = with(context) {
         ruFile.writeText(EMPTY_RESOURCES_XML, Charsets.UTF_8)
     }
     document(VALUES_RU_STRINGS_PATH).use { doc ->
-        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "Озвучить (Gboard)")
+        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Озвучить")
         upsertStringResource(doc, TTS_TILE_LABEL_RES, "Озвучить буфер")
     }
 
@@ -160,7 +160,7 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
         ttsProcessTextActivity.setAndroidAttribute("noHistory", "true")
         ttsProcessTextActivity.setAndroidAttribute("taskAffinity", "")
         ttsProcessTextActivity.setAndroidAttribute("theme", "@android:style/Theme.Translucent.NoTitleBar")
-        ensureTextIntentFilter(document, ttsProcessTextActivity, "android.intent.action.PROCESS_TEXT")
+        ensureTextIntentFilter(document, ttsProcessTextActivity, "android.intent.action.PROCESS_TEXT", priority = 999)
         ensureTextIntentFilter(document, ttsProcessTextActivity, "android.intent.action.SEND")
 
         val ttsControlReceiver = application.childElements("receiver").firstOrNull {
@@ -172,6 +172,8 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
             ?: document.createElement("intent-filter").also { ttsControlReceiver.appendChild(it) }
         ensureAction(document, controlFilter, VoiceConstants.TTS_ACTION_STOP)
         ensureAction(document, controlFilter, VoiceConstants.TTS_ACTION_CYCLE_SPEED)
+        ensureAction(document, controlFilter, VoiceConstants.TTS_ACTION_SPEED_DOWN)
+        ensureAction(document, controlFilter, VoiceConstants.TTS_ACTION_SPEED_UP)
 
         val ttsQuickTile = application.childElements("service").firstOrNull {
             it.androidAttribute("name") == VoiceConstants.TTS_QUICK_TILE_SERVICE_CLASS
@@ -194,12 +196,21 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
     }
 }
 
-private fun ensureTextIntentFilter(document: Document, parent: Element, actionName: String) {
-    val exists = parent.childElements("intent-filter").any { filter ->
+private fun ensureTextIntentFilter(
+    document: Document,
+    parent: Element,
+    actionName: String,
+    priority: Int? = null,
+) {
+    val existing = parent.childElements("intent-filter").firstOrNull { filter ->
         filter.childElements("action").any { it.androidAttribute("name") == actionName }
     }
-    if (exists) return
+    if (existing != null) {
+        if (priority != null) existing.setAndroidAttribute("priority", priority.toString())
+        return
+    }
     val filter = document.createElement("intent-filter")
+    if (priority != null) filter.setAndroidAttribute("priority", priority.toString())
     ensureAction(document, filter, actionName)
     val category = document.createElement("category")
     category.setAndroidAttribute("name", "android.intent.category.DEFAULT")

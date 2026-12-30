@@ -40,8 +40,8 @@ public final class VoiceRuntime {
     private static final long STREAM_PARTIAL_INTERVAL_MS = 1200L;
     private static final long STREAM_MAX_PARTIAL_INTERVAL_MS = 3500L;
     private static final int STREAM_MIN_NEW_SAMPLES = SAMPLE_RATE / 2; // 0.5 s
-    private static final int TINYASR_LID_SPEECH_SAMPLES = 14400; // ~0.9 s speech before TinyLID picks lang
     private static final int TINYASR_LID_MAX_SAMPLES = 25600; // ~1.6 s max initial probe buffer
+    private static final int TINYASR_COALESCE_MAX_SAMPLES = 16000; // ~1.0 s max coalesced push if WORKER lags
 
     private static volatile Context sAppContext;
     private static volatile WeakReference<InputMethodService> sImsRef = new WeakReference<>(null);
@@ -1209,7 +1209,10 @@ public final class VoiceRuntime {
         boolean tinyLidPending = isTinyAsr
                 && VoiceSettings.isTinyAsrAutoVoice(ctx)
                 && TinyAsrModelManager.isLidReady(ctx);
+        boolean lidSpeechStarted = false;
+        long lidWaitStartAt = SystemClock.elapsedRealtime();
         final AtomicBoolean partialQueued = new AtomicBoolean(false);
+        final AtomicInteger tinyQueuedPushes = new AtomicInteger(0);
         final AtomicLong adaptiveIntervalMs = new AtomicLong(STREAM_PARTIAL_INTERVAL_MS);
 
         try {
@@ -1227,6 +1230,8 @@ public final class VoiceRuntime {
                     tinyLidPending = isTinyAsr
                             && VoiceSettings.isTinyAsrAutoVoice(ctx)
                             && TinyAsrModelManager.isLidReady(ctx);
+                    lidSpeechStarted = false;
+                    lidWaitStartAt = SystemClock.elapsedRealtime();
                     speechGate.reset();
                     lastTinyPreview[0] = "";
                     lastPartialAt = 0L;
@@ -1254,6 +1259,8 @@ public final class VoiceRuntime {
                         tinyLidPending = isTinyAsr
                                 && VoiceSettings.isTinyAsrAutoVoice(ctx)
                                 && TinyAsrModelManager.isLidReady(ctx);
+                        lidSpeechStarted = false;
+                        lidWaitStartAt = SystemClock.elapsedRealtime();
                         speechGate.reset();
                         lastTinyPreview[0] = "";
                         lastPartialAt = 0L;
@@ -1353,6 +1360,7 @@ public final class VoiceRuntime {
                         }
                     }
                     lastTickAt = SystemClock.elapsedRealtime();
+                    lidWaitStartAt = lastTickAt;
                     continue;
                 }
                 if (recorder == null) {
@@ -1390,14 +1398,29 @@ public final class VoiceRuntime {
 
                     if (localStreamEnabled && isTinyAsr) {
                         int pendingSamples = totalSamples - tinyPushedSamples;
-                        if (tinyLidPending && !speechSeen && pendingSamples > TINYASR_LID_MAX_SAMPLES) {
+                        // Decouple TinyLID speech trigger from high RMS noise-gate settings (TinyLID
+                        // runs neural Silero VAD internally) and enforce a hard wait deadline so
+                        // Auto-Voice mode can never stall or drop quiet speech.
+                        if (!lidSpeechStarted && TinyAsrNative.isLidSpeechEnergy(rms, speechGate.getNoiseFloor())) {
+                            lidSpeechStarted = true;
+                        }
+                        long lidWaitedMs = Math.max(0L, now - lidWaitStartAt);
+                        if (tinyLidPending && !lidSpeechStarted && !speechSeen
+                                && lidWaitedMs < TinyAsrNative.LID_MAX_WAIT_MS
+                                && pendingSamples > TINYASR_LID_MAX_SAMPLES) {
                             tinyPushedSamples = Math.max(0, totalSamples - 8000);
                             pendingSamples = totalSamples - tinyPushedSamples;
                         }
-                        boolean readyToPush = tinyLidPending
-                                ? (speechSeen && pendingSamples >= TINYASR_LID_SPEECH_SAMPLES)
-                                : (pendingSamples >= 4000);
-                        if (!partialQueued.get() && readyToPush) {
+                        boolean readyToPush;
+                        if (tinyLidPending) {
+                            readyToPush = TinyAsrNative.shouldFlushLidProbe(
+                                    lidSpeechStarted || speechSeen, pendingSamples, lidWaitedMs);
+                        } else {
+                            // Coalesce into a larger chunk when WORKER is busy so pushes never pile up
+                            boolean queueBusy = tinyQueuedPushes.get() >= 2;
+                            readyToPush = pendingSamples >= (queueBusy ? TINYASR_COALESCE_MAX_SAMPLES : 4000);
+                        }
+                        if (readyToPush) {
                             final boolean runLidNow = tinyLidPending;
                             if (runLidNow) tinyLidPending = false;
                             final float[] delta = flattenPcmRange(chunks, tinyPushedSamples, totalSamples);
@@ -1405,7 +1428,7 @@ public final class VoiceRuntime {
                             StreamSpeechGate.applyGainInPlace(delta, deltaPeakAbs, maxMicGain, minGainPeak, targetMicPeak);
                             tinyPushedSamples = totalSamples;
                             final int epoch = sChunkEpoch.get();
-                            partialQueued.set(true);
+                            tinyQueuedPushes.incrementAndGet();
                             WORKER.execute(() -> {
                                 try {
                                     if (!sRecording.get() || sDiscard.get()
@@ -1429,7 +1452,7 @@ public final class VoiceRuntime {
                                 } catch (Throwable t) {
                                     Log.w(TAG, "[s=" + sessionId + "] TinyASR stream push failed", t);
                                 } finally {
-                                    partialQueued.set(false);
+                                    tinyQueuedPushes.decrementAndGet();
                                 }
                             });
                         }
@@ -1711,6 +1734,8 @@ public final class VoiceRuntime {
         }
         if (res != null && !res.lang.isEmpty()) {
             Log.i(TAG, "TinyLID low confidence lang=" + res.lang + " p=" + res.probability + " -> fallback=" + fallback);
+        } else {
+            Log.i(TAG, "TinyLID no speech/empty -> fallback=" + fallback);
         }
         return fallback;
     }

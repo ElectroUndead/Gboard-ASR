@@ -87,6 +87,16 @@ public class TtsBridgeTest {
     }
 
     @Test
+    public void speedSheetClampsAndMapsSeekBarProgress() {
+        assertEquals(50, TtsSpeedSheet.clampPercent(10));
+        assertEquals(200, TtsSpeedSheet.clampPercent(300));
+        assertEquals(125, TtsSpeedSheet.clampPercent(124));
+        assertEquals(10, TtsSpeedSheet.percentToProgress(100));
+        assertEquals(100, TtsSpeedSheet.progressToPercent(10));
+        assertEquals(135, TtsSpeedSheet.progressToPercent(TtsSpeedSheet.percentToProgress(135)));
+    }
+
+    @Test
     public void detectLocaleForTextRecognizesCyrillicAndLatin() {
         assertEquals("ru", TtsBridge.detectLocaleForText("Привет! Это тест").getLanguage());
         assertEquals("en", TtsBridge.detectLocaleForText("Hello world test").getLanguage());

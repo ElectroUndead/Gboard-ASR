@@ -21,6 +21,8 @@ import android.widget.Toast;
 public final class TtsProcessTextActivity extends Activity {
     public static final String EXTRA_READ_CLIPBOARD =
             "dev.electroundead.gboardvoice.tts.EXTRA_READ_CLIPBOARD";
+    public static final String EXTRA_SHOW_SPEED_SHEET =
+            "dev.electroundead.gboardvoice.tts.EXTRA_SHOW_SPEED_SHEET";
     private static final long CLIPBOARD_FOCUS_TIMEOUT_MS = 750L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -55,6 +57,10 @@ public final class TtsProcessTextActivity extends Activity {
         overridePendingTransition(0, 0);
 
         Intent intent = getIntent();
+        if (intent != null && intent.getBooleanExtra(EXTRA_SHOW_SPEED_SHEET, false)) {
+            setContentView(TtsSpeedSheet.buildContentView(this, this::finishSilently));
+            return;
+        }
         if (intent != null && intent.getBooleanExtra(EXTRA_READ_CLIPBOARD, false)) {
             awaitingClipboardFocus = true;
             mainHandler.postDelayed(clipboardTimeout, CLIPBOARD_FOCUS_TIMEOUT_MS);

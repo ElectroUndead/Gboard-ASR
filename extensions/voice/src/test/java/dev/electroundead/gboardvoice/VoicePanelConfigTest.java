@@ -343,6 +343,27 @@ public class VoicePanelConfigTest {
     }
 
     @Test
+    public void fitTextSizeShrinksForWideSerifFontsAndPunctuationWeightLeavesRoomForLongLabels() {
+        VoiceDictationOverlay.WidthMeasurer wideSerif = sizePx -> 10f * 0.78f * sizePx;
+        float fitted = VoiceDictationOverlay.computeFitTextSizePx(210f, 18f, 36f, wideSerif);
+        assertTrue("Fitted size must fit within 210px", wideSerif.measure(fitted) <= 210.5f);
+        assertTrue("Fitted size should shrink below 30px for wide font", fitted < 30f);
+        assertTrue("Fitted size should stay above 25px", fitted > 25f);
+
+        float shortFitted = VoiceDictationOverlay.computeFitTextSizePx(210f, 18f, 36f, sizePx -> 3f * 0.6f * sizePx);
+        assertEquals(36f, shortFitted, 0.01f);
+
+        float punctW = VoicePanelConfig.computeActionButtonWeight(VoicePanelConfig.ACTION_PUNCTUATION, ". ,", true);
+        float langW = VoicePanelConfig.computeActionButtonWeight(VoicePanelConfig.ACTION_LANGUAGE, "Авто·голос", true);
+        assertTrue("Punctuation weight must be smaller than language button", punctW < langW - 0.35f);
+
+        assertTrue(VoiceDictationOverlay.supportsInlineLangProvider(VoiceSettings.PROVIDER_TINYASR, false));
+        assertTrue(VoiceDictationOverlay.supportsInlineLangProvider(VoiceSettings.PROVIDER_GIGAAM_DEV, true));
+        assertFalse(VoiceDictationOverlay.supportsInlineLangProvider(VoiceSettings.PROVIDER_GIGAAM_DEV, false));
+        assertFalse(VoiceDictationOverlay.supportsInlineLangProvider(VoiceSettings.PROVIDER_GROQ, false));
+    }
+
+    @Test
     public void gestureControllerClassifierEdgeGuardAndThresholdWork() {
         assertEquals(VoiceOverlayGestureController.DIR_LEFT,
                 VoiceOverlayGestureController.classifySwipe(-60f, 5f, 40f));

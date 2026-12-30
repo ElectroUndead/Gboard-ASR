@@ -818,15 +818,19 @@ public final class VoicePanelConfig {
 
     /**
      * Computes a proportional horizontal LinearLayout weight for a text action button so long
-     * labels like "Копировать" borrow excess space from short ones like ". ," and never ellipsize.
+     * labels like "Копировать" / "Авто·голос" borrow excess space from short or narrow punctuation
+     * buttons like ". ," and never ellipsize even on wide serif system fonts.
      */
     public static float computeActionButtonWeight(String actionId, String label, boolean isToolsRow) {
         if (!isToolsRow && ACTION_DONE.equals(actionId)) {
             return 1.24f;
         }
+        if (ACTION_PUNCTUATION.equals(actionId)) {
+            return 0.78f;
+        }
         int len = label != null ? label.trim().length() : 4;
         float w = 0.52f + 0.075f * len;
-        return Math.max(0.72f, Math.min(1.36f, w));
+        return Math.max(0.72f, Math.min(1.42f, w));
     }
 
     public static String getSurfaceLabel(String surfaceStyle) {

@@ -67,7 +67,13 @@ public final class VoiceDictationOverlay {
     private static final String TAG_HEADER_LANG_PILL = "gigaam_dictation_header_lang_pill";
     private static final String TAG_LANG_SWITCHER_ROW = "gigaam_dictation_lang_row";
     private static final String TAG_PTT_HINT = "gigaam_dictation_ptt_hint";
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final class MainHandlerHolder {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
+
+    private static Handler mainHandler() {
+        return MainHandlerHolder.INSTANCE;
+    }
 
     private static boolean sStreamMode = false;
     private static boolean sLocalStreamSupported = false;
@@ -77,6 +83,7 @@ public final class VoiceDictationOverlay {
     private static String sStatusText = "";
     private static String sTranscriptText = "";
     private static boolean sEditMode = false;
+    private static boolean sPendingOpenLangSwitcher = false;
     private static VoicePanelEditorController sEditorController = null;
     private static PopupWindow sActivePopup = null;
     private static final List<PopupWindow> sTrackedPopups = new ArrayList<>();
@@ -130,7 +137,7 @@ public final class VoiceDictationOverlay {
             boolean directEditorInsert,
             boolean pushToTalk) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 if (pushToTalk) {
                     sEditMode = false;
@@ -172,7 +179,7 @@ public final class VoiceDictationOverlay {
 
     public static void refreshLiveHeader(InputMethodService ims) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 View modal = findModal(ims);
                 if (modal == null) return;
@@ -794,7 +801,7 @@ public final class VoiceDictationOverlay {
                     int nowOrient = ims.getResources().getConfiguration().orientation;
                     int nowW = ims.getResources().getDisplayMetrics().widthPixels;
                     if (nowOrient != sRenderedOrientation || Math.abs(nowW - sRenderedWidthPx) > dp(ims, 80)) {
-                        MAIN.post(() -> {
+                        mainHandler().post(() -> {
                             if (!VoiceRuntime.isRecording() || sActivePopup == null || !sActivePopup.isShowing()) return;
                             VoicePanelConfig activeCfg = (sEditMode && sEditorController != null)
                                     ? sEditorController.getDraft()
@@ -1026,8 +1033,8 @@ public final class VoiceDictationOverlay {
         grabLp.bottomMargin = dp(ims, 2);
         root.addView(topGrabber, grabLp);
 
-        HorizontalScrollView engineSwitcher = buildEngineSwitcher(ims, provider, p);
         HorizontalScrollView langSwitcher = buildLanguageSwitcher(ims, p);
+        HorizontalScrollView engineSwitcher = buildEngineSwitcher(ims, provider, p, langSwitcher);
 
         // 1. Optional Top bar (adaptive fit without HorizontalScrollView clipping)
         View topBarView = null;
@@ -1093,13 +1100,15 @@ public final class VoiceDictationOverlay {
             enginePill.setOnClickListener(v -> {
                 if (editPreview) return;
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                setSwitcherVisible(langSwitcher, false);
                 boolean opening = engineSwitcher.getVisibility() != View.VISIBLE;
                 setSwitcherVisible(engineSwitcher, opening);
+                boolean showLangWithEngine = opening && supportsInlineLangSwitcher(ims, provider);
+                positionLangSwitcher(ims, langSwitcher, showLangWithEngine);
+                setSwitcherVisible(langSwitcher, showLangWithEngine);
                 enginePill.setText(engineName + (opening ? " \u25b4" : " \u25be"));
                 View lpView = root.findViewWithTag(TAG_HEADER_LANG_PILL);
                 if (lpView instanceof TextView) {
-                    ((TextView) lpView).setText(formatHeaderLangPillLabel(ims) + " \u25be");
+                    ((TextView) lpView).setText(formatHeaderLangPillLabel(ims) + (showLangWithEngine ? " \u25b4" : " \u25be"));
                 }
             });
             enginePill.setOnLongClickListener(v -> {
@@ -1128,9 +1137,11 @@ public final class VoiceDictationOverlay {
                 langPill.setOnClickListener(v -> {
                     if (editPreview) return;
                     v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    boolean engineWasOpen = engineSwitcher.getVisibility() == View.VISIBLE;
                     setSwitcherVisible(engineSwitcher, false);
                     enginePill.setText(engineName + " \u25be");
-                    boolean opening = langSwitcher.getVisibility() != View.VISIBLE;
+                    boolean opening = engineWasOpen || langSwitcher.getVisibility() != View.VISIBLE;
+                    positionLangSwitcher(ims, langSwitcher, false);
                     setSwitcherVisible(langSwitcher, opening);
                     langPill.setText(formatHeaderLangPillLabel(ims) + (opening ? " \u25b4" : " \u25be"));
                 });
@@ -1546,6 +1557,14 @@ public final class VoiceDictationOverlay {
         switcherLp2.topMargin = dp(ims, 4);
         bodyStack.addView(langSwitcher, switcherLp2);
 
+        if (!editPreview && sPendingOpenLangSwitcher) {
+            sPendingOpenLangSwitcher = false;
+            if (supportsInlineLangSwitcher(ims, provider)) {
+                positionLangSwitcher(ims, langSwitcher, false);
+                langSwitcher.setVisibility(View.VISIBLE);
+            }
+        }
+
         LinearLayout.LayoutParams bodyStackLp = targetMinHeightPx > 0
                 ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1659,7 +1678,7 @@ public final class VoiceDictationOverlay {
                         committed[0] = true;
                         moved[0] = false;
                         final int finalScale = latestScale[0];
-                        MAIN.post(() -> mutateActiveConfigAndRerender(ims, c -> {
+                        mainHandler().post(() -> mutateActiveConfigAndRerender(ims, c -> {
                             c.setHeightScale(finalScale);
                             c.markCustom();
                         }));
@@ -1750,9 +1769,9 @@ public final class VoiceDictationOverlay {
                         final int finalPct = latestPct[0];
                         if (finalPct >= 92) {
                             v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                            MAIN.post(() -> mutateActiveConfigAndRerender(ims, c -> c.setHandMode(VoicePanelConfig.HAND_FULL)));
+                            mainHandler().post(() -> mutateActiveConfigAndRerender(ims, c -> c.setHandMode(VoicePanelConfig.HAND_FULL)));
                         } else {
-                            MAIN.post(() -> mutateActiveConfigAndRerender(ims, c -> {
+                            mainHandler().post(() -> mutateActiveConfigAndRerender(ims, c -> {
                                 c.setWidthPercent(Math.min(finalPct, VoicePanelConfig.WIDTH_ONE_HAND_MAX));
                                 c.markCustom();
                             }));
@@ -1964,7 +1983,7 @@ public final class VoiceDictationOverlay {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             view = box;
         } else {
-            TextView tv = new TextView(ims);
+            FitTextView tv = new FitTextView(ims);
             String label = resolveDynamicButtonLabel(ims, cfg, actionId, meta);
             tv.setText(label);
             tv.setContentDescription(meta.label);
@@ -1975,10 +1994,6 @@ public final class VoiceDictationOverlay {
             tv.setTypeface(Typeface.DEFAULT_BOLD);
             tv.setGravity(Gravity.CENTER);
             tv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-            tv.setMaxLines(1);
-            tv.setHorizontallyScrolling(false);
-            tv.setIncludeFontPadding(false);
-            tv.setEllipsize(TextUtils.TruncateAt.END);
             int padH = dp(ims, ultraTight ? 4 : (narrow ? 5 : 6));
             tv.setPadding(padH, 0, padH, 0);
             applyActionButtonAutoSize(tv, resolvedSp, ultraTight ? 6 : 7);
@@ -2055,9 +2070,104 @@ public final class VoiceDictationOverlay {
         applyActionButtonAutoSizePx(tv, maxPx, minPx);
     }
 
+    interface WidthMeasurer {
+        float measure(float textSizePx);
+    }
+
+    /**
+     * Binary-searches the largest text size in [minPx, maxPx] whose measured single-line width fits
+     * within {@code availWidthPx}. Works identically on stock Roboto and wide custom serif/display
+     * system fonts where Android's built-in autoSizeText fails under setSingleLine/WRAP_CONTENT.
+     */
+    static float computeFitTextSizePx(float availWidthPx, float minPx, float maxPx, WidthMeasurer measurer) {
+        float lo = Math.max(1f, minPx);
+        float hi = Math.max(lo, maxPx);
+        if (availWidthPx <= 0f || measurer == null) return hi;
+        if (measurer.measure(hi) <= availWidthPx) return hi;
+        if (measurer.measure(lo) >= availWidthPx) return lo;
+        for (int i = 0; i < 10; i++) {
+            float mid = (lo + hi) * 0.5f;
+            if (measurer.measure(mid) <= availWidthPx) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return lo;
+    }
+
+    /**
+     * Single-line button label that always fits its measured width (including on wide custom serif
+     * or display system fonts) without premature "..." ellipsis.
+     */
+    static final class FitTextView extends TextView {
+        private float minSizePx;
+        private float maxSizePx;
+
+        FitTextView(Context ctx) {
+            super(ctx);
+            setIncludeFontPadding(false);
+            setMaxLines(1);
+            setHorizontallyScrolling(false);
+            setEllipsize(TextUtils.TruncateAt.END);
+        }
+
+        void setFitRangePx(float minPx, float maxPx) {
+            minSizePx = Math.max(1f, minPx);
+            maxSizePx = Math.max(minSizePx, maxPx);
+            if (getWidth() > 0) {
+                refit(getText(), getWidth());
+            } else {
+                super.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxSizePx);
+            }
+        }
+
+        private void refit(CharSequence cs, int viewWidth) {
+            if (viewWidth <= 0 || maxSizePx <= 0f) return;
+            float avail = viewWidth - getTotalPaddingLeft() - getTotalPaddingRight() - 1f;
+            if (avail <= 0f) return;
+            final String text = cs != null ? cs.toString() : "";
+            if (text.isEmpty()) return;
+            final android.text.TextPaint tp = new android.text.TextPaint(getPaint());
+            float best = computeFitTextSizePx(avail, minSizePx, maxSizePx, sizePx -> {
+                tp.setTextSize(sizePx);
+                return tp.measureText(text);
+            });
+            if (Math.abs(getTextSize() - best) > 0.25f) {
+                super.setTextSize(TypedValue.COMPLEX_UNIT_PX, best);
+            }
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int mode = MeasureSpec.getMode(widthMeasureSpec);
+            int size = MeasureSpec.getSize(widthMeasureSpec);
+            if (mode != MeasureSpec.UNSPECIFIED && size > 0 && maxSizePx > 0f) {
+                refit(getText(), size);
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            if (w != oldw && w > 0) refit(getText(), w);
+        }
+
+        @Override
+        protected void onTextChanged(CharSequence text, int start, int lengthBefore, int lengthAfter) {
+            super.onTextChanged(text, start, lengthBefore, lengthAfter);
+            if (getWidth() > 0) refit(text, getWidth());
+        }
+    }
+
     private static void applyActionButtonAutoSizePx(TextView tv, int maxPx, int minPx) {
         int clampedMax = Math.max(1, maxPx);
         int clampedMin = Math.max(1, Math.min(clampedMax, minPx));
+        if (tv instanceof FitTextView) {
+            ((FitTextView) tv).setFitRangePx(clampedMin, clampedMax);
+            return;
+        }
         tv.setSingleLine(false);
         tv.setMaxLines(1);
         tv.setHorizontallyScrolling(false);
@@ -2127,15 +2237,22 @@ public final class VoiceDictationOverlay {
                 if (choices.length == 0) {
                     setStatus(ims, "Язык доступен для Multi v2 и TinyASR");
                 } else {
+                    boolean engineWasOpen = engineSwitcher != null && engineSwitcher.getVisibility() == View.VISIBLE;
                     setSwitcherVisible(engineSwitcher, false);
-                    setSwitcherVisible(langSwitcher, langSwitcher.getVisibility() != View.VISIBLE);
+                    boolean opening = engineWasOpen || langSwitcher.getVisibility() != View.VISIBLE;
+                    positionLangSwitcher(ims, langSwitcher, false);
+                    setSwitcherVisible(langSwitcher, opening);
                 }
                 break;
             }
-            case VoicePanelConfig.ACTION_ENGINE:
-                setSwitcherVisible(langSwitcher, false);
-                setSwitcherVisible(engineSwitcher, engineSwitcher.getVisibility() != View.VISIBLE);
+            case VoicePanelConfig.ACTION_ENGINE: {
+                boolean opening = engineSwitcher.getVisibility() != View.VISIBLE;
+                setSwitcherVisible(engineSwitcher, opening);
+                boolean showLang = opening && supportsInlineLangSwitcher(ims, VoiceSettings.getProvider(ims));
+                positionLangSwitcher(ims, langSwitcher, showLang);
+                setSwitcherVisible(langSwitcher, showLang);
                 break;
+            }
             case VoicePanelConfig.ACTION_INSERT_TARGET:
                 VoiceRuntime.toggleInsertTargetFromOverlay();
                 break;
@@ -2230,8 +2347,37 @@ public final class VoiceDictationOverlay {
         }
     }
 
+    static boolean supportsInlineLangProvider(String provider, boolean isMultilingualVariant) {
+        return VoiceSettings.PROVIDER_TINYASR.equals(provider)
+                || (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider) && isMultilingualVariant);
+    }
+
+    private static boolean supportsInlineLangSwitcher(Context ctx, String provider) {
+        if (ctx == null) return false;
+        boolean isMulti = VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ctx));
+        return supportsInlineLangProvider(provider, isMulti)
+                && VoiceRuntime.getLanguageChoicesForOverlay(ctx).length > 0;
+    }
+
+    private static void positionLangSwitcher(
+            Context ctx, HorizontalScrollView langSwitcher, boolean belowEngineSwitcher) {
+        if (langSwitcher == null) return;
+        ViewGroup.LayoutParams lp = langSwitcher.getLayoutParams();
+        if (lp instanceof FrameLayout.LayoutParams) {
+            int wantTop = dp(ctx, belowEngineSwitcher ? 50 : 4);
+            FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) lp;
+            if (flp.topMargin != wantTop) {
+                flp.topMargin = wantTop;
+                langSwitcher.setLayoutParams(flp);
+            }
+        }
+    }
+
     private static HorizontalScrollView buildEngineSwitcher(
-            InputMethodService ims, String provider, VoicePanelTheme.Palette p) {
+            InputMethodService ims,
+            String provider,
+            VoicePanelTheme.Palette p,
+            HorizontalScrollView langSwitcher) {
         HorizontalScrollView scroll = new HorizontalScrollView(ims);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setVisibility(View.GONE);
@@ -2249,7 +2395,8 @@ public final class VoiceDictationOverlay {
 
         List<String[]> quickProviders = new ArrayList<>();
         if (VoiceFeatures.hasGigaAmEngine(ims)) {
-            quickProviders.add(new String[]{VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM"});
+            boolean isMulti = VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ims));
+            quickProviders.add(new String[]{VoiceSettings.PROVIDER_GIGAAM_DEV, isMulti ? "GigaAM v2" : "GigaAM"});
         }
         if (VoiceFeatures.hasTinyAsrEngine(ims)) {
             quickProviders.add(new String[]{VoiceSettings.PROVIDER_TINYASR, "TinyASR"});
@@ -2273,7 +2420,28 @@ public final class VoiceDictationOverlay {
                     ims, active ? p.accentFill : p.cardCol, active ? p.accentFill : p.strokeCol, 1, 12, p.rippleCol));
             chip.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                boolean isMulti = VoiceSettings.isMultilingualVariant(VoiceSettings.getModelVariant(ims));
+                boolean hasLangStrip = supportsInlineLangProvider(pid, isMulti);
+                if (active) {
+                    if (hasLangStrip && langSwitcher != null
+                            && VoiceRuntime.getLanguageChoicesForOverlay(ims).length > 0) {
+                        boolean langAlreadyOpen = langSwitcher.getVisibility() == View.VISIBLE;
+                        if (langAlreadyOpen) {
+                            setSwitcherVisible(scroll, false);
+                            setSwitcherVisible(langSwitcher, false);
+                        } else {
+                            positionLangSwitcher(ims, langSwitcher, true);
+                            setSwitcherVisible(langSwitcher, true);
+                        }
+                    } else {
+                        setSwitcherVisible(scroll, false);
+                        setSwitcherVisible(langSwitcher, false);
+                    }
+                    return;
+                }
+                sPendingOpenLangSwitcher = hasLangStrip;
                 scroll.setVisibility(View.GONE);
+                if (langSwitcher != null) langSwitcher.setVisibility(View.GONE);
                 VoiceRuntime.switchProviderFromOverlay(pid);
             });
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
@@ -2321,6 +2489,18 @@ public final class VoiceDictationOverlay {
 
         String[][] choices = VoiceRuntime.getLanguageChoicesForOverlay(ims);
         String current = VoiceRuntime.getCurrentLanguageCodeForOverlay(ims);
+        if (choices.length > 0) {
+            TextView prefix = new TextView(ims);
+            prefix.setText("Язык:");
+            prefix.setTextColor(p.subCol);
+            prefix.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            prefix.setTypeface(Typeface.DEFAULT_BOLD);
+            prefix.setIncludeFontPadding(false);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            plp.rightMargin = dp(ims, 6);
+            row.addView(prefix, plp);
+        }
         for (int i = 0; i < choices.length; i++) {
             final String code = choices[i][0];
             String shortLabel = choices[i][1];
@@ -2518,7 +2698,7 @@ public final class VoiceDictationOverlay {
 
     public static void updateLevel(InputMethodService ims, int level, long elapsedMs) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 if (!VoiceRuntime.isRecording() || VoiceRuntime.isPaused()) return;
                 sElapsedMs = elapsedMs;
@@ -2558,7 +2738,7 @@ public final class VoiceDictationOverlay {
 
     public static void setPaused(InputMethodService ims, boolean paused, long elapsedMs) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 sPaused = paused;
                 sElapsedMs = elapsedMs;
@@ -2613,7 +2793,7 @@ public final class VoiceDictationOverlay {
 
     public static void updateTranscript(InputMethodService ims, String text) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 sTranscriptText = text == null ? "" : text;
                 View modal = findModal(ims);
@@ -2643,7 +2823,7 @@ public final class VoiceDictationOverlay {
 
     public static void flashCopyFeedback(InputMethodService ims, String statusText) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 if (statusText != null) sStatusText = statusText;
                 View modal = findModal(ims);
@@ -2658,7 +2838,7 @@ public final class VoiceDictationOverlay {
                 if (copyBtn instanceof TextView) {
                     final TextView tv = (TextView) copyBtn;
                     tv.setText("\u2713 Скопировано");
-                    MAIN.postDelayed(() -> {
+                    mainHandler().postDelayed(() -> {
                         try {
                             if (tv.isAttachedToWindow()) {
                                 tv.setText("Копировать");
@@ -2673,7 +2853,7 @@ public final class VoiceDictationOverlay {
     private static void clearUndoBannerState() {
         sUndoBannerActive = false;
         if (sUndoExpireRunnable != null) {
-            MAIN.removeCallbacks(sUndoExpireRunnable);
+            mainHandler().removeCallbacks(sUndoExpireRunnable);
             sUndoExpireRunnable = null;
         }
     }
@@ -2691,7 +2871,7 @@ public final class VoiceDictationOverlay {
 
     public static void showUndoStatus(InputMethodService ims, String message) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 View modal = findModal(ims);
                 if (modal == null || sEditMode) return;
@@ -2732,14 +2912,14 @@ public final class VoiceDictationOverlay {
                     } catch (Throwable ignored) {}
                 };
                 sUndoExpireRunnable = expire;
-                MAIN.postDelayed(expire, 5000L);
+                mainHandler().postDelayed(expire, 5000L);
             } catch (Throwable ignored) {}
         });
     }
 
     public static void setStatus(InputMethodService ims, String text) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 if (text != null) sStatusText = text;
                 View modal = findModal(ims);
@@ -2769,7 +2949,7 @@ public final class VoiceDictationOverlay {
 
     public static void dismiss(InputMethodService ims) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             try {
                 sEditMode = false;
                 sEditorController = null;
@@ -2785,7 +2965,7 @@ public final class VoiceDictationOverlay {
 
     public static void reattachIfActive(InputMethodService ims) {
         if (ims == null) return;
-        MAIN.post(() -> {
+        mainHandler().post(() -> {
             if (!VoiceRuntime.isRecording()) return;
             boolean wasEdit = sEditMode;
             VoicePanelEditorController savedEditor = sEditorController;
@@ -2830,14 +3010,14 @@ public final class VoiceDictationOverlay {
             }
         };
         sPendingReattachRunnable = task;
-        MAIN.postDelayed(task, delayMs);
+        mainHandler().postDelayed(task, delayMs);
     }
 
     private static void cancelPendingReattach() {
         Runnable r = sPendingReattachRunnable;
         sPendingReattachRunnable = null;
         if (r != null) {
-            MAIN.removeCallbacks(r);
+            mainHandler().removeCallbacks(r);
         }
     }
 

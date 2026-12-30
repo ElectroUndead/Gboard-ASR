@@ -20,7 +20,9 @@ public final class TtsNotificationHelper {
     public static final String CHANNEL_ID = "gboard_asr_tts_playback";
     public static final int NOTIFICATION_ID = 49107;
     private static final int REQ_STOP = 49101;
-    private static final int REQ_SPEED = 49102;
+    private static final int REQ_SPEED_DOWN = 49102;
+    private static final int REQ_SPEED_UP = 49103;
+    private static final int REQ_SPEED_SHEET = 49104;
 
     private TtsNotificationHelper() {}
 
@@ -61,10 +63,12 @@ public final class TtsNotificationHelper {
             String engineLabel = TtsBridge.activeEngineBadgeLabel(appCtx);
             String title = buildTitle(engineLabel, currentChunkOneBased, totalChunks);
             String speedLabel = TtsMiniPlayer.formatSpeedLabel(VoiceSettings.getTtsSpeechRatePercent(appCtx));
-            String content = "Скорость " + speedLabel + " \u00b7 Нажмите, чтобы остановить";
+            String content = "Скорость " + speedLabel + " \u00b7 Нажмите для ползунка";
 
             PendingIntent stopPi = buildControlPendingIntent(appCtx, TtsControlReceiver.ACTION_STOP, REQ_STOP);
-            PendingIntent speedPi = buildControlPendingIntent(appCtx, TtsControlReceiver.ACTION_CYCLE_SPEED, REQ_SPEED);
+            PendingIntent speedDownPi = buildControlPendingIntent(appCtx, TtsControlReceiver.ACTION_SPEED_DOWN, REQ_SPEED_DOWN);
+            PendingIntent speedUpPi = buildControlPendingIntent(appCtx, TtsControlReceiver.ACTION_SPEED_UP, REQ_SPEED_UP);
+            PendingIntent sheetPi = buildSpeedSheetPendingIntent(appCtx);
 
             Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(appCtx, CHANNEL_ID)
@@ -75,10 +79,11 @@ public final class TtsNotificationHelper {
                     .setContentText(content)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
-                    .setAutoCancel(true)
+                    .setAutoCancel(false)
                     .setCategory(Notification.CATEGORY_TRANSPORT)
-                    .setContentIntent(stopPi)
-                    .addAction(new Notification.Action.Builder(0, speedLabel, speedPi).build())
+                    .setContentIntent(sheetPi)
+                    .addAction(new Notification.Action.Builder(0, "\u2212 0.25\u00d7", speedDownPi).build())
+                    .addAction(new Notification.Action.Builder(0, "+ 0.25\u00d7", speedUpPi).build())
                     .addAction(new Notification.Action.Builder(0, "\u25a0 Стоп", stopPi).build());
 
             if (Build.VERSION.SDK_INT >= 29) {
@@ -115,6 +120,17 @@ public final class TtsNotificationHelper {
         ch.enableVibration(false);
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
+    }
+
+    private static PendingIntent buildSpeedSheetPendingIntent(Context appCtx) {
+        Intent intent = new Intent(appCtx, TtsProcessTextActivity.class);
+        intent.putExtra(TtsProcessTextActivity.EXTRA_SHOW_SPEED_SHEET, true);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        return PendingIntent.getActivity(appCtx, REQ_SPEED_SHEET, intent, flags);
     }
 
     private static PendingIntent buildControlPendingIntent(Context appCtx, String action, int reqCode) {
