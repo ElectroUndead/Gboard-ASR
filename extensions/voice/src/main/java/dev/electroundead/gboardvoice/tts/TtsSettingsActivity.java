@@ -58,6 +58,7 @@ public final class TtsSettingsActivity extends Activity {
     private int colorTextPrimary;
     private int colorTextSecondary;
     private int colorAccent;
+    private int colorOnAccent;
     private int colorPrimaryContainer;
     private int colorOnPrimaryContainer;
     private int colorSecondaryContainer;
@@ -110,6 +111,7 @@ public final class TtsSettingsActivity extends Activity {
             colorTextPrimary = resolveSysColor(android.R.color.system_neutral1_50, 0xFFECEFF6);
             colorTextSecondary = resolveSysColor(android.R.color.system_neutral2_200, 0xFFA2ACC0);
             colorAccent = resolveSysColor(android.R.color.system_accent1_200, 0xFFA8C7FA);
+            colorOnAccent = resolveSysColor(android.R.color.system_accent1_900, 0xFF062E6F);
             colorPrimaryContainer = resolveSysColor(android.R.color.system_accent1_700, 0xFF213C66);
             colorOnPrimaryContainer = resolveSysColor(android.R.color.system_accent1_100, 0xFFD6E3FF);
             colorSecondaryContainer = resolveSysColor(android.R.color.system_accent2_700, 0xFF2C3B50);
@@ -124,6 +126,7 @@ public final class TtsSettingsActivity extends Activity {
             colorTextPrimary = resolveSysColor(android.R.color.system_neutral1_900, 0xFF191C22);
             colorTextSecondary = resolveSysColor(android.R.color.system_neutral2_600, 0xFF525C6E);
             colorAccent = resolveSysColor(android.R.color.system_accent1_600, 0xFF1A5FD1);
+            colorOnAccent = Color.WHITE;
             colorPrimaryContainer = resolveSysColor(android.R.color.system_accent1_100, 0xFFD8E6FF);
             colorOnPrimaryContainer = resolveSysColor(android.R.color.system_accent1_800, 0xFF0A2E6F);
             colorSecondaryContainer = resolveSysColor(android.R.color.system_accent2_100, 0xFFE2E8F5);
@@ -191,7 +194,7 @@ public final class TtsSettingsActivity extends Activity {
         scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(2), dp(16), dp(36));
+        root.setPadding(dp(16), dp(2), dp(16), dp(52));
         scroll.addView(root);
         outer.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -349,7 +352,7 @@ public final class TtsSettingsActivity extends Activity {
                 bg.setCornerRadius(dp(10));
                 bg.setStroke(dp(1), active ? colorAccent : (isDark ? 0xFF313545 : 0xFFD6DCE6));
                 chip.setBackground(bg);
-                chip.setTextColor(active ? Color.WHITE : colorTextPrimary);
+                chip.setTextColor(active ? colorOnAccent : colorTextPrimary);
                 chip.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             }
         };
@@ -361,6 +364,9 @@ public final class TtsSettingsActivity extends Activity {
             chip.setSingleLine(true);
             chip.setEllipsize(TextUtils.TruncateAt.END);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                chip.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, TypedValue.COMPLEX_UNIT_SP);
+            }
             chip.setPadding(dp(6), 0, dp(6), 0);
             chip.setOnClickListener(v -> {
                 VoiceSettings.setTtsSelectionExpand(this, val);
@@ -378,14 +384,16 @@ public final class TtsSettingsActivity extends Activity {
 
         LinearLayout accBtns = new LinearLayout(this);
         accBtns.setOrientation(LinearLayout.HORIZONTAL);
-        Button openAccBtn = makePillButton("Спец. возможности", true);
+        Button openAccBtn = makeCompactPillButton("Спец. возможности", true);
         openAccBtn.setOnClickListener(v -> TtsScreenReaderService.openAccessibilitySettings(this));
-        Button appInfoBtn = makePillButton("Инфо о приложении", false);
+        Button appInfoBtn = makeCompactPillButton("Инфо о приложении", false);
         appInfoBtn.setOnClickListener(v -> TtsScreenReaderService.openAppDetailsSettings(this));
-        LinearLayout.LayoutParams oaLp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        LinearLayout.LayoutParams oaLp = new LinearLayout.LayoutParams(
+                0, dp(46), 1f);
         oaLp.rightMargin = dp(8);
         accBtns.addView(openAccBtn, oaLp);
-        accBtns.addView(appInfoBtn, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        accBtns.addView(appInfoBtn, new LinearLayout.LayoutParams(
+                0, dp(46), 1f));
         screenBox.addView(accBtns);
         addTileToGroup(screenGroup, screenBox);
         applyExpressiveGroupCorners(screenGroup);
@@ -402,7 +410,8 @@ public final class TtsSettingsActivity extends Activity {
         root.addView(engineGroup);
 
         // 3a. Built-in RuVoice · Silero v5 (48 kHz, 5 Russian studio voices)
-        root.addView(makeGroupLabel("RuVoice \u00b7 Silero v5 (48 кГц)"));
+        TextView sileroGroupLabel = makeGroupLabel("RuVoice \u00b7 Silero v5 (48 кГц)");
+        root.addView(sileroGroupLabel);
         LinearLayout sileroGroup = makeGroupCard();
         LinearLayout sileroBox = new LinearLayout(this);
         sileroBox.setOrientation(LinearLayout.VERTICAL);
@@ -464,7 +473,8 @@ public final class TtsSettingsActivity extends Activity {
         root.addView(sileroGroup);
 
         // 3b. Built-in Sherpa-ONNX Piper voices catalog
-        root.addView(makeGroupLabel("Встроенные офлайн-голоса (Sherpa-ONNX Piper)"));
+        TextView builtinGroupLabel = makeGroupLabel("Встроенные офлайн-голоса (Sherpa-ONNX Piper)");
+        root.addView(builtinGroupLabel);
         LinearLayout builtinGroup = makeGroupCard();
         LinearLayout builtinBox = new LinearLayout(this);
         builtinBox.setOrientation(LinearLayout.VERTICAL);
@@ -595,6 +605,29 @@ public final class TtsSettingsActivity extends Activity {
         };
 
         final Runnable[] refreshSileroCard = new Runnable[1];
+        final Runnable startSileroDownload = () -> {
+            if (SileroTtsEngine.isDownloading()) return;
+            sileroDlRow.setVisibility(View.VISIBLE);
+            sileroDlStatus.setText("Подготовка загрузки RuVoice…");
+            SileroTtsEngine.downloadPack(this, new SherpaTtsEngine.DownloadListener() {
+                @Override
+                public void onProgress(String statusText) {
+                    if (isFinishing() || isDestroyed()) return;
+                    sileroDlRow.setVisibility(View.VISIBLE);
+                    sileroDlStatus.setText(statusText);
+                }
+
+                @Override
+                public void onFinished(boolean success, String message) {
+                    if (isFinishing() || isDestroyed()) return;
+                    sileroDlRow.setVisibility(View.GONE);
+                    Toast.makeText(TtsSettingsActivity.this, message, Toast.LENGTH_LONG).show();
+                    if (refreshAll != null) refreshAll.run();
+                }
+            });
+            if (refreshSileroCard[0] != null) refreshSileroCard[0].run();
+        };
+
         refreshSileroCard[0] = () -> {
             sileroContentBox.removeAllViews();
             boolean installed = SileroTtsEngine.isInstalled(this);
@@ -612,8 +645,8 @@ public final class TtsSettingsActivity extends Activity {
                 String selectedSpeaker = VoiceSettings.getTtsSileroSpeakerId(this);
                 for (SileroTtsEngine.Speaker spk : SileroTtsEngine.SPEAKERS) {
                     boolean active = sileroActive && spk.id.equals(selectedSpeaker);
-                    int rowBg = active ? colorAccent : colorBg;
-                    int rowFg = active ? Color.WHITE : colorTextPrimary;
+                    int rowBg = active ? colorPrimaryContainer : colorBg;
+                    int rowFg = active ? colorOnPrimaryContainer : colorTextPrimary;
 
                     LinearLayout row = new LinearLayout(this);
                     row.setOrientation(LinearLayout.HORIZONTAL);
@@ -646,7 +679,7 @@ public final class TtsSettingsActivity extends Activity {
                     playBtn.setTextColor(rowFg);
                     playBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
                     GradientDrawable pBg = new GradientDrawable();
-                    pBg.setColor(active ? 0x26000000 : (isDark ? 0xFF282F40 : 0xFFE8EEF8));
+                    pBg.setColor(active ? (isDark ? 0x33FFFFFF : 0x1A000000) : (isDark ? 0xFF282F40 : 0xFFE8EEF8));
                     pBg.setCornerRadius(dp(10));
                     playBtn.setBackground(pBg);
                     playBtn.setOnClickListener(v -> {
@@ -689,28 +722,7 @@ public final class TtsSettingsActivity extends Activity {
                         true);
                 dlPackBtn.setEnabled(!busyDl);
                 dlPackBtn.setAlpha(busyDl ? 0.6f : 1f);
-                dlPackBtn.setOnClickListener(v -> {
-                    if (SileroTtsEngine.isDownloading()) return;
-                    sileroDlRow.setVisibility(View.VISIBLE);
-                    sileroDlStatus.setText("Подготовка загрузки RuVoice…");
-                    SileroTtsEngine.downloadPack(this, new SherpaTtsEngine.DownloadListener() {
-                        @Override
-                        public void onProgress(String statusText) {
-                            if (isFinishing() || isDestroyed()) return;
-                            sileroDlRow.setVisibility(View.VISIBLE);
-                            sileroDlStatus.setText(statusText);
-                        }
-
-                        @Override
-                        public void onFinished(boolean success, String message) {
-                            if (isFinishing() || isDestroyed()) return;
-                            sileroDlRow.setVisibility(View.GONE);
-                            Toast.makeText(TtsSettingsActivity.this, message, Toast.LENGTH_LONG).show();
-                            if (refreshAll != null) refreshAll.run();
-                        }
-                    });
-                    refreshSileroCard[0].run();
-                });
+                dlPackBtn.setOnClickListener(v -> startSileroDownload.run());
                 sileroContentBox.addView(dlPackBtn, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
             }
@@ -726,9 +738,9 @@ public final class TtsSettingsActivity extends Activity {
             for (SherpaTtsEngine.VoiceModel vm : SherpaTtsEngine.CATALOG) {
                 boolean installed = SherpaTtsEngine.isVoiceInstalled(this, vm.id);
                 boolean active = builtinActive && installed && vm.id.equals(selectedId);
-                int rowBg = active ? colorAccent : colorBg;
-                int rowFg = active ? Color.WHITE : colorTextPrimary;
-                int rowSubFg = active ? 0xCCFFFFFF : colorTextSecondary;
+                int rowBg = active ? colorPrimaryContainer : colorBg;
+                int rowFg = active ? colorOnPrimaryContainer : colorTextPrimary;
+                int rowSubFg = active ? colorOnPrimaryContainer : colorTextSecondary;
 
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
@@ -756,6 +768,7 @@ public final class TtsSettingsActivity extends Activity {
                         ? "Установлен \u00b7 офлайн (Piper VITS)"
                         : "Не скачан \u00b7 ~" + vm.approxMb + " МБ (GitHub sherpa-onnx)");
                 sub.setTextColor(rowSubFg);
+                sub.setAlpha(active ? 0.85f : 1f);
                 sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
                 sub.setSingleLine(true);
                 sub.setEllipsize(TextUtils.TruncateAt.END);
@@ -775,7 +788,7 @@ public final class TtsSettingsActivity extends Activity {
                     playBtn.setTextColor(rowFg);
                     playBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
                     GradientDrawable pBg = new GradientDrawable();
-                    pBg.setColor(active ? 0x26000000 : (isDark ? 0xFF282F40 : 0xFFE8EEF8));
+                    pBg.setColor(active ? (isDark ? 0x33FFFFFF : 0x1A000000) : (isDark ? 0xFF282F40 : 0xFFE8EEF8));
                     pBg.setCornerRadius(dp(10));
                     playBtn.setBackground(pBg);
                     playBtn.setOnClickListener(v -> {
@@ -801,7 +814,7 @@ public final class TtsSettingsActivity extends Activity {
                     delBtn.setTextColor(rowFg);
                     delBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                     GradientDrawable dBg = new GradientDrawable();
-                    dBg.setColor(active ? 0x26000000 : (isDark ? 0xFF33262B : 0xFFFCE8EC));
+                    dBg.setColor(active ? (isDark ? 0x33FFFFFF : 0x1A000000) : (isDark ? 0xFF33262B : 0xFFFCE8EC));
                     dBg.setCornerRadius(dp(10));
                     delBtn.setBackground(dBg);
                     delBtn.setOnClickListener(v -> {
@@ -817,7 +830,7 @@ public final class TtsSettingsActivity extends Activity {
                     boolean isThisDl = busyDl && vm.id.equals(SherpaTtsEngine.activeDownloadVoiceId());
                     dlBtn.setText(isThisDl ? "Загрузка…" : "Скачать");
                     dlBtn.setGravity(Gravity.CENTER);
-                    dlBtn.setTextColor(Color.WHITE);
+                    dlBtn.setTextColor(colorOnAccent);
                     dlBtn.setTypeface(Typeface.DEFAULT_BOLD);
                     dlBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
                     dlBtn.setPadding(dp(12), 0, dp(12), 0);
@@ -862,8 +875,12 @@ public final class TtsSettingsActivity extends Activity {
         };
 
         voiceTile.setOnClickListener(v -> {
-            if (TtsBridge.shouldUseBuiltinSilero(this) || TtsBridge.shouldUseBuiltinSherpa(this)) {
-                Toast.makeText(this, "Выберите голос в карточке RuVoice или Sherpa-ONNX выше", Toast.LENGTH_SHORT).show();
+            if (TtsBridge.shouldUseBuiltinSilero(this)) {
+                scrollToView(scroll, sileroGroupLabel);
+                return;
+            }
+            if (TtsBridge.shouldUseBuiltinSherpa(this)) {
+                scrollToView(scroll, builtinGroupLabel);
                 return;
             }
             if (TtsBridge.isMyTtsActiveEngine(this)) {
@@ -888,17 +905,36 @@ public final class TtsSettingsActivity extends Activity {
                     "Встроенный RuVoice (Silero v5 · 48 кГц)",
                     sileroInstalled
                             ? "5 голосов офлайн · голос: " + activeSpk.displayName()
-                            : "Скачайте пакет ниже (~96 МБ) — 5 студийных голосов",
+                            : "Нажмите, чтобы выбрать и скачать (~96 МБ · 5 голосов)",
                     TtsBridge.ENGINE_BUILTIN_SILERO.equals(currentMode),
-                    () -> selectEngine(TtsBridge.ENGINE_BUILTIN_SILERO));
+                    () -> {
+                        selectEngine(TtsBridge.ENGINE_BUILTIN_SILERO);
+                        if (!SileroTtsEngine.isInstalled(this)) {
+                            scrollToView(scroll, sileroGroupLabel);
+                            if (!SileroTtsEngine.isDownloading()) {
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Скачать RuVoice · Silero v5?")
+                                        .setMessage("Для встроенного движка RuVoice нужен офлайн-пакет (~96 МБ, 5 русских студийных голосов). Скачать сейчас?")
+                                        .setPositiveButton("Скачать сейчас", (d, w) -> startSileroDownload.run())
+                                        .setNegativeButton("Позже", null)
+                                        .show();
+                            }
+                        }
+                    });
 
             addEngineOptionRow(engineListBox,
                     "Встроенный офлайн-TTS (Sherpa-ONNX Piper)",
                     installedBuiltinCount > 0 && activeVm != null
                             ? "Без MyTTS · голос: " + activeVm.displayName()
-                            : "Скачайте голос ниже (~20 МБ) — работает без MyTTS",
+                            : "Нажмите, чтобы перейти к загрузке голосов (~20 МБ)",
                     TtsBridge.ENGINE_BUILTIN_SHERPA.equals(currentMode),
-                    () -> selectEngine(TtsBridge.ENGINE_BUILTIN_SHERPA));
+                    () -> {
+                        selectEngine(TtsBridge.ENGINE_BUILTIN_SHERPA);
+                        if (!SherpaTtsEngine.hasAnyInstalledVoice(this)) {
+                            scrollToView(scroll, builtinGroupLabel);
+                            Toast.makeText(this, "Выберите и скачайте голос Piper ниже", Toast.LENGTH_SHORT).show();
+                        }
+                    });
 
             addEngineOptionRow(engineListBox,
                     "Автовыбор",
@@ -1487,6 +1523,32 @@ public final class TtsSettingsActivity extends Activity {
         sw.setTrackDrawable(track);
         sw.setThumbDrawable(thumb);
         sw.setShowText(false);
+    }
+
+    private void scrollToView(ScrollView scroll, View target) {
+        if (scroll == null || target == null) return;
+        scroll.post(() -> {
+            try {
+                int y = Math.max(0, target.getTop() - dp(8));
+                scroll.smoothScrollTo(0, y);
+            } catch (Throwable ignored) {
+            }
+        });
+    }
+
+    private Button makeCompactPillButton(String text, boolean primary) {
+        Button b = makePillButton(text, primary);
+        b.setSingleLine(false);
+        b.setMaxLines(2);
+        b.setEllipsize(null);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        b.setPadding(dp(8), dp(8), dp(8), dp(8));
+        b.setMinimumHeight(dp(42));
+        b.setMinHeight(dp(42));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            b.setAutoSizeTextTypeUniformWithConfiguration(10, 13, 1, TypedValue.COMPLEX_UNIT_SP);
+        }
+        return b;
     }
 
     private Button makePillButton(String text, boolean primary) {
