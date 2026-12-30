@@ -378,7 +378,7 @@ public final class GboardSymbolFooterOrderSettingsFeature
         }
 
         @Override
-        public void onToggle(boolean enabled) {
+        public void accept(boolean enabled) {
             if (host == null || host.getContext() == null) {
                 return;
             }
