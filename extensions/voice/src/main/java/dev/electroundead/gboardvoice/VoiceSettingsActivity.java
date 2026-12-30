@@ -1199,29 +1199,33 @@ public final class VoiceSettingsActivity extends Activity {
         if (tinyLangDividerView != null) tinyLangDividerView.setVisibility(vis);
         if (tinyLangValueView != null && show) {
             String configured = VoiceSettings.getTinyAsrLanguage(this);
+            String mismatchHint = TinyAsrModelManager.buildLayoutMismatchHint(this);
             if (VoiceSettings.TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(configured)) {
-                if (TinyAsrModelManager.isLidReady(this)) {
-                    String summary = TinyAsrModelManager.formatReadyLanguagesSummary(this);
-                    tinyLangValueView.setText("Авто (по голосу · " + summary + ")");
+                String base = TinyAsrModelManager.isLidReady(this)
+                        ? "Авто (по голосу · " + TinyAsrModelManager.formatReadyLanguagesSummary(this) + ")"
+                        : "Авто (по голосу · без TinyLID)";
+                tinyLangValueView.setText(mismatchHint != null ? (base + "\n" + mismatchHint) : base);
+            } else if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(configured)) {
+                String curLayout = TinyAsrModelManager.formatCurrentLayoutShort(this);
+                if (mismatchHint != null) {
+                    tinyLangValueView.setText("Авто (по раскладке)\n" + mismatchHint);
+                } else if (!curLayout.isEmpty()) {
+                    tinyLangValueView.setText("Авто (по раскладке · сейчас " + curLayout + ")");
                 } else {
-                    tinyLangValueView.setText("Авто (по голосу · без TinyLID)");
+                    tinyLangValueView.setText("Авто (по раскладке)");
                 }
-                return;
-            }
-            if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(configured)) {
-                tinyLangValueView.setText("Авто (по раскладке)");
-                return;
-            }
-            String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
-            String[][] opts = TinyAsrModelManager.collectReadyLanguageOptions(this);
-            String label = current;
-            for (String[] opt : opts) {
-                if (opt[0].equalsIgnoreCase(current)) {
-                    label = opt[1];
-                    break;
+            } else {
+                String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
+                String[][] opts = TinyAsrModelManager.collectReadyLanguageOptions(this);
+                String label = current;
+                for (String[] opt : opts) {
+                    if (opt[0].equalsIgnoreCase(current)) {
+                        label = opt[1];
+                        break;
+                    }
                 }
+                tinyLangValueView.setText(label);
             }
-            tinyLangValueView.setText(label);
         }
         applyExpressiveGroupCorners(engineGroupView);
     }

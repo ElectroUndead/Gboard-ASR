@@ -1124,6 +1124,13 @@ public final class VoiceRuntime {
         final InputMethodService activeIms = sImsRef.get();
         if (activeIms != null) {
             VoiceDictationOverlay.show(activeIms, streamMode, localStreamSupported, directEditorInsert, pushToTalk);
+            if (VoiceSettings.PROVIDER_TINYASR.equals(provider)
+                    && (VoiceSettings.isTinyAsrAutoVoice(ctx) || VoiceSettings.isTinyAsrAutoLayout(ctx))) {
+                String mismatchHint = TinyAsrModelManager.buildLayoutMismatchHint(ctx);
+                if (mismatchHint != null) {
+                    VoiceDictationOverlay.setStatus(activeIms, mismatchHint);
+                }
+            }
         } else {
             toast(ctx, "Слушаю… (нажмите ещё раз для вставки)");
         }

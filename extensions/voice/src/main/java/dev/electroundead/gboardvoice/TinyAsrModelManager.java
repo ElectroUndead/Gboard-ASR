@@ -540,6 +540,51 @@ public final class TinyAsrModelManager {
         return null;
     }
 
+    static boolean isLanguageInEnabledList(List<String> enabledLangs, String lang) {
+        if (enabledLangs == null || enabledLangs.isEmpty() || lang == null || lang.trim().isEmpty()) {
+            return false;
+        }
+        String norm = lang.trim().replace('_', '-').toLowerCase(Locale.US);
+        int dash = norm.indexOf('-');
+        String base = dash > 0 ? norm.substring(0, dash) : norm;
+        for (String code : enabledLangs) {
+            if (code == null) continue;
+            String low = code.toLowerCase(Locale.US);
+            if (low.equals(norm) || low.equals(base) || low.startsWith(base + "-")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static String normalizeBaseCodeUpper(String lang) {
+        if (lang == null || lang.trim().isEmpty()) return "";
+        String norm = lang.trim().replace('_', '-');
+        int dash = norm.indexOf('-');
+        return (dash > 0 ? norm.substring(0, dash) : norm).toUpperCase(Locale.US);
+    }
+
+    /**
+     * Returns a concise hint when the active keyboard layout is not part of the user's
+     * enabled TinyASR bundle (e.g. "Раскладка EN не в связке (RU, UZ) → RU"), or null if aligned.
+     */
+    public static String buildLayoutMismatchHint(Context ctx) {
+        String layoutLang = resolveKeyboardLayoutLanguage(ctx);
+        if (layoutLang == null || layoutLang.trim().isEmpty()) return null;
+        List<String> enabled = resolveRuntimeEnabledLanguages(ctx);
+        if (enabled == null || enabled.isEmpty() || isLanguageInEnabledList(enabled, layoutLang)) {
+            return null;
+        }
+        String layoutShort = normalizeBaseCodeUpper(layoutLang);
+        String fallbackShort = normalizeBaseCodeUpper(enabled.get(0));
+        String bundle = formatReadyLanguagesSummary(ctx);
+        return "Раскладка " + layoutShort + " не в связке (" + bundle + ") \u2192 " + fallbackShort;
+    }
+
+    public static String formatCurrentLayoutShort(Context ctx) {
+        return normalizeBaseCodeUpper(resolveKeyboardLayoutLanguage(ctx));
+    }
+
     static String resolveFallbackLanguageForEnabled(List<String> enabledLangs, String layoutLang) {
         if (enabledLangs == null || enabledLangs.isEmpty()) {
             return (layoutLang == null || layoutLang.trim().isEmpty()) ? "ru" : layoutLang.trim();
