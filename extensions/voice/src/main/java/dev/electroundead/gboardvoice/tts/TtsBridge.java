@@ -884,12 +884,12 @@ public final class TtsBridge {
                 @Override
                 @SuppressWarnings("deprecation")
                 public void onError(String utteranceId) {
-                    handleUtteranceError(utteranceId);
+                    handleUtteranceError(utteranceId, -1);
                 }
 
                 @Override
                 public void onError(String utteranceId, int errorCode) {
-                    handleUtteranceError(utteranceId);
+                    handleUtteranceError(utteranceId, errorCode);
                 }
 
                 @Override
@@ -911,9 +911,13 @@ public final class TtsBridge {
         }
     }
 
-    private static void handleUtteranceError(String utteranceId) {
+    private static void handleUtteranceError(String utteranceId, int errorCode) {
         ExportJob failedExport = null;
+        String eng;
+        Context appCtx;
         synchronized (LOCK) {
+            eng = boundEngineKey;
+            appCtx = lastAppContext;
             if (activeExport != null && utteranceId != null
                     && utteranceId.equals(activeExport.activeUtteranceId)) {
                 failedExport = activeExport;
@@ -924,10 +928,38 @@ public final class TtsBridge {
                 notifyPlaybackUi(false, 0, 0);
             }
         }
+        Log.w(TAG, "TTS utterance error engine=" + eng + " code=" + errorCode);
         if (failedExport != null) {
             cleanupTempWavs(failedExport.wavFiles);
             showToast(failedExport.appCtx, "Ошибка синтеза аудиофайла");
+        } else if (appCtx != null) {
+            String msg = errorCode == TextToSpeech.ERROR_NOT_INSTALLED_YET
+                    ? "Голос не готов \u2014 проверьте модель в MyTTS или смените движок"
+                    : ("Ошибка озвучки (" + errorCode + ")");
+            showToast(appCtx, msg);
         }
+    }
+
+    public static Locale detectLocaleForText(String text) {
+        if (text != null && !text.isEmpty()) {
+            int cyrillic = 0;
+            int latin = 0;
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c >= '\u0400' && c <= '\u04FF') {
+                    cyrillic++;
+                } else if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+                    latin++;
+                }
+            }
+            if (cyrillic > 0 && cyrillic >= latin) {
+                return new Locale("ru", "RU");
+            }
+            if (latin > 0 && latin > cyrillic) {
+                return Locale.US;
+            }
+        }
+        return Locale.getDefault();
     }
 
     private static void applySpeechParamsLocked(Context appCtx) {
@@ -974,6 +1006,14 @@ public final class TtsBridge {
             applySpeechParamsLocked(appCtx);
             activeChunks = chunks;
             activeChunkIndex = Math.max(0, Math.min(startIndex, chunks.size() - 1));
+            if (VoiceSettings.getTtsVoice(appCtx).isEmpty()) {
+                try {
+                    Locale lang = detectLocaleForText(chunks.get(activeChunkIndex));
+                    int langRc = tts.setLanguage(lang);
+                    Log.i(TAG, "setLanguage(" + lang + ") rc=" + langRc);
+                } catch (Throwable ignored) {
+                }
+            }
             utteranceChunkIndex.clear();
             lastUtteranceId = null;
 

@@ -85,4 +85,11 @@ public class TtsBridgeTest {
         assertEquals("Озвучка \u00b7 Google TTS",
                 TtsNotificationHelper.buildTitle("Google TTS", 1, 1));
     }
+
+    @Test
+    public void detectLocaleForTextRecognizesCyrillicAndLatin() {
+        assertEquals("ru", TtsBridge.detectLocaleForText("Привет! Это тест").getLanguage());
+        assertEquals("en", TtsBridge.detectLocaleForText("Hello world test").getLanguage());
+        assertEquals("ru", TtsBridge.detectLocaleForText("Привет world мир").getLanguage());
+    }
 }
