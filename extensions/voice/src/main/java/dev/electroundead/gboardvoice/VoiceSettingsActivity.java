@@ -132,7 +132,11 @@ public final class VoiceSettingsActivity extends Activity {
     private TextView ttsSummaryView;
     private TextView panelPresetValueView;
     private TextView panelButtonStyleValueView;
+    private TextView panelSpoilerSummaryView;
     private TextView cloudSummaryView;
+    private TextView cloudSpoilerSummaryView;
+    private TextView ydicSpoilerSummaryView;
+    private TextView iosSpoilerSummaryView;
     private TextView modelStatusView;
     private View quickStartCardView;
     private TextView dictStatusView;
@@ -180,6 +184,7 @@ public final class VoiceSettingsActivity extends Activity {
         refreshModelStatus();
         refreshDictStatus();
         refreshIosSoundsVolumeLabel();
+        refreshIosSummary();
     }
 
     private int resolveSysColor(int resId, int fallback) {
@@ -409,21 +414,6 @@ public final class VoiceSettingsActivity extends Activity {
                     "Куда писать в стриме", "", this::showInsertTargetDialog);
             micSensitivityValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_MIC, TONE_PRIMARY,
                     "Чувствительность микрофона", "", this::showMicSensitivityDialog);
-            panelPresetValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_PANEL, TONE_TERTIARY,
-                    "Пресет панели", "", this::showPanelPresetDialog);
-            panelButtonStyleValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_SPARKLE, TONE_PRIMARY,
-                    "Вид кнопок панели", "", this::showPanelButtonStyleDialog);
-            addMenuRow(
-                    dictationCard,
-                    VoiceSettingsIcons.ICON_RESET,
-                    TONE_SECONDARY,
-                    "Сбросить панель к стандарту",
-                    "Вернуть блоки, кнопки и оформление по умолчанию",
-                    () -> {
-                        VoiceSettings.resetPanelConfig(this);
-                        refreshPanelPresetLabel();
-                        Toast.makeText(this, "Панель диктовки сброшена к стандарту", Toast.LENGTH_SHORT).show();
-                    });
             addSwitchRow(
                     dictationCard,
                     VoiceSettingsIcons.ICON_COPY,
@@ -443,6 +433,31 @@ public final class VoiceSettingsActivity extends Activity {
                     () -> startActivity(new Intent(this, TtsSettingsActivity.class)));
             applyExpressiveGroupCorners(dictationCard);
             root.addView(dictationCard);
+
+            LinearLayout panelStyleCard = makeGroupCard();
+            panelPresetValueView = addMenuRow(panelStyleCard, VoiceSettingsIcons.ICON_PANEL, TONE_TERTIARY,
+                    "Пресет панели", "", this::showPanelPresetDialog);
+            panelButtonStyleValueView = addMenuRow(panelStyleCard, VoiceSettingsIcons.ICON_SPARKLE, TONE_PRIMARY,
+                    "Вид кнопок панели", "", this::showPanelButtonStyleDialog);
+            addMenuRow(
+                    panelStyleCard,
+                    VoiceSettingsIcons.ICON_RESET,
+                    TONE_SECONDARY,
+                    "Сбросить панель к стандарту",
+                    "Вернуть блоки, кнопки и оформление по умолчанию",
+                    () -> {
+                        VoiceSettings.resetPanelConfig(this);
+                        refreshPanelPresetLabel();
+                        Toast.makeText(this, "Панель диктовки сброшена к стандарту", Toast.LENGTH_SHORT).show();
+                    });
+            applyExpressiveGroupCorners(panelStyleCard);
+            panelSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_PANEL,
+                    TONE_TERTIARY,
+                    "Оформление панели диктовки",
+                    "",
+                    panelStyleCard);
         }
 
         // === SECTION 3: КЛАВИАТУРА И ЯЗЫКИ ===
@@ -495,7 +510,6 @@ public final class VoiceSettingsActivity extends Activity {
 
         // === SECTION 4: ОБЛАЧНЫЕ ПРОВАЙДЕРЫ ===
         if (hasVoice) {
-            root.addView(makeGroupLabel("Облачные провайдеры"));
             LinearLayout cloudCard = makeGroupCard();
             cloudSummaryView = addMenuRow(
                     cloudCard,
@@ -512,12 +526,17 @@ public final class VoiceSettingsActivity extends Activity {
                     "Тест ключей ElevenLabs, Deepgram и Groq",
                     this::testCloudConnections);
             applyExpressiveGroupCorners(cloudCard);
-            root.addView(cloudCard);
+            cloudSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_CLOUD,
+                    TONE_PRIMARY,
+                    "Облачные провайдеры",
+                    "",
+                    cloudCard);
         }
 
         // === SECTION 5: ВНЕШНИЙ СЛОВАРЬ YDIC ===
         if (hasYdic) {
-            root.addView(makeGroupLabel("Внешний словарь YDIC"));
             LinearLayout extrasCard = makeGroupCard();
 
             addSwitchRow(
@@ -595,12 +614,17 @@ public final class VoiceSettingsActivity extends Activity {
             dictBox.addView(dRow);
             addTileToGroup(extrasCard, dictBox);
             applyExpressiveGroupCorners(extrasCard);
-            root.addView(extrasCard);
+            ydicSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_BOOK,
+                    TONE_TERTIARY,
+                    "Внешний словарь YDIC",
+                    "",
+                    extrasCard);
         }
 
         // === SECTION 6: ОФОРМЛЕНИЕ И ЗВУКИ (iOS) ===
         if (hasIosEmoji || hasIosSounds) {
-            root.addView(makeGroupLabel("Оформление и звуки (iOS)"));
             LinearLayout iosCard = makeGroupCard();
             if (hasIosEmoji) {
                 addSwitchRow(
@@ -613,6 +637,7 @@ public final class VoiceSettingsActivity extends Activity {
                         c -> {
                             VoiceSettings.setIosEmojiEnabled(this, c);
                             dev.electroundead.gboardvoice.iosemoji.GboardIosEmojiRuntime.onPreferenceChanged(c);
+                            refreshIosSummary();
                         });
             }
             if (hasIosSounds) {
@@ -634,7 +659,10 @@ public final class VoiceSettingsActivity extends Activity {
                             "Звуки клавиш iOS (автономный режим)",
                             "Воспроизводить звуки клавиш iOS без патчей GboardSamsung",
                             VoiceSettings.isIosSoundsEnabled(this),
-                            c -> VoiceSettings.setIosSoundsEnabled(this, c));
+                            c -> {
+                                VoiceSettings.setIosSoundsEnabled(this, c);
+                                refreshIosSummary();
+                            });
                     iosSoundsVolumeValueView = addMenuRow(
                             iosCard,
                             VoiceSettingsIcons.ICON_VOLUME,
@@ -652,7 +680,13 @@ public final class VoiceSettingsActivity extends Activity {
                 }
             }
             applyExpressiveGroupCorners(iosCard);
-            root.addView(iosCard);
+            iosSpoilerSummaryView = addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_EMOJI,
+                    TONE_WARM,
+                    "Оформление и звуки (iOS)",
+                    "",
+                    iosCard);
         }
 
         // === SECTION 7: РЕЗЕРВНАЯ КОПИЯ ===
@@ -765,6 +799,7 @@ public final class VoiceSettingsActivity extends Activity {
         refreshModelStatus();
         refreshDictStatus();
         refreshIosSoundsVolumeLabel();
+        refreshIosSummary();
     }
 
     private List<String[]> getAvailableProviders() {
@@ -816,6 +851,26 @@ public final class VoiceSettingsActivity extends Activity {
     private void refreshIosSoundsVolumeLabel() {
         if (iosSoundsVolumeValueView == null) return;
         iosSoundsVolumeValueView.setText(VoiceSettings.getIosSoundsVolume(this) + "%");
+    }
+
+    private void refreshIosSummary() {
+        if (iosSpoilerSummaryView == null) return;
+        boolean hasEmoji = VoiceFeatures.hasIosEmoji(this);
+        boolean hasSounds = VoiceFeatures.hasIosSounds(this);
+        boolean hasSamsungSounds = VoiceFeatures.hasSamsungCustomKeySounds(this);
+        StringBuilder sb = new StringBuilder();
+        if (hasEmoji) {
+            sb.append("Эмодзи: ").append(VoiceSettings.isIosEmojiEnabled(this) ? "вкл" : "выкл");
+        }
+        if (hasSounds) {
+            if (sb.length() > 0) sb.append(" \u00b7 ");
+            if (hasSamsungSounds) {
+                sb.append("Звуки iOS в GboardSamsung");
+            } else {
+                sb.append("Звуки: ").append(VoiceSettings.isIosSoundsEnabled(this) ? "вкл" : "выкл");
+            }
+        }
+        iosSpoilerSummaryView.setText(sb.toString());
     }
 
     private boolean isTinyAsrSelected() {
@@ -1475,8 +1530,12 @@ public final class VoiceSettingsActivity extends Activity {
 
     private void refreshPanelPresetLabel() {
         VoicePanelConfig cfg = VoiceSettings.getPanelConfig(this);
+        String summary = cfg.describeSummary();
         if (panelPresetValueView != null) {
-            panelPresetValueView.setText(cfg.describeSummary());
+            panelPresetValueView.setText(summary);
+        }
+        if (panelSpoilerSummaryView != null) {
+            panelSpoilerSummaryView.setText(summary);
         }
         if (panelButtonStyleValueView != null) {
             String style = cfg != null ? cfg.buttonLabelStyle : VoicePanelConfig.BUTTON_STYLE_AUTO;
@@ -1630,12 +1689,18 @@ public final class VoiceSettingsActivity extends Activity {
     }
 
     private void refreshCloudSummary() {
-        if (cloudSummaryView == null) return;
         int count = 0;
         if (!VoiceSettings.getElevenLabsKey(this).isEmpty()) count++;
         if (!VoiceSettings.getDeepgramKey(this).isEmpty()) count++;
         if (!VoiceSettings.getGroqKey(this).isEmpty()) count++;
-        cloudSummaryView.setText(count == 0 ? "Ключи не заданы" : ("Настроено ключей: " + count + " из 3"));
+        String text = count == 0 ? "Ключи не заданы" : ("Настроено ключей: " + count + " из 3");
+        if (cloudSummaryView != null) {
+            cloudSummaryView.setText(text);
+        }
+        if (cloudSpoilerSummaryView != null) {
+            cloudSpoilerSummaryView.setText(text);
+        }
+        refreshModelStatus();
     }
 
     private void onDownloadClicked() {
@@ -1856,7 +1921,10 @@ public final class VoiceSettingsActivity extends Activity {
         if (quickStartCardView != null) {
             boolean anyOfflineReady = (VoiceFeatures.hasTinyAsrEngine(this) && TinyAsrModelManager.isActiveModelReady(this))
                     || (VoiceFeatures.hasGigaAmEngine(this) && VoiceModelManager.resolveActiveModelFile(this) != null);
-            quickStartCardView.setVisibility(anyOfflineReady ? View.GONE : View.VISIBLE);
+            boolean anyCloudReady = !VoiceSettings.getElevenLabsKey(this).isEmpty()
+                    || !VoiceSettings.getDeepgramKey(this).isEmpty()
+                    || !VoiceSettings.getGroqKey(this).isEmpty();
+            quickStartCardView.setVisibility((anyOfflineReady || anyCloudReady) ? View.GONE : View.VISIBLE);
         }
         if (modelStatusView == null) return;
         if (isDownloading) {
@@ -2034,8 +2102,18 @@ public final class VoiceSettingsActivity extends Activity {
     }
 
     private void refreshDictStatus() {
-        if (dictStatusView == null) return;
         File active = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.resolveActiveDictFile(this);
+        boolean enabled = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isEnabled(this);
+        if (ydicSpoilerSummaryView != null) {
+            if (!enabled) {
+                ydicSpoilerSummaryView.setText("Выключен");
+            } else if (active != null && active.isFile()) {
+                ydicSpoilerSummaryView.setText("Активен \u00b7 " + active.getName());
+            } else {
+                ydicSpoilerSummaryView.setText("Активен \u00b7 файл .ydic не выбран");
+            }
+        }
+        if (dictStatusView == null) return;
         if (active != null && active.isFile()) {
             dictStatusView.setText(String.format("Файл: %s (%.1f МБ)\n%s",
                     active.getName(), active.length() / (1024f * 1024f), active.getParent()));
@@ -2060,7 +2138,7 @@ public final class VoiceSettingsActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             tv.setLetterSpacing(0.02f);
         }
-        tv.setPadding(dp(12), dp(20), dp(12), dp(8));
+        tv.setPadding(dp(12), dp(14), dp(12), dp(6));
         return tv;
     }
 
@@ -2149,7 +2227,7 @@ public final class VoiceSettingsActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(13), dp(14), dp(13));
+        row.setPadding(dp(14), dp(10), dp(14), dp(10));
         row.setClickable(true);
         row.setFocusable(true);
         row.setOnClickListener(v -> onClick.run());
@@ -2170,6 +2248,8 @@ public final class VoiceSettingsActivity extends Activity {
         sub.setText(subtitle);
         sub.setTextColor(colorTextSecondary);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        sub.setMaxLines(1);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
         sub.setPadding(0, dp(2), 0, 0);
         textCol.addView(sub);
 
@@ -2184,7 +2264,7 @@ public final class VoiceSettingsActivity extends Activity {
         return sub;
     }
 
-    private void addCollapsibleSection(
+    private TextView addCollapsibleSection(
             LinearLayout parent, int iconId, int tone, String title, String subtitle, View contentView) {
         float outerR = dp(22);
         float[] headerRadii = {outerR, outerR, outerR, outerR, outerR, outerR, outerR, outerR};
@@ -2192,7 +2272,7 @@ public final class VoiceSettingsActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(14), dp(13), dp(14), dp(13));
+        header.setPadding(dp(14), dp(10), dp(14), dp(10));
         header.setBackground(makeRippleRoundedBg(colorCard, headerRadii));
         header.setClickable(true);
         header.setFocusable(true);
@@ -2213,6 +2293,8 @@ public final class VoiceSettingsActivity extends Activity {
         sub.setText(subtitle);
         sub.setTextColor(colorTextSecondary);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        sub.setMaxLines(1);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
         sub.setPadding(0, dp(2), 0, 0);
         textCol.addView(sub);
 
@@ -2229,7 +2311,7 @@ public final class VoiceSettingsActivity extends Activity {
 
         LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        headerLp.topMargin = dp(10);
+        headerLp.topMargin = dp(8);
         parent.addView(header, headerLp);
 
         contentView.setVisibility(View.GONE);
@@ -2247,6 +2329,7 @@ public final class VoiceSettingsActivity extends Activity {
             contentView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
             arrow.animate().rotation(expanded[0] ? 180f : 0f).setDuration(180L).start();
         });
+        return sub;
     }
 
     private interface BoolCallback {
@@ -2257,7 +2340,7 @@ public final class VoiceSettingsActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(13), dp(14), dp(13));
+        row.setPadding(dp(14), dp(10), dp(14), dp(10));
 
         row.addView(makeLeadingIconBadge(iconId, tone));
 
@@ -2275,6 +2358,8 @@ public final class VoiceSettingsActivity extends Activity {
             sub.setText(subtitle);
             sub.setTextColor(colorTextSecondary);
             sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            sub.setMaxLines(1);
+            sub.setEllipsize(TextUtils.TruncateAt.END);
             sub.setPadding(0, dp(2), 0, 0);
             textCol.addView(sub);
         }
