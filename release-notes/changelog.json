@@ -1,5 +1,5 @@
 {
-  "current_version": "4.28.0-rc1",
+  "current_version": "4.28.0-rc2",
   "gboard_base_version": "18.8.3.1022711984",
   "ui": {
     "en": {
@@ -890,33 +890,36 @@
     },
     "features": {
       "en": [
-        "**Emojis, stickers & GIFs Panel (#113):** Merged Tab Order and Disable GIFs & Stickers into one unified patch and settings screen. Added individual visibility toggles for each tab (Emojis, GIFs, Stickers, Emoticons, Custom symbols) with a guard keeping at least one tab visible, plus a smart toggle to block background Tenor/trend loading, toolbar buttons, and suggestions separately for hidden GIFs or stickers (with automatic migration of old settings and backups).",
+        "**Emojis, stickers & GIFs Panel (#113):** Merged Tab Order and Disable GIFs & Stickers into one unified patch and settings screen. Added individual visibility toggles for each tab (Emojis, GIFs, Stickers, Emoticons, Custom symbols) with a guard keeping at least one tab visible, plus a smart toggle to block background loading, toolbar buttons, and suggestions separately for hidden GIFs or stickers (with automatic migration of old settings and backups).",
         "**Selected-Text Search on Spacebar Hold (#103):** Holding the spacebar while text is selected now searches that text directly (normal cursor control continues to work when nothing is selected). Added a dynamic browser and Google app picker with the ability to hide or restore unwanted browsers.",
         "**Redesigned Restore Screen (#103):** Rebuilt backup restore into a unified One UI screen without extra confirmation dialogs. Includes three modes (Merge, Replace, and advanced Custom per-setting restore with a warning), live search, collapsible module cards, Select All / Expand All buttons, and pinned Restore and Restart Gboard buttons.",
         "**Clipboard Search (#92):** Added an optional search button in the clipboard header (off by default) with live filtering of saved and pinned items, one-tap paste, Liquid Glass support, and automatic hiding during selection mode.",
         "**Per-App Keyboard Language (Experimental):** Added optional memory of the last used keyboard language per app (off by default, with a clear warning, confirmation dialog, restart banner, and reset button). Works in regular text fields, skips passwords, PINs, numbers, emails, and URLs, and never saves in Incognito.",
         "**Standalone AMOLED Black Patch (#114):** Split AMOLED Black into an independent patch (enabled by default) so you can apply the true black theme without installing Frosted Glass or Liquid Glass, while keeping your existing on/off state after updating.",
-        "**Scheduled Auto-Backup & Settings Reset (#97):** Added automatic scheduled backups of patch settings (daily, weekly, or monthly) to a chosen folder with rotation of the last 3 copies and a manual run button. Also added a global reset of all patch settings to defaults (preserving clipboard, personal dictionary, text shortcuts, themes, and sound packs) plus local resets in key sections.",
-        "**Top Gradient in Key Press Effects:** Added a top-edge gradient mode for key color effects that starts at the top border and fades smoothly downward without covering the bottom key shadow."
+        "**Scheduled Auto-Backup (#97):** Added automatic scheduled backups of patch settings (daily, weekly, or monthly) to a chosen folder with rotation of the last 3 copies and a manual backup button.",
+        "**Settings Reset (#97):** Added a global reset of all patch settings to defaults (without deleting your clipboard, personal dictionary, text shortcuts, themes, or sound packs) plus local reset buttons in key settings sections.",
+        "**Top Gradient in Key Press Effects:** Added a top-edge gradient option for key color effects that starts at the top border and fades smoothly downward without covering the bottom key shadow."
       ],
       "ru": [
-        "**Панель эмодзи, стикеров и GIF (#113):** объединил «Порядок вкладок» и «Отключить GIF и стикеры» в один патч и общий экран настроек. В диалоге порядка появились отдельные тумблеры видимости для каждой вкладки (Эмодзи, GIF, Стикеры, Смайлики, Свои символы) с защитой от скрытия последней вкладки, а также умный тумблер блокировки фоновой загрузки Tenor/трендов, кнопок тулбара и подсказок раздельно для скрытых GIF или стикеров (с автоматической миграцией старых настроек и бэкапов).",
+        "**Панель эмодзи, стикеров и GIF (#113):** объединил «Порядок вкладок» и «Отключить GIF и стикеры» в один патч и общий экран настроек. В диалоге порядка появились отдельные тумблеры видимости для каждой вкладки (Эмодзи, GIF, Стикеры, Смайлики, Свои символы) с защитой от скрытия последней вкладки, а также умный тумблер блокировки фоновой загрузки, кнопок тулбара и подсказок раздельно для скрытых GIF или стикеров (с автоматическим переносом старых настроек и бэкапов).",
         "**Поиск выделенного текста удержанием пробела (#103):** при удержании пробела с выделенным текстом теперь запускается поиск (без выделения продолжает работать обычное управление курсором). Добавил динамический выбор браузера или приложения Google с возможностью скрывать и возвращать ненужные браузеры.",
         "**Обновлённый экран восстановления из бэкапа (#103):** полностью переработал восстановление в единый экран в стиле One UI без лишних диалогов. Доступны три режима (Объединить, Замена и продвинутый режим «Выборочно» по отдельным параметрам с предупреждением), живой поиск, сворачиваемые карточки модулей, кнопки «Выбрать все / Развернуть все» и закреплённые кнопки «Восстановить» и «Перезапустить Gboard».",
         "**Поиск по буферу обмена (#92):** добавил опциональную кнопку поиска в шапке буфера обмена (выключена по умолчанию) с живой фильтрацией сохранённых и закреплённых записей, вставкой в одно касание, поддержкой Liquid Glass и скрытием в режиме выбора.",
         "**Память языка клавиатуры для каждого приложения (экспериментально):** добавил опциональное запоминание последнего использованного языка клавиатуры отдельно для каждого приложения (выключено по умолчанию, с контрастным предупреждением, окном подтверждения, баннером перезапуска и кнопкой сброса). Работает в обычных текстовых полях, пропускает пароли, PIN, числа, email и URL и не сохраняет данные в Инкогнито.",
         "**Отдельный патч AMOLED Black (#114):** вынес AMOLED Black в самостоятельный патч (включён по умолчанию). Теперь можно использовать чисто чёрную тему без установки Frosted Glass или Liquid Glass, а текущее состояние настройки (вкл/выкл) сохраняется при обновлении.",
-        "**Автобэкап по расписанию и сброс настроек (#97):** добавил автоматическое резервное копирование настроек патчей по расписанию (раз в день, неделю или месяц) в выбранную папку с ротацией последних 3 копий и кнопкой ручного запуска. Также добавил глобальный сброс всех настроек патчей к умолчаниям (без удаления буфера обмена, личного словаря, текстовых ярлыков, тем и звуковых паков) и локальный сброс в ключевых разделах.",
+        "**Автобэкап по расписанию (#97):** добавил автоматическое резервное копирование настроек патчей по расписанию (раз в день, неделю или месяц) в выбранную папку с хранением последних 3 копий и кнопкой ручного запуска.",
+        "**Сброс настроек патчей (#97):** добавил глобальный сброс всех настроек патчей к умолчаниям (без удаления буфера обмена, личного словаря, текстовых ярлыков, тем и звуковых паков) и локальный сброс в ключевых разделах.",
         "**Верхний градиент в Эффектах нажатия:** добавил вариант заливки клавиш градиентом от верхнего края: цвет плавно растворяется к низу и не перекрывает нижнюю тень клавиш."
       ],
       "uk": [
-        "**Панель емодзі, стікерів і GIF (#113):** об'єднав «Порядок вкладок» і «Вимкнути GIF і стікери» в один патч і спільний екран налаштувань. Додав окремі перемикачі видимості для кожної вкладки із захистом від приховування останньої та розумне блокування фонового завантаження, кнопок і підказок окремо для прихованих GIF або стікерів (з автоміграцією старих налаштувань і бекапів).",
+        "**Панель емодзі, стікерів і GIF (#113):** об'єднав «Порядок вкладок» і «Вимкнути GIF і стікери» в один патч і спільний екран налаштувань. Додав окремі перемикачі видимості для кожної вкладки із захистом від приховування останньої та розумне блокування фонового завантаження, кнопок і підказок окремо для прихованих GIF або стікерів (з автоперенесенням старих налаштувань і бекапів).",
         "**Пошук виділеного тексту утриманням пробілу (#103):** утримання пробілу з виділеним текстом запускає пошук (без виділення працює звичайне керування курсором). Додав динамічний вибір браузера або Google із можливістю приховувати та повертати зайві браузери.",
         "**Оновлений екран відновлення з бекапу (#103):** єдиний екран у стилі One UI без зайвих діалогів: три режими (Об'єднати, Заміна та Вибірково за окремими параметрами з попередженням), живий пошук, згортані картки модулів, «Вибрати все / Розгорнути все» та закріплені кнопки відновлення й перезапуску.",
         "**Пошук у буфері обміну (#92):** опціональна кнопка пошуку в шапці буфера (вимкнена за замовчуванням) із живою фільтрацією збережених і закріплених записів, вставкою в один дотик, підтримкою Liquid Glass і приховуванням у режимі вибору.",
         "**Пам'ять мови клавіатури для кожного застосунку (експериментально):** опціональне запам'ятовування останньої мови клавіатури для кожного застосунку (вимкнено за замовчуванням, з попередженням, підтвердженням, банером перезапуску та скиданням). Пропускає паролі, PIN, числа, email, URL та Інкогніто.",
         "**Окремий патч AMOLED Black (#114):** AMOLED Black винесено в самостійний патч (увімкнено за замовчуванням), щоб застосовувати чисто чорну тему без Frosted Glass або Liquid Glass зі збереженням поточного стану після оновлення.",
-        "**Автобекап за розкладом і скидання налаштувань (#97):** автоматичне резервне копіювання налаштувань патчів (щодня, щотижня або щомісяця) з ротацією 3 останніх копій і ручним запуском, а також глобальне та локальне скидання налаштувань без видалення особистих даних.",
+        "**Автобекап за розкладом (#97):** автоматичне резервне копіювання налаштувань патчів (щодня, щотижня або щомісяця) у вибрану папку зі збереженням 3 останніх копій і кнопкою ручного запуску.",
+        "**Скидання налаштувань патчів (#97):** глобальне скидання всіх налаштувань патчів до стандартних (без видалення буфера обміну, словника, текстових ярликів, тем і звукових паків) та локальне скидання в ключових розділах.",
         "**Верхній градієнт в Ефектах натискання:** колір починається від верхнього краю клавіші й плавно розчиняється донизу, не перекриваючи нижню тінь."
       ],
       "es": [
@@ -926,7 +929,8 @@
         "**Búsqueda en el portapapeles (#92):** botón de búsqueda opcional en la cabecera del portapapeles (desactivado por defecto) con filtrado en vivo de elementos guardados y fijados, pegado con un toque, soporte para Liquid Glass y ocultación en modo selección.",
         "**Idioma de teclado por aplicación (experimental):** memoria opcional del último idioma usado en cada app (desactivada por defecto, con aviso, confirmación, barra de reinicio y botón de restablecimiento). Omite contraseñas, PIN, números, correos, URLs y modo Incógnito.",
         "**Parche independiente AMOLED Black (#114):** AMOLED Black ahora es un parche propio (activado por defecto) para usar negro puro sin instalar Frosted Glass ni Liquid Glass, conservando tu estado actual al actualizar.",
-        "**Copia automática programada y restablecimiento (#97):** copias automáticas de ajustes (diaria, semanal o mensual) en la carpeta elegida con rotación de las últimas 3 copias y ejecución manual, además de restablecimiento global y por sección sin borrar tus datos personales.",
+        "**Copia automática programada (#97):** copias automáticas de ajustes (diaria, semanal o mensual) en la carpeta elegida conservando las últimas 3 copias y con botón de ejecución manual.",
+        "**Restablecimiento de ajustes (#97):** restablecimiento global de todos los ajustes a valores predeterminados (sin borrar portapapeles, diccionario personal, atajos de texto, temas ni paquetes de sonido) y restablecimiento local en secciones clave.",
         "**Degradado superior en Efectos de pulsación:** el color empieza en el borde superior de la tecla y se desvanece suavemente hacia abajo sin tapar la sombra inferior."
       ],
       "pt": [
@@ -936,7 +940,8 @@
         "**Pesquisa na área de transferência (#92):** botão de pesquisa opcional no cabeçalho da área de transferência (desativado por padrão) com filtragem ao vivo de itens salvos e fixados, colagem com um toque, suporte a Liquid Glass e ocultação no modo de seleção.",
         "**Idioma do teclado por app (experimental):** memória opcional do último idioma usado em cada aplicativo (desativada por padrão, com aviso, confirmação, barra de reinício e botão de redefinição). Ignora senhas, PINs, números, e-mails, URLs e modo Anônimo.",
         "**Patch independente AMOLED Black (#114):** AMOLED Black agora é um patch separado (ativado por padrão) para usar preto puro sem instalar Frosted Glass ou Liquid Glass, preservando seu estado atual ao atualizar.",
-        "**Backup automático agendado e redefinição (#97):** backup automático das configurações (diário, semanal ou mensal) na pasta escolhida com rotação das últimas 3 cópias e execução manual, além de redefinição global e por seção sem apagar dados pessoais.",
+        "**Backup automático agendado (#97):** backup automático das configurações (diário, semanal ou mensal) na pasta escolhida mantendo as últimas 3 cópias e com botão de execução manual.",
+        "**Redefinição de configurações (#97):** redefinição global de todas as configurações dos patches para o padrão (sem apagar área de transferência, dicionário pessoal, atalhos de texto, temas ou pacotes de som) e redefinição local nas seções principais.",
         "**Gradiente superior nos Efeitos de toque:** a cor começa na borda superior da tecla e suaviza para baixo sem cobrir a sombra inferior."
       ],
       "de": [
@@ -946,7 +951,8 @@
         "**Zwischenablage-Suche (#92):** Optionaler Suchbutton in der Zwischenablage-Kopfzeile (standardmäßig aus) mit Live-Filter für gespeicherte und angeheftete Einträge, Einfügen per Tipp, Liquid-Glass-Unterstützung und automatischem Ausblenden im Auswahlmodus.",
         "**Tastatursprache pro App (Experimentell):** Optionale Speicherung der zuletzt genutzten Tastatursprache je App (standardmäßig aus, mit Warnung, Bestätigung, Neustart-Banner und Reset). Überspringt Passwörter, PINs, Zahlen, E-Mails, URLs und Inkognito.",
         "**Eigenständiger AMOLED-Black-Patch (#114):** AMOLED Black ist jetzt ein eigener Patch (standardmäßig aktiv), sodass echtes Schwarz ohne Frosted Glass oder Liquid Glass genutzt werden kann; der bestehende Zustand bleibt beim Update erhalten.",
-        "**Geplantes Auto-Backup & Zurücksetzen (#97):** Automatische Backups nach Zeitplan (täglich, wöchentlich oder monatlich) mit Rotation der letzten 3 Kopien und manuellem Start, plus globales und abschnittsweises Zurücksetzen ohne Verlust persönlicher Daten.",
+        "**Geplantes Auto-Backup (#97):** Automatische Backups der Patch-Einstellungen nach Zeitplan (täglich, wöchentlich oder monatlich) im gewählten Ordner mit Aufbewahrung der letzten 3 Kopien und manuellem Start.",
+        "**Einstellungen zurücksetzen (#97):** Globales Zurücksetzen aller Patch-Einstellungen auf Standardwerte (ohne Zwischenablage, persönliches Wörterbuch, Textkürzel, Designs oder Soundpakete zu löschen) plus lokales Zurücksetzen in wichtigen Bereichen.",
         "**Oberer Farbverlauf bei Tastendruck-Effekten:** Die Farbe beginnt an der Oberkante der Taste und blendet sanft nach unten aus, ohne den unteren Tastenschatten zu verdecken."
       ],
       "fr": [
@@ -956,7 +962,8 @@
         "**Recherche dans le presse-papiers (#92) :** bouton de recherche optionnel dans l'en-tête du presse-papiers (désactivé par défaut) avec filtrage en direct des éléments enregistrés et épinglés, collage en un geste, prise en charge de Liquid Glass et masquage en mode sélection.",
         "**Langue du clavier par application (expérimental) :** mémorisation optionnelle de la dernière langue utilisée par appli (désactivée par défaut, avec avertissement, confirmation, bandeau de redémarrage et réinitialisation). Ignore mots de passe, PIN, chiffres, e-mails, URLs et mode Navigation privée.",
         "**Patch AMOLED Black autonome (#114) :** AMOLED Black devient un patch indépendant (activé par défaut) pour utiliser le noir pur sans installer Frosted Glass ni Liquid Glass, tout en conservant votre état actuel après mise à jour.",
-        "**Sauvegarde automatique planifiée et réinitialisation (#97) :** sauvegardes automatiques (quotidiennes, hebdomadaires ou mensuelles) avec rotation des 3 dernières copies et lancement manuel, plus réinitialisation globale et par section sans effacer vos données personnelles.",
+        "**Sauvegarde automatique planifiée (#97) :** sauvegardes automatiques des réglages (quotidiennes, hebdomadaires ou mensuelles) dans le dossier choisi en conservant les 3 dernières copies et avec lancement manuel.",
+        "**Réinitialisation des paramètres (#97) :** réinitialisation globale de tous les paramètres des patches par défaut (sans effacer le presse-papiers, le dictionnaire personnel, les raccourcis texte, les thèmes ni les packs de sons) et réinitialisation locale dans les sections clés.",
         "**Dégradé supérieur dans les Effets de touche :** la couleur part du bord supérieur de la touche et s'estompe vers le bas sans recouvrir l'ombre inférieure."
       ],
       "it": [
@@ -966,7 +973,8 @@
         "**Ricerca negli appunti (#92):** pulsante di ricerca opzionale nell'intestazione degli appunti (disattivato di default) con filtro in tempo reale di elementi salvati e fissati, incolla con un tocco, supporto Liquid Glass e nascondimento in modalità selezione.",
         "**Lingua tastiera per app (sperimentale):** memoria opzionale dell'ultima lingua usata per ogni app (disattivata di default, con avviso, conferma, barra di riavvio e pulsante di ripristino). Salta password, PIN, numeri, email, URL e Incognito.",
         "**Patch AMOLED Black autonoma (#114):** AMOLED Black è ora una patch indipendente (attiva di default) per usare il nero puro senza installare Frosted Glass o Liquid Glass, mantenendo lo stato attuale dopo l'aggiornamento.",
-        "**Backup automatico pianificato e ripristino (#97):** backup automatici (giornalieri, settimanali o mensili) con rotazione delle ultime 3 copie e avvio manuale, più ripristino globale e per sezione senza cancellare i dati personali.",
+        "**Backup automatico pianificato (#97):** backup automatici delle impostazioni (giornalieri, settimanali o mensili) nella cartella scelta conservando le ultime 3 copie e con avvio manuale.",
+        "**Ripristino impostazioni (#97):** ripristino globale di tutte le impostazioni delle patch ai valori predefiniti (senza cancellare appunti, dizionario personale, scorciatoie testo, temi o pacchetti audio) e ripristino locale nelle sezioni principali.",
         "**Sfumatura superiore negli Effetti pressione tasti:** il colore parte dal bordo superiore del tasto e sfuma verso il basso senza coprire l'ombra inferiore."
       ],
       "pl": [
@@ -976,7 +984,8 @@
         "**Wyszukiwanie w schowku (#92):** opcjonalny przycisk wyszukiwania w nagłówku schowka (domyślnie wyłączony) z filtrowaniem na żywo zapisanych i przypiętych wpisów, wklejaniem jednym stuknięciem, obsługą Liquid Glass i ukrywaniem w trybie zaznaczania.",
         "**Język klawiatury dla każdej aplikacji (eksperymentalne):** opcjonalne zapamiętywanie ostatniego języka klawiatury osobno dla każdej aplikacji (domyślnie wyłączone, z ostrzeżeniem, potwierdzeniem, paskiem restartu i resetem). Pomija hasła, kody PIN, liczby, e-maile, adresy URL i tryb Incognito.",
         "**Osobny patch AMOLED Black (#114):** AMOLED Black został wydzielony jako niezależny patch (domyślnie włączony), dzięki czemu czystą czerń można stosować bez Frosted Glass i Liquid Glass, z zachowaniem dotychczasowego stanu po aktualizacji.",
-        "**Automatyczna kopia zapasowa i reset ustawień (#97):** zaplanowane kopie ustawień (codziennie, co tydzień lub co miesiąc) z rotacją 3 ostatnich kopii i ręcznym uruchomieniem, a także globalny i sekcyjny reset ustawień bez usuwania danych użytkownika.",
+        "**Automatyczna kopia zapasowa według harmonogramu (#97):** zaplanowane kopie ustawień (codziennie, co tydzień lub co miesiąc) w wybranym folderze z zachowaniem 3 ostatnich kopii i przyciskiem ręcznego uruchomienia.",
+        "**Reset ustawień (#97):** globalny reset wszystkich ustawień patchy do domyślnych (bez usuwania schowka, osobistego słownika, skrótów tekstowych, motywów ani pakietów dźwięków) oraz reset lokalny w kluczowych sekcjach.",
         "**Górny gradient w Efektach naciśnięcia:** kolor zaczyna się od górnej krawędzi klawisza i płynnie zanika w dół, nie zakrywając dolnego cienia."
       ],
       "tr": [
@@ -986,7 +995,8 @@
         "**Pano Araması (#92):** Pano başlığına isteğe bağlı arama düğmesi eklendi (varsayılan kapalı); kayıtlı ve sabitlenmiş öğelerde canlı filtreleme, tek dokunuşla yapıştırma, Liquid Glass desteği ve seçim modunda otomatik gizleme sunar.",
         "**Uygulama Bazlı Klavye Dili (Deneysel):** Her uygulama için son kullanılan klavye dilini isteğe bağlı olarak hatırlar (varsayılan kapalı; uyarı, onay, yeniden başlatma çubuğu ve sıfırlama düğmesiyle). Parola, PIN, sayı, e-posta, URL ve Gizli modda kaydetmez.",
         "**Bağımsız AMOLED Black Yaması (#114):** AMOLED Black bağımsız bir yamaya ayrıldı (varsayılan açık); Frosted Glass veya Liquid Glass olmadan saf siyah tema kullanılabilir ve mevcut açık/kapalı durumu güncellemede korunur.",
-        "**Zamanlanmış Otomatik Yedekleme ve Sıfırlama (#97):** Seçilen klasöre günlük, haftalık veya aylık otomatik yedekleme (son 3 kopya döndürmesi ve elle çalıştırma ile) ile kişisel verileri silmeden genel ve bölüm bazlı ayar sıfırlama eklendi.",
+        "**Zamanlanmış Otomatik Yedekleme (#97):** Seçilen klasöre günlük, haftalık veya aylık otomatik yedekleme (son 3 kopyayı saklayarak) ve elle yedekleme düğmesi eklendi.",
+        "**Ayarları Sıfırlama (#97):** Pano, kişisel sözlük, metin kısayolları, temalar ve ses paketlerini silmeden tüm yama ayarlarını varsayılana döndürme ve temel bölümlerde yerel sıfırlama eklendi.",
         "**Tuş Basma Efektlerinde Üst Gradyan:** Renk tuşun üst kenarından başlayıp alt gölgeyi kapatmadan yumuşakça aşağı doğru kaybolur."
       ],
       "ar": [
@@ -996,7 +1006,8 @@
         "**البحث في الحافظة (#92):** زر بحث اختياري في أعلى الحافظة (معطل افتراضياً) مع تصفية فورية للعناصر المحفوظة والمثبتة، ولصق بلمسة واحدة، ودعم Liquid Glass، وإخفاء تلقائي أثناء التحديد.",
         "**لغة لوحة المفاتيح لكل تطبيق (تجريبي):** حفظ اختياري لآخر لغة مستخدمة لكل تطبيق (معطل افتراضياً مع تحذير وتأكيد وشريط إعادة تشغيل وزر إعادة ضبط). يتخطى كلمات المرور وPIN والأرقام والبريد والروابط ولا يحفظ في التصفح المتخفي.",
         "**تصحيح AMOLED Black مستقل (#114):** تم فصل AMOLED Black كتصحيح مستقل (مفعل افتراضياً) لتطبيق اللون الأسود الخالص دون تثبيت Frosted Glass أو Liquid Glass مع الحفاظ على حالتك الحالية بعد التحديث.",
-        "**النسخ الاحتياطي التلقائي وإعادة ضبط الإعدادات (#97):** نسخ احتياطي مجدول (يومي أو أسبوعي أو شهري) مع تدوير آخر 3 نسخ وزر تشغيل يدوي، بالإضافة إلى إعادة ضبط شاملة وموضعية للإعدادات دون حذف بياناتك الشخصية.",
+        "**النسخ الاحتياطي التلقائي المجدول (#97):** نسخ احتياطي تلقائي للإعدادات (يومي أو أسبوعي أو شهري) في المجلد المختار مع الاحتفاظ بآخر 3 نسخ وزر تشغيل يدوي.",
+        "**إعادة ضبط الإعدادات (#97):** إعادة ضبط شاملة لجميع إعدادات التصحيحات إلى الافتراضي (دون حذف الحافظة أو القاموس الشخصي أو الاختصارات أو السمات أو حزم الأصوات) مع إعادة ضبط موضعية في الأقسام الرئيسية.",
         "**تدرج علوي في تأثيرات الضغط على المفاتيح:** يبدأ اللون من الحافة العلوية للمفتاح ويتلاشى بسلاسة نحو الأسفل دون تغطية الظل السفلي."
       ],
       "fa": [
@@ -1006,7 +1017,8 @@
         "**جستجو در کلیپ‌بورد (#92):** دکمه جستجوی اختیاری در بالای کلیپ‌بورد (به‌طور پیش‌فرض خاموش) با فیلتر زنده موارد ذخیره‌شده و سنجاق‌شده، جای‌گذاری با یک لمس، پشتیبانی از Liquid Glass و مخفی شدن در حالت انتخاب.",
         "**حافظه زبان کیبورد برای هر برنامه (آزمایشی):** یادآوری اختیاری آخرین زبان استفاده‌شده در هر برنامه (پیش‌فرض خاموش، با هشدار، تایید، نوار راه‌اندازی مجدد و بازنشانی). از رمزها، PIN، اعداد، ایمیل، URL و حالت ناشناس عبور می‌کند.",
         "**پچ مستقل AMOLED Black (#114):** AMOLED Black به یک پچ مستقل تبدیل شد (پیش‌فرض فعال) تا بدون نیاز به Frosted Glass یا Liquid Glass از تم کاملاً مشکی استفاده کنید و وضعیت فعلی شما پس از به‌روزرسانی حفظ شود.",
-        "**پشتیبان‌گیری خودکار زمان‌بندی‌شده و بازنشانی (#97):** پشتیبان‌گیری خودکار روزانه، هفتگی یا ماهانه با نگهداری ۳ نسخه آخر و اجرای دستی، به همراه بازنشانی کلی و بخشی تنظیمات بدون پاک کردن داده‌های شخصی.",
+        "**پشتیبان‌گیری خودکار زمان‌بندی‌شده (#97):** پشتیبان‌گیری خودکار روزانه، هفتگی یا ماهانه در پوشه دلخواه با نگهداری ۳ نسخه آخر و دکمه اجرای دستی.",
+        "**بازنشانی تنظیمات (#97):** بازنشانی کلی همه تنظیمات پچ‌ها به پیش‌فرض (بدون پاک کردن کلیپ‌بورد، فرهنگ لغت شخصی، میانبرهای متنی، تم‌ها و بسته‌های صدا) و بازنشانی محلی در بخش‌های کلیدی.",
         "**گرادیان بالایی در افکت‌های فشردن کلید:** رنگ از لبه بالایی کلید شروع می‌شود و به نرمی به سمت پایین محو می‌شود بدون اینکه سایه پایینی کلید را بپوشاند."
       ],
       "hi": [
@@ -1016,7 +1028,8 @@
         "**क्लिपबोर्ड खोज (#92):** क्लिपबोर्ड हेडर में वैकल्पिक खोज बटन (डिफ़ॉल्ट रूप से बंद), सहेजे व पिन किए आइटम का लाइव फ़िल्टर, एक टैप में पेस्ट, Liquid Glass समर्थन और चयन मोड में स्वतः छिपना।",
         "**हर ऐप के लिए कीबोर्ड भाषा (प्रयोगात्मक):** हर ऐप में आख़िरी उपयोग की गई भाषा याद रखने का वैकल्पिक विकल्प (डिफ़ॉल्ट बंद; चेतावनी, पुष्टि, रीस्टार्ट बार और रीसेट के साथ)। पासवर्ड, PIN, नंबर, ईमेल, URL और इन्कॉग्निटो को छोड़ता है।",
         "**अलग AMOLED Black पैच (#114):** AMOLED Black अब एक स्वतंत्र पैच है (डिफ़ॉल्ट चालू) ताकि Frosted Glass या Liquid Glass के बिना शुद्ध काला थीम उपयोग किया जा सके और अपडेट पर मौजूदा स्थिति सुरक्षित रहे।",
-        "**शेड्यूल ऑटो-बैकअप और सेटिंग्स रीसेट (#97):** चुने गए फ़ोल्डर में दैनिक, साप्ताहिक या मासिक ऑटो-बैकअप (आख़िरी 3 कॉपियों के रोटेशन और मैनुअल बटन के साथ), तथा निजी डेटा हटाए बिना ग्लोबल व सेक्शन रीसेट।",
+        "**शेड्यूल ऑटो-बैकअप (#97):** चुने गए फ़ोल्डर में दैनिक, साप्ताहिक या मासिक ऑटो-बैकअप (आख़िरी 3 कॉपियाँ सुरक्षित रखते हुए) और मैनुअल बैकअप बटन जोड़ा गया।",
+        "**सेटिंग्स रीसेट (#97):** क्लिपबोर्ड, निजी शब्दकोश, टेक्स्ट शॉर्टकट, थीम और साउंड पैक को हटाए बिना सभी पैच सेटिंग्स को डिफ़ॉल्ट पर रीसेट करने और मुख्य अनुभागों में लोकल रीसेट की सुविधा।",
         "**की प्रेस इफ़ेक्ट में टॉप ग्रेडिएंट:** रंग कुंजी के ऊपरी किनारे से शुरू होकर नीचे की ओर नरमी से घुलता है और निचली छाया को नहीं ढकता।"
       ],
       "zh": [
@@ -1026,7 +1039,8 @@
         "**剪贴板搜索 (#92)：** 在剪贴板顶部新增可选搜索按钮（默认关闭），支持已保存与置顶条目的实时筛选、一键粘贴、Liquid Glass 适配以及多选模式下自动隐藏。",
         "**分应用键盘语言记忆（实验性）：** 可选记住每个应用上次使用的键盘语言（默认关闭，带醒目提示、确认弹窗、重启栏和重置按钮）。仅用于常规文本框，自动跳过密码、PIN、数字、邮箱、网址，且不会在无痕模式下保存。",
         "**独立的 AMOLED Black 补丁 (#114)：** 将 AMOLED Black 拆分为独立补丁（默认启用），无需安装 Frosted Glass 或 Liquid Glass 即可使用纯黑主题，更新时保留原有开关状态。",
-        "**定时自动备份与设置重置 (#97)：** 新增按日、周或月定时自动备份补丁设置到指定文件夹（保留最近 3 份轮换并提供手动备份按钮），同时支持全局重置和分项重置，不清除剪贴板、词典、快捷短语、主题和音效包。",
+        "**定时自动备份 (#97)：** 新增按日、周或月定时自动备份补丁设置到指定文件夹，自动保留最近 3 份并提供手动备份按钮。",
+        "**重置补丁设置 (#97)：** 新增全局重置所有补丁设置到默认值（保留剪贴板、个人词典、快捷短语、主题和音效包），并在主要分区中加入局部重置按钮。",
         "**按键特效顶部渐变：** 新增按键色彩顶部渐变效果，色彩从按键上边缘向下柔和淡出，不遮挡底部阴影。"
       ],
       "ja": [
@@ -1036,7 +1050,8 @@
         "**クリップボード検索 (#92):** クリップボード上部に任意の検索ボタンを追加（初期設定はオフ）。保存・固定項目のリアルタイム絞り込み、ワンタップ貼り付け、Liquid Glass対応、選択モード時の自動非表示に対応します。",
         "**アプリ別のキーボード言語記憶（実験的）:** アプリごとに最後に使ったキーボード言語を記憶する任意機能を追加（初期設定オフ、警告・確認ダイアログ・再起動バー・リセット付き）。パスワード・PIN・数値・メール・URLやシークレットモードは除外します。",
         "**独立したAMOLED Blackパッチ (#114):** AMOLED Blackを独立パッチ（初期有効）に分離し、Frosted GlassやLiquid Glassなしで純黒テーマを使えるようにしました。更新時も既存の設定状態を維持します。",
-        "**定期自動バックアップと設定リセット (#97):** 毎日・毎週・毎月の自動バックアップ（直近3件のローテーションと手動実行ボタン付き）に加え、クリップボードや辞書などを消さずにパッチ設定だけを初期化する全体・セクション別リセットを追加しました。",
+        "**定期自動バックアップ (#97):** 選択したフォルダへ毎日・毎週・毎月の自動バックアップ（直近3件を保持）と手動実行ボタンを追加しました。",
+        "**設定リセット (#97):** クリップボード、個人辞書、テキストショートカット、テーマ、サウンドパックを消さずにすべてのパッチ設定を初期化する全体リセットと主要セクション別のリセットを追加しました。",
         "**キー押下エフェクトの上部グラデーション:** キー上端から下に向かって自然に薄れるグラデーションを追加し、下部の影を隠さないようにしました。"
       ],
       "ko": [
@@ -1046,7 +1061,8 @@
         "**클립보드 검색 (#92):** 클립보드 상단에 선택형 검색 버튼(기본 꺼짐)을 추가해 저장·고정 항목 실시간 필터링, 원탭 붙여넣기, Liquid Glass 지원 및 선택 모드 자동 숨김을 제공합니다.",
         "**앱별 키보드 언어 기억 (실험적):** 앱마다 마지막으로 사용한 키보드 언어를 선택적으로 기억합니다(기본 꺼짐, 경고·확인 대화상자·재시작 배너·초기화 버튼 포함). 비밀번호, PIN, 숫자, 이메일, URL 및 시크릿 모드는 제외합니다.",
         "**독립형 AMOLED Black 패치 (#114):** AMOLED Black을 독립 패치(기본 활성화)로 분리하여 Frosted Glass나 Liquid Glass 없이도 순수 블랙 테마를 적용할 수 있으며 업데이트 시 기존 켜짐/꺼짐 상태를 유지합니다.",
-        "**예약 자동 백업 및 설정 초기화 (#97):** 지정 폴더에 일간·주간·월간 자동 백업(최근 3개 순환 및 수동 실행 버튼)과 개인 데이터를 유지한 채 패치 설정만 되돌리는 전체·섹션별 초기화를 추가했습니다.",
+        "**예약 자동 백업 (#97):** 지정 폴더에 일간·주간·월간 자동 백업(최근 3개 보관)과 수동 백업 버튼을 추가했습니다.",
+        "**패치 설정 초기화 (#97):** 클립보드, 개인 사전, 텍스트 단축어, 테마, 사운드 팩을 유지한 채 모든 패치 설정을 기본값으로 되돌리는 전체 초기화와 주요 섹션별 초기화를 추가했습니다.",
         "**키 입력 효과 상단 그라데이션:** 색상이 키 상단 가장자리에서 아래로 부드럽게 사라져 하단 그림자를 가리지 않는 그라데이션을 추가했습니다."
       ],
       "id": [
@@ -1056,7 +1072,8 @@
         "**Pencarian Papan Klip (#92):** Tombol pencarian opsional di tajuk papan klip (mati secara bawaan) dengan filter langsung untuk item tersimpan dan disematkan, tempel satu ketuk, dukungan Liquid Glass, dan sembunyi otomatis saat mode pilih.",
         "**Bahasa Keyboard per Aplikasi (Eksperimental):** Memori opsional bahasa keyboard terakhir tiap aplikasi (mati secara bawaan, dengan peringatan, konfirmasi, bilah mulai ulang, dan tombol reset). Melewati kata sandi, PIN, angka, email, URL, dan mode Samaran.",
         "**Patch AMOLED Black Mandiri (#114):** AMOLED Black kini menjadi patch terpisah (aktif secara bawaan) sehingga tema hitam murni dapat dipakai tanpa Frosted Glass atau Liquid Glass sambil mempertahankan status aktif/nonaktif saat pembaruan.",
-        "**Cadangan Otomatis Terjadwal & Reset Pengaturan (#97):** Cadangan otomatis harian, mingguan, atau bulanan ke folder pilihan dengan rotasi 3 salinan terakhir dan tombol jalankan manual, ditambah reset global dan per bagian tanpa menghapus data pribadi.",
+        "**Cadangan Otomatis Terjadwal (#97):** Cadangan otomatis harian, mingguan, atau bulanan ke folder pilihan dengan menyimpan 3 salinan terakhir serta tombol cadangkan manual.",
+        "**Reset Pengaturan Patch (#97):** Reset global semua pengaturan patch ke bawaan (tanpa menghapus papan klip, kamus pribadi, pintasan teks, tema, atau paket suara) ditambah tombol reset lokal di bagian utama.",
         "**Gradien Atas di Efek Tekan Tombol:** Warna dimulai dari tepi atas tombol lalu memudar halus ke bawah tanpa menutupi bayangan bawah tombol."
       ],
       "vi": [
@@ -1066,7 +1083,8 @@
         "**Tìm kiếm khay nhớ tạm (#92):** Thêm nút tìm kiếm tùy chọn trên tiêu đề khay nhớ tạm (tắt mặc định) với lọc trực tiếp mục đã lưu và đã ghim, dán một chạm, hỗ trợ Liquid Glass và tự ẩn khi ở chế độ chọn.",
         "**Ngôn ngữ bàn phím theo ứng dụng (Thử nghiệm):** Ghi nhớ tùy chọn ngôn ngữ bàn phím dùng gần nhất cho từng ứng dụng (tắt mặc định, có cảnh báo, hộp xác nhận, thanh khởi động lại và nút đặt lại). Bỏ qua mật khẩu, PIN, số, email, URL và Ẩn danh.",
         "**Bản vá AMOLED Black độc lập (#114):** Tách AMOLED Black thành bản vá riêng (bật mặc định) để dùng nền đen thuần mà không cần cài Frosted Glass hay Liquid Glass, đồng thời giữ nguyên trạng thái bật/tắt khi cập nhật.",
-        "**Sao lưu tự động theo lịch & Đặt lại cài đặt (#97):** Sao lưu tự động hằng ngày, hằng tuần hoặc hằng tháng vào thư mục đã chọn (xoay vòng 3 bản gần nhất, có nút chạy thủ công), kèm đặt lại toàn bộ và theo mục mà không xóa dữ liệu cá nhân.",
+        "**Sao lưu tự động theo lịch (#97):** Sao lưu tự động hằng ngày, hằng tuần hoặc hằng tháng vào thư mục đã chọn, giữ lại 3 bản gần nhất và có nút sao lưu thủ công.",
+        "**Đặt lại cài đặt bản vá (#97):** Đặt lại toàn bộ cài đặt bản vá về mặc định (không xóa khay nhớ tạm, từ điển cá nhân, phím tắt văn bản, chủ đề hay gói âm thanh) cùng nút đặt lại riêng ở các mục chính.",
         "**Chuyển sắc phía trên trong Hiệu ứng nhấn phím:** Màu bắt đầu từ cạnh trên phím và mờ dần xuống dưới mà không che bóng đáy phím."
       ],
       "nl": [
@@ -1076,7 +1094,8 @@
         "**Zoeken in klembord (#92):** Optionele zoekknop in de klembordkop (standaard uit) met live filteren van opgeslagen en vastgezette items, plakken met één tik, Liquid Glass-ondersteuning en automatisch verbergen in selectiemodus.",
         "**Toetsenbordtaal per app (experimenteel):** Optioneel onthouden van de laatst gebruikte toetsenbordtaal per app (standaard uit, met waarschuwing, bevestiging, herstartbalk en resetknop). Slaat wachtwoorden, pincodes, cijfers, e-mail, URL's en Incognito over.",
         "**Zelfstandige AMOLED Black-patch (#114):** AMOLED Black is nu een aparte patch (standaard ingeschakeld) zodat je puur zwart kunt gebruiken zonder Frosted Glass of Liquid Glass, met behoud van je huidige status na een update.",
-        "**Geplande automatische back-up en reset (#97):** Automatische back-ups (dagelijks, wekelijks of maandelijks) met rotatie van de laatste 3 kopieën en handmatige start, plus globale en sectie-reset zonder persoonlijke gegevens te wissen.",
+        "**Geplande automatische back-up (#97):** Automatische back-ups van patchinstellingen (dagelijks, wekelijks of maandelijks) in de gekozen map met behoud van de laatste 3 kopieën en handmatige startknop.",
+        "**Instellingen resetten (#97):** Globale reset van alle patchinstellingen naar standaard (zonder klembord, persoonlijk woordenboek, tekstsnelkoppelingen, thema's of geluidspakketten te wissen) plus lokale resetknoppen in belangrijke secties.",
         "**Bovenste kleurverloop bij toetseffecten:** De kleur begint aan de bovenrand van de toets en vervaagt soepel naar beneden zonder de onderste toetsschaduw te bedekken."
       ],
       "sw": [
@@ -1086,170 +1105,231 @@
         "**Utafutaji wa Ubao wa Kunakili (#92):** Kitufe cha hiari cha utafutaji juu ya ubao wa kunakili (kimezimwa kwa chaguo-msingi) chenye kuchuja papo hapo vipengee vilivyohifadhiwa na kubandikwa, kubandika kwa mguso mmoja, msaada wa Liquid Glass na kujificha wakati wa kuchagua.",
         "**Lugha ya Kibodi kwa Kila Programu (Majaribio):** Kumbukumbu ya hiari ya lugha ya mwisho ya kibodi kwa kila programu (imezimwa kwa chaguo-msingi, ikiwa na onyo, uthibitisho, upau wa kuanzisha upya na kuweka upya). Huruka nywila, PIN, namba, barua pepe, URL na Hali Fiche.",
         "**Kiraka Huru cha AMOLED Black (#114):** AMOLED Black sasa ni kiraka chake huru (kimewashwa kwa chaguo-msingi) ili kutumia mandhari nyeusi halisi bila Frosted Glass au Liquid Glass huku hali yako ikihifadhiwa ukisasisha.",
-        "**Chelezo Kiotomatiki kwa Ratiba na Kuweka Upya (#97):** Chelezo ya kiotomatiki ya kila siku, wiki au mwezi yenye mzunguko wa nakala 3 za mwisho na kitufe cha kuanzisha mwenyewe, pamoja na kuweka upya mipangilio yote au ya sehemu bila kufuta data binafsi.",
+        "**Chelezo Kiotomatiki kwa Ratiba (#97):** Chelezo ya kiotomatiki ya kila siku, wiki au mwezi kwenye folda uliyochagua ikihifadhi nakala 3 za mwisho na kitufe cha kuanzisha mwenyewe.",
+        "**Kuweka Upya Mipangilio (#97):** Kuweka upya mipangilio yote ya viraka kwa chaguo-msingi (bila kufuta ubao wa kunakili, kamusi binafsi, njia za mkato, mandhari au sauti) pamoja na kuweka upya sehemu kuu.",
         "**Mteremko wa Juu katika Athari za Kubonyeza:** Rangi huanzia ukingo wa juu wa kitufe na kufifia taratibu kuelekea chini bila kufunika kivuli cha chini."
       ]
     },
     "fixes": {
       "en": [
-        "**Floating Restart Bar & Settings Layout:** Added a non-dismissible floating restart bar at the bottom of patch settings with a change counter and Restart button (stays pinned across sections and shifts the keyboard preview button); Frosted Glass and Liquid Glass now use this bar instead of forcing a restart on every toggle. Moved Second Toolbar and Split Keyboard into Typing & Utilities, and all subsection items now sort alphabetically for the active UI language.",
-        "**Text Shortcuts Overhaul:** Turned the quick-add window from the keyboard into a smooth native overlay without flicker or focus loss, with full native typing (Shift, layouts, spacebar swipe, cursor), an All Shortcuts button, refreshed button sizing and colors, and localized Cancel buttons across all 20 languages. Added a preview card with 3 compressed video demos per trigger mode, fixed Backspace undo after auto-replace, protected selected text, and hid the suggestion chip during selection.",
+        "**Floating Restart Bar:** Added a non-dismissible floating restart bar at the bottom of patch settings with a change counter and Restart button (stays pinned across sections and shifts the keyboard preview button); Frosted Glass and Liquid Glass now use this bar instead of forcing a restart on every toggle.",
+        "**Settings Organization & Alphabetical Sorting:** Moved Second Toolbar and Split Keyboard into Typing & Utilities, promoted the Disable Enter in one-handed mode toggle higher inside Long-press quick actions, and all subsection items now sort alphabetically for the active UI language.",
+        "**Text Shortcuts Overhaul:** Turned the quick-add window from the keyboard into a smooth native overlay without flicker or focus loss, with full typing support (Shift, layouts, spacebar swipe, cursor), an All Shortcuts button, refreshed button sizing and colors, and localized Cancel buttons across all 20 languages. Added a preview card with 3 compressed video demos per trigger mode, fixed Backspace undo after auto-replace, protected selected text, and hid the suggestion chip during selection.",
         "**Clipboard Instant Clear & Pinning (#97):** Clear unpinned now empties the list immediately with a smooth dissolve animation without closing and reopening the clipboard. Pinning and unpinning items now reflects in the list right away instead of snapping back until reopened.",
-        "**Key Press Effects (#111):** Fixed visual key press effects not showing when typing if the patch was applied without Manual Incognito Mode, and strengthened keyboard host view attachment and multitouch coordinate tracking.",
-        "**AMOLED Black & Frosted Glass:** Restored the colored Rambler microphone animation during voice recording in AMOLED Black, fixed clipboard cards randomly turning solid black while scrolling, added system navigation bar blur on Xiaomi HyperOS CN / MIUI in Frosted Glass, and fixed Second Toolbar tinting when Key Press Effects are enabled.",
-        "**Globe Key, Shift Case Cycling & Backup:** Fixed an empty key appearing to the left of the spacebar when globe hiding is off in patch settings and disabled in stock Gboard settings. Fixed cursor jumps when cycling word case with Shift while the cursor is inside a word. Added OCR settings to backup/restore and immediate cache refresh after restore."
+        "**Key Press Effects (#111):** Fixed key press effects not appearing when typing if the patch was installed without Manual Incognito Mode, and made effects behave more reliably during fast two-handed typing.",
+        "**AMOLED Black:** Restored the colored Rambler microphone animation during voice recording without losing the pure black keyboard background, and fixed clipboard cards randomly turning solid black while scrolling.",
+        "**Frosted Glass:** Added system navigation bar blur on Xiaomi HyperOS CN / MIUI, and fixed Second Toolbar background tinting when Key Press Effects are enabled.",
+        "**Globe Key, Shift Case Cycling & Backup:** Fixed an empty key appearing to the left of the spacebar when globe hiding is off in both patch and stock Gboard settings. Fixed cursor jumps when changing word case with Shift while the cursor is inside a word. Added OCR settings to backup/restore so restored settings apply right away.",
+        "**Morphe Manager Compatibility (#110):** Fixed patching compatibility with Morphe Manager 2.14.0-dev.1 and Patcher 2.10.0-dev.1."
       ],
       "ru": [
-        "**Плавающая панель перезапуска и структура настроек:** добавил несмахиваемую плавающую панель перезапуска внизу экрана настроек со счётчиком изменений и кнопкой «Перезапуск» (остаётся закреплённой при переходах и сдвигает кнопку предпросмотра клавиатуры); Матовое и Жидкое стекло переведены на неё без принудительных перезапусков на каждом переключении. Перенёс «Вторую панель инструментов» и «Разделённую клавиатуру» в «Ввод и утилиты», а все подвкладки и пункты подразделов теперь сортируются по алфавиту под текущий язык интерфейса.",
+        "**Плавающая панель перезапуска:** добавил несмахиваемую плавающую панель перезапуска внизу экрана настроек со счётчиком изменений и кнопкой «Перезапуск» (остаётся закреплённой при переходах по разделам и сдвигает кнопку предпросмотра клавиатуры); Матовое и Жидкое стекло переведены на неё без принудительных перезапусков на каждом переключении.",
+        "**Структура и порядок настроек:** перенёс «Вторую панель инструментов» и «Разделённую клавиатуру» в «Ввод и утилиты», вынес переключатель «Отключить Enter в режиме одной руки» выше в «Быстрых действиях по долгому нажатию», а все подвкладки и пункты подразделов теперь автоматически сортируются по алфавиту под текущий язык интерфейса.",
         "**Обновление текстовых ярлыков:** перевёл окно быстрого добавления с клавиатуры на плавный нативный оверлей без мигания и потери фокуса с полноценным штатным вводом (Shift, раскладки, свайп по пробелу, курсор), добавил кнопку «Все ярлыки», обновил цвета и ширину кнопок и локализовал «Отмену» на всех 20 языках. Добавил карточку предпросмотра с 3 сжатыми видео-примерами для каждого режима срабатывания, исправил отмену автозамены по Backspace, защитил выделенный текст и скрыл чип подсказки во время выделения.",
         "**Буфер обмена: мгновенная очистка и закрепление (#97):** кнопка «Очистить незакреплённые» теперь очищает список сразу с плавной анимацией исчезновения карточек, без закрытия и повторного открытия буфера. Закрепление и открепление записей сразу отображаются в списке без отката.",
-        "**Эффекты нажатия клавиш (#111):** исправил отсутствие визуальных эффектов при наборе, если патч применялся без «Ручного режима инкогнито», а также усилил привязку к хосту клавиатуры и обработку координат мультитача.",
-        "**AMOLED Black и Матовое стекло:** вернул цветную анимацию микрофона Rambler при голосовой записи в AMOLED Black, исправил случайное почернение карточек буфера обмена при прокрутке, добавил размытие системной нижней панели на Xiaomi HyperOS CN / MIUI в Матовом стекле и исправил окрашивание подложки второй панели инструментов при включённых Эффектах нажатия.",
-        "**Клавиша глобуса, Shift и бэкап:** убрал пустую клавишу слева от пробела, когда скрытие глобуса выключено и в патчах, и в штатных настройках Gboard. Исправил скачок курсора при смене регистра клавишей Shift внутри слова. Добавил модуль настроек OCR в бэкап/восстановление и мгновенное обновление кэшей после восстановления."
+        "**Эффекты нажатия клавиш (#111):** исправил проблему, из-за которой эффекты нажатия не отображались при наборе без патча «Ручной режим инкогнито», и сделал их работу стабильнее при быстром наборе двумя руками.",
+        "**AMOLED Black:** вернул цветную анимацию микрофона Rambler при голосовой записи без потери чисто чёрного фона клавиатуры и исправил случайное почернение карточек буфера обмена при прокрутке.",
+        "**Матовое стекло (Frosted Glass):** добавил размытие системной нижней панели на прошивках Xiaomi HyperOS CN / MIUI и исправил окрашивание подложки второй панели инструментов при включённых Эффектах нажатия.",
+        "**Клавиша глобуса, Shift и бэкап:** убрал пустую клавишу слева от пробела, когда скрытие глобуса выключено и в патчах, и в штатных настройках Gboard. Исправил скачок курсора при смене регистра клавишей Shift внутри слова. Добавил настройки OCR в бэкап и восстановление, а восстановленные параметры теперь применяются сразу.",
+        "**Совместимость с Morphe Manager (#110):** исправил сборку патчей в Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "uk": [
-        "**Плаваюча панель перезапуску та структура налаштувань:** додав незникаючу плаваючу панель перезапуску внизу екрана з лічильником змін і кнопкою «Перезапуск» (перевів на неї Матове й Рідке скло). Переніс «Другу панель інструментів» і «Розділену клавіатуру» до «Введення та утиліти», а всі підрозділи тепер сортуються за алфавітом під активну мову.",
+        "**Плаваюча панель перезапуску:** додав незникаючу плаваючу панель перезапуску внизу екрана з лічильником змін і кнопкою «Перезапуск» (перевів на неї Матове й Рідке скло без примусових перезапусків).",
+        "**Структура й порядок налаштувань:** переніс «Другу панель інструментів» і «Розділену клавіатуру» до «Введення та утиліти», підняв вище перемикач «Вимкнути Enter у режимі однієї руки» у «Швидких діях за довгим натисканням», а всі підрозділи тепер сортуються за алфавітом під активну мову.",
         "**Оновлення текстових ярликів:** вікно швидкого додавання переведено на плавний нативний оверлей без миготіння та втрати фокуса з повноцінним введенням, додано кнопку «Усі ярлики», оновлено кнопки, локалізовано «Скасувати» на 20 мовах, додано картку з 3 відео-прикладами, виправлено скасування за Backspace і захищено виділений текст.",
         "**Буфер обміну (#97):** «Очистити незакріплені» миттєво очищає список із плавною анімацією без перевідкриття панелі, а закріплення й відкріплення оновлюються одразу без відкату.",
-        "**Ефекти натискання клавіш (#111):** виправлено відсутність візуальних ефектів, якщо патч застосовано без «Ручного режиму інкогніто», та посилено роботу мультитачу.",
-        "**AMOLED Black і Матове скло:** повернуто кольорову анімацію мікрофона Rambler у AMOLED Black, виправлено почорніння карток буфера під час прокрутки, додано розмиття нижньої панелі на Xiaomi HyperOS CN / MIUI та виправлено забарвлення другої панелі при ефектах натискання.",
-        "**Клавіша глобуса, Shift і бекап:** прибрано порожню клавішу ліворуч від пробілу, виправлено стрибок курсора при зміні регістру всередині слова та додано OCR у бекап із миттєвим оновленням кешу."
+        "**Ефекти натискання клавіш (#111):** виправив проблему, через яку ефекти не показувалися без патча «Ручний режим інкогніто», і зробив їх стабільнішими під час швидкого набору обома руками.",
+        "**AMOLED Black:** повернув кольорову анімацію мікрофона Rambler під час голосового запису без втрати чорного фону та виправив почорніння карток буфера під час прокрутки.",
+        "**Матове скло (Frosted Glass):** додав розмиття системної нижньої панелі на Xiaomi HyperOS CN / MIUI та виправив забарвлення другої панелі при ефектах натискання.",
+        "**Клавіша глобуса, Shift і бекап:** прибрав порожню клавішу ліворуч від пробілу, виправив стрибок курсора при зміні регістру всередині слова та додав OCR у бекап із миттєвим застосуванням налаштувань.",
+        "**Сумісність із Morphe Manager (#110):** виправлено патчування в Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "es": [
-        "**Barra flotante de reinicio y orden de ajustes:** añadí una barra flotante fija en la parte inferior con contador de cambios y botón Reiniciar (Frosted Glass y Liquid Glass ya no fuerzan reinicios en cada toque). Moví Segunda barra y Teclado dividido a Escritura y utilidades, y todas las subsecciones ahora se ordenan alfabéticamente según el idioma activo.",
+        "**Barra flotante de reinicio:** añadí una barra flotante fija en la parte inferior con contador de cambios y botón Reiniciar; Frosted Glass y Liquid Glass ya no fuerzan reinicios en cada toque.",
+        "**Orden de ajustes y clasificación alfabética:** moví Segunda barra y Teclado dividido a Escritura y utilidades, subí el interruptor Desactivar Enter en modo a una mano en Acciones rápidas y ahora todas las subsecciones se ordenan alfabéticamente según el idioma activo.",
         "**Mejora integral de Atajos de texto:** convertí la ventana de adición rápida en una superposición nativa fluida sin parpadeos ni pérdida de foco con escritura completa, botón Todos los atajos, botones renovados y Cancelar traducido en 20 idiomas. Añadí tarjeta con 3 vídeos de ejemplo, corregí deshacer con Retroceso y protegí el texto seleccionado.",
         "**Limpieza instantánea y fijado en Portapapeles (#97):** Borrar no fijados vacía la lista al instante con animación suave sin cerrar el portapapeles, y fijar o desfijar se actualiza al momento.",
-        "**Efectos de pulsación (#111):** corregí la ausencia de efectos visuales al escribir cuando el parche se aplicaba sin Modo Incógnito Manual y mejoré el seguimiento multitáctil.",
-        "**AMOLED Black y Frosted Glass:** restauré la animación a color del micrófono Rambler en AMOLED Black, corregí tarjetas del portapapeles que se volvían negras al desplazarse, añadí desenfoque de barra de navegación en Xiaomi HyperOS CN / MIUI y corregí el tinte de la Segunda barra.",
-        "**Tecla globo, Shift y copias de seguridad:** corregí la tecla vacía a la izquierda de la barra espaciadora, el salto del cursor al cambiar mayúsculas con Shift dentro de una palabra y añadí OCR a copias de seguridad con actualización inmediata de caché."
+        "**Efectos de pulsación (#111):** corregí el fallo que impedía ver los efectos al escribir sin el parche Modo Incógnito Manual y mejoré su estabilidad al escribir rápido con dos manos.",
+        "**AMOLED Black:** restauré la animación a color del micrófono Rambler durante la grabación de voz y corregí tarjetas del portapapeles que se volvían negras al desplazarse.",
+        "**Frosted Glass:** añadí desenfoque de barra de navegación en Xiaomi HyperOS CN / MIUI y corregí el tinte de la Segunda barra cuando los Efectos de pulsación están activos.",
+        "**Tecla globo, Shift y copias de seguridad:** corregí la tecla vacía a la izquierda de la barra espaciadora, el salto del cursor al cambiar mayúsculas con Shift dentro de una palabra y añadí OCR a las copias de seguridad con aplicación inmediata al restaurar.",
+        "**Compatibilidad con Morphe Manager (#110):** corregida la compatibilidad al parchear en Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "pt": [
-        "**Barra flutuante de reinício e organização:** adicionei uma barra flutuante fixa na parte inferior com contador de alterações e botão Reiniciar (Frosted Glass e Liquid Glass não forçam mais reinício a cada toque). Movi Segunda barra e Teclado dividido para Digitação e utilitários, e todas as subseções agora são ordenadas alfabeticamente no idioma ativo.",
+        "**Barra flutuante de reinício:** adicionei uma barra flutuante fixa na parte inferior com contador de alterações e botão Reiniciar; Frosted Glass e Liquid Glass não forçam mais reinício a cada toque.",
+        "**Organização e ordem alfabética:** movi Segunda barra e Teclado dividido para Digitação e utilitários, promovi a opção Desativar Enter no modo uma mão em Ações rápidas e todas as subseções agora são ordenadas alfabeticamente no idioma ativo.",
         "**Renovação dos Atalhos de texto:** transformei a adição rápida em uma sobreposição nativa suave sem piscar ou perder foco, com digitação completa, botão Todos os atalhos, layout renovado e Cancelar traduzido nos 20 idiomas. Adicionei cartão com 3 vídeos de demonstração, corrigi o desfazer com Backspace e protegi o texto selecionado.",
         "**Limpeza instantânea e fixação na Área de transferência (#97):** Limpar não fixados esvazia a lista na hora com animação suave sem fechar o painel, e fixar/desafixar reflete imediatamente.",
-        "**Efeitos de toque (#111):** corrigi a ausência de efeitos visuais ao digitar quando o patch era aplicado sem Modo Anônimo Manual e aprimorei o rastreamento multitoque.",
-        "**AMOLED Black e Frosted Glass:** restaurei a animação colorida do microfone Rambler no AMOLED Black, corrigi cartões da área de transferência ficando pretos ao rolar, adicionei desfoque da barra inferior no Xiaomi HyperOS CN / MIUI e corrigi a cor da Segunda barra.",
-        "**Tecla globo, Shift e backup:** corrigi a tecla vazia à esquerda da barra de espaço, o salto do cursor ao alternar maiúsculas com Shift dentro de uma palavra e incluí OCR no backup com atualização imediata de cache."
+        "**Efeitos de toque (#111):** corrigi o problema que impedia os efeitos de aparecer sem o patch Modo Anônimo Manual e deixei o comportamento mais estável ao digitar rápido com as duas mãos.",
+        "**AMOLED Black:** restaurei a animação colorida do microfone Rambler na gravação de voz e corrigi cartões da área de transferência ficando pretos ao rolar.",
+        "**Frosted Glass:** adicionei desfoque da barra inferior no Xiaomi HyperOS CN / MIUI e corrigi a cor da Segunda barra com os Efeitos de toque ativos.",
+        "**Tecla globo, Shift e backup:** corrigi a tecla vazia à esquerda da barra de espaço, o salto do cursor ao alternar maiúsculas com Shift dentro de uma palavra e incluí OCR no backup com aplicação imediata ao restaurar.",
+        "**Compatibilidade com Morphe Manager (#110):** corrigida a compatibilidade ao aplicar patches no Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "de": [
-        "**Schwebende Neustart-Leiste & Einstellungsstruktur:** Neue fixierte Neustart-Leiste am unteren Rand mit Änderungszähler und Neustart-Button (Frosted Glass und Liquid Glass erzwingen keinen Neustart mehr bei jedem Umschalten). Zweite Symbolleiste und Geteilte Tastatur wurden nach Eingabe & Werkzeuge verschoben, und alle Unterbereiche sortieren nun alphabetisch nach aktiver Sprache.",
+        "**Schwebende Neustart-Leiste:** Neue fixierte Neustart-Leiste am unteren Rand mit Änderungszähler und Neustart-Button; Frosted Glass und Liquid Glass erzwingen keinen Neustart mehr bei jedem Umschalten.",
+        "**Einstellungsstruktur & alphabetische Sortierung:** Zweite Symbolleiste und Geteilte Tastatur wurden nach Eingabe & Werkzeuge verschoben, Enter im Einhandmodus deaktivieren weiter oben in Schnellaktionen platziert und alle Unterbereiche sortieren nun alphabetisch nach aktiver Sprache.",
         "**Überarbeitung der Textkürzel:** Schnell-Hinzufügen wurde zu einem flüssigen nativen Overlay ohne Flackern oder Fokusverlust mit vollwertiger Eingabe, Alle-Kürzel-Button, überarbeiteten Schaltflächen und lokalisiertem Abbrechen in 20 Sprachen. Neue Vorschaukarte mit 3 Video-Demos, behobenes Rückgängig per Backspace und Schutz für markierten Text.",
         "**Zwischenablage sofort leeren & anheften (#97):** Nicht angeheftete Einträge werden sofort mit weicher Animation geleert, ohne die Zwischenablage zu schließen; Anheften und Lösen aktualisieren sich direkt.",
-        "**Tastendruck-Effekte (#111):** Fehlende visuelle Effekte behoben, wenn der Patch ohne Manuellen Inkognito-Modus installiert war, plus stabilere Multitouch-Erfassung.",
-        "**AMOLED Black & Frosted Glass:** Farbige Rambler-Mikrofonanimation in AMOLED Black wiederhergestellt, zufällig schwarz werdende Zwischenablage-Karten beim Scrollen behoben, Navigationsleisten-Unschärfe für Xiaomi HyperOS CN / MIUI ergänzt und Färbung der zweiten Symbolleiste korrigiert.",
-        "**Globus-Taste, Shift-Groß-/Kleinschreibung & Backup:** Leere Taste links neben der Leertaste behoben, Cursorsprung beim Wechsel innerhalb eines Wortes korrigiert sowie OCR-Einstellungen ins Backup mit sofortiger Cache-Aktualisierung aufgenommen."
+        "**Tastendruck-Effekte (#111):** Behoben, dass Effekte ohne den Patch Manueller Inkognito-Modus nicht sichtbar waren, und Darstellung beim schnellen Tippen mit zwei Händen stabilisiert.",
+        "**AMOLED Black:** Farbige Rambler-Mikrofonanimation bei Sprachaufnahmen wiederhergestellt und zufällig schwarz werdende Zwischenablage-Karten beim Scrollen behoben.",
+        "**Frosted Glass:** Navigationsleisten-Unschärfe für Xiaomi HyperOS CN / MIUI ergänzt und Färbung der zweiten Symbolleiste bei aktiven Tastendruck-Effekten korrigiert.",
+        "**Globus-Taste, Shift-Groß-/Kleinschreibung & Backup:** Leere Taste links neben der Leertaste behoben, Cursorsprung beim Wechsel innerhalb eines Wortes korrigiert und OCR-Einstellungen ins Backup aufgenommen, sodass wiederhergestellte Optionen sofort greifen.",
+        "**Morphe-Manager-Kompatibilität (#110):** Patch-Kompatibilität mit Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 wiederhergestellt."
       ],
       "fr": [
-        "**Barre flottante de redémarrage et organisation :** nouvelle barre fixe en bas des paramètres avec compteur de modifications et bouton Redémarrer (Frosted Glass et Liquid Glass ne forcent plus de redémarrage à chaque bascule). Deuxième barre d'outils et Clavier scindé déplacés vers Saisie et utilitaires, avec tri alphabétique dans toutes les sous-sections.",
+        "**Barre flottante de redémarrage :** nouvelle barre fixe en bas des paramètres avec compteur de modifications et bouton Redémarrer ; Frosted Glass et Liquid Glass ne forcent plus de redémarrage à chaque bascule.",
+        "**Organisation et tri alphabétique :** Deuxième barre d'outils et Clavier scindé déplacés vers Saisie et utilitaires, option Désactiver Entrée en mode une main remontée dans Actions rapides et tri alphabétique dans toutes les sous-sections.",
         "**Refonte des Raccourcis texte :** l'ajout rapide devient un overlay natif fluide sans scintillement ni perte de focus avec saisie complète, bouton Tous les raccourcis, boutons revus et Annuler traduit en 20 langues. Carte d'aperçu avec 3 vidéos de démonstration, correction d'annulation par Retour arrière et protection du texte sélectionné.",
         "**Effacement instantané et épinglage du Presse-papiers (#97) :** Effacer les non épinglés vide la liste immédiatement avec animation fluide sans fermer le panneau, et l'épinglage se met à jour tout de suite.",
-        "**Effets de touche (#111) :** correction de l'absence d'effets visuels lorsque le patch était appliqué sans Mode navigation privée manuel, et suivi multitouch renforcé.",
-        "**AMOLED Black et Frosted Glass :** animation colorée du micro Rambler restaurée en AMOLED Black, correction des cartes du presse-papiers devenant noires au défilement, flou de la barre inférieure ajouté sur Xiaomi HyperOS CN / MIUI et teinte de la deuxième barre corrigée.",
-        "**Touche globe, Shift et sauvegarde :** correction de la touche vide à gauche de l'espace, du saut du curseur lors du changement de casse au milieu d'un mot, et ajout des réglages OCR à la sauvegarde avec rafraîchissement immédiat du cache."
+        "**Effets de touche (#111) :** correction de l'absence d'effets visuels sans le patch Mode navigation privée manuel et meilleure stabilité lors de la frappe rapide à deux mains.",
+        "**AMOLED Black :** animation colorée du micro Rambler restaurée pendant l'enregistrement vocal et correction des cartes du presse-papiers devenant noires au défilement.",
+        "**Frosted Glass :** flou de la barre inférieure ajouté sur Xiaomi HyperOS CN / MIUI et teinte de la deuxième barre corrigée lorsque les Effets de touche sont actifs.",
+        "**Touche globe, Shift et sauvegarde :** correction de la touche vide à gauche de l'espace, du saut du curseur lors du changement de casse au milieu d'un mot, et ajout des réglages OCR à la sauvegarde avec application immédiate.",
+        "**Compatibilité Morphe Manager (#110) :** correction de la compatibilité avec Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "it": [
-        "**Barra flottante di riavvio e struttura impostazioni:** aggiunta una barra fissa in basso con contatore delle modifiche e pulsante Riavvia (Frosted Glass e Liquid Glass non forzano più il riavvio a ogni tocco). Seconda barra degli strumenti e Tastiera divisa spostate in Digitazione e utilità, con ordinamento alfabetico in tutte le sottosezioni.",
+        "**Barra flottante di riavvio:** aggiunta una barra fissa in basso con contatore delle modifiche e pulsante Riavvia; Frosted Glass e Liquid Glass non forzano più il riavvio a ogni tocco.",
+        "**Struttura impostazioni e ordine alfabetico:** Seconda barra degli strumenti e Tastiera divisa spostate in Digitazione e utilità, opzione Disattiva Invio in modalità a una mano portata più in alto nelle Azioni rapide e ordinamento alfabetico in tutte le sottosezioni.",
         "**Rinnovamento Scorciatoie testo:** l'aggiunta rapida ora è un overlay nativo fluido senza sfarfallii né perdita di focus con digitazione completa, pulsante Tutte le scorciatoie, pulsanti aggiornati e Annulla tradotto in 20 lingue. Scheda anteprima con 3 video demo, annullamento Backspace corretto e testo selezionato protetto.",
         "**Pulizia istantanea e fissaggio Appunti (#97):** Cancella non fissati svuota subito la lista con animazione fluida senza chiudere gli appunti, e fissa/rimuovi si aggiorna all'istante.",
-        "**Effetti pressione tasti (#111):** risolti gli effetti visivi mancanti quando la patch era applicata senza Modalità Incognito Manuale e migliorato il tracciamento multitouch.",
-        "**AMOLED Black e Frosted Glass:** ripristinata l'animazione colorata del microfono Rambler in AMOLED Black, corrette le schede degli appunti nere durante lo scorrimento, aggiunta sfocatura della barra di navigazione su Xiaomi HyperOS CN / MIUI e corretta la tinta della seconda barra.",
-        "**Tasto globo, Shift e backup:** risolto il tasto vuoto a sinistra della barra spaziatrice, il salto del cursore cambiando maiuscole/minuscole dentro una parola e aggiunto OCR al backup con aggiornamento immediato della cache."
+        "**Effetti pressione tasti (#111):** risolto il problema degli effetti non visibili senza la patch Modalità Incognito Manuale e resa più stabile la risposta scrivendo velocemente a due mani.",
+        "**AMOLED Black:** ripristinata l'animazione colorata del microfono Rambler durante la registrazione vocale e corrette le schede degli appunti nere durante lo scorrimento.",
+        "**Frosted Glass:** aggiunta sfocatura della barra di navigazione su Xiaomi HyperOS CN / MIUI e corretta la tinta della seconda barra con gli Effetti pressione attivi.",
+        "**Tasto globo, Shift e backup:** risolto il tasto vuoto a sinistra della barra spaziatrice, il salto del cursore cambiando maiuscole/minuscole dentro una parola e aggiunto OCR al backup con applicazione immediata.",
+        "**Compatibilità Morphe Manager (#110):** risolta la compatibilità di patching con Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "pl": [
-        "**Pływający pasek restartu i układ ustawień:** dodano przypięty u dołu pasek restartu z licznikiem zmian i przyciskiem Uruchom ponownie (Frosted Glass i Liquid Glass nie wymuszają już restartu po każdym kliknięciu). Drugi pasek narzędzi i Podzielona klawiatura przeniesiono do Pisanie i narzędzia, a wszystkie podsekcje sortują się alfabetycznie.",
+        "**Pływający pasek restartu:** dodano przypięty u dołu pasek restartu z licznikiem zmian i przyciskiem Uruchom ponownie; Frosted Glass i Liquid Glass nie wymuszają już restartu po każdym kliknięciu.",
+        "**Układ ustawień i sortowanie alfabetyczne:** Drugi pasek narzędzi i Podzielona klawiatura przeniesiono do Pisanie i narzędzia, przełącznik Wyłącz Enter w trybie jednej ręki przeniesiono wyżej w Szybkich akcjach, a wszystkie podsekcje sortują się alfabetycznie.",
         "**Odświeżenie Skrótów tekstowych:** okno szybkiego dodawania stało się płynną natywną nakładką bez migotania i utraty fokusu z pełnym wpisywaniem, przyciskiem Wszystkie skróty, odświeżonym układem i przetłumaczonym Anuluj w 20 językach. Dodano kartę z 3 filmami podglądu, naprawiono cofanie Backspace i ochronę zaznaczonego tekstu.",
         "**Natychmiastowe czyszczenie i przypinanie w Schowku (#97):** Wyczyść nieprzypięte natychmiast opróżnia listę z płynną animacją bez zamykania schowka, a przypinanie aktualizuje się od razu.",
-        "**Efekty naciśnięcia klawiszy (#111):** naprawiono brak efektów wizualnych bez patcha Ręczny tryb incognito oraz ulepszono obsługę wielodotyku.",
-        "**AMOLED Black i Frosted Glass:** przywrócono kolorową animację mikrofonu Rambler w AMOLED Black, naprawiono czernienie kart schowka podczas przewijania, dodano rozmycie dolnego paska na Xiaomi HyperOS CN / MIUI i poprawiono podbarwienie drugiego paska.",
-        "**Klawisz globu, Shift i kopie zapasowe:** usunięto pusty klawisz po lewej od spacji, naprawiono przeskok kursora przy zmianie wielkości liter wewnątrz słowa oraz dodano ustawienia OCR do kopii zapasowej z natychmiastowym odświeżeniem pamięci podręcznej."
+        "**Efekty naciśnięcia klawiszy (#111):** naprawiono brak efektów bez patcha Ręczny tryb incognito i poprawiono ich stabilność podczas szybkiego pisania obiema rękami.",
+        "**AMOLED Black:** przywrócono kolorową animację mikrofonu Rambler podczas nagrywania głosu i naprawiono czernienie kart schowka podczas przewijania.",
+        "**Frosted Glass:** dodano rozmycie dolnego paska na Xiaomi HyperOS CN / MIUI i poprawiono podbarwienie drugiego paska przy włączonych Efektach naciśnięcia.",
+        "**Klawisz globu, Shift i kopie zapasowe:** usunięto pusty klawisz po lewej od spacji, naprawiono przeskok kursora przy zmianie wielkości liter wewnątrz słowa oraz dodano ustawienia OCR do kopii zapasowej z natychmiastowym zastosowaniem.",
+        "**Zgodność z Morphe Manager (#110):** naprawiono zgodność patchowania z Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "tr": [
-        "**Yüzen Yeniden Başlatma Çubuğu ve Ayar Düzeni:** Ayarların altına değişiklik sayacı ve Yeniden Başlat düğmeli sabit yüzen çubuk eklendi (Frosted Glass ve Liquid Glass artık her açma/kapamada zorla yeniden başlatmıyor). İkinci Araç Çubuğu ve Bölünmüş Klavye, Yazma ve Araçlar bölümüne taşındı; tüm alt bölümler artık etkin dilde alfabetik sıralanıyor.",
+        "**Yüzen Yeniden Başlatma Çubuğu:** Ayarların altına değişiklik sayacı ve Yeniden Başlat düğmeli sabit yüzen çubuk eklendi; Frosted Glass ve Liquid Glass artık her açma/kapamada zorla yeniden başlatmıyor.",
+        "**Ayar Düzeni ve Alfabetik Sıralama:** İkinci Araç Çubuğu ve Bölünmüş Klavye, Yazma ve Araçlar bölümüne taşındı; Tek el modunda Enter'ı devre dışı bırak seçeneği Hızlı işlemlerde yukarı alındı ve tüm alt bölümler artık etkin dilde alfabetik sıralanıyor.",
         "**Metin Kısayolları Yenilemesi:** Hızlı ekleme penceresi titreşimsiz ve odak kaybetmeyen yerel bir katmana dönüştürüldü; tam yazma desteği, Tüm Kısayollar düğmesi, yenilenmiş düğmeler ve 20 dilde İptal çevirisi eklendi. 3 videolu önizleme kartı eklendi, Backspace ile geri alma düzeltildi ve seçili metin korundu.",
         "**Pano Anında Temizleme ve Sabitleme (#97):** Sabitlenmemişleri temizle artık panoyu kapatmadan akıcı animasyonla listeyi anında boşaltıyor; sabitleme ve kaldırma anında yansıyor.",
-        "**Tuş Basma Efektleri (#111):** Manuel Gizli Mod yaması olmadan görsel efektlerin görünmemesi düzeltildi ve çoklu dokunma takibi güçlendirildi.",
-        "**AMOLED Black ve Frosted Glass:** AMOLED Black'te renkli Rambler mikrofon animasyonu geri getirildi, kaydırırken pano kartlarının siyaha dönmesi düzeltildi, Xiaomi HyperOS CN / MIUI için alt çubuk bulanıklığı eklendi ve ikinci araç çubuğu renklendirmesi düzeltildi.",
-        "**Küre Tuşu, Shift Büyük/Küçük Harf ve Yedekleme:** Boşluğun solundaki boş tuş sorunu, kelime içinde Shift ile harf değiştirirken imleç atlaması düzeltildi ve OCR ayarları yedeklemeye eklenerek önbellek anında yenilendi."
+        "**Tuş Basma Efektleri (#111):** Manuel Gizli Mod yaması olmadan efektlerin görünmemesi düzeltildi ve iki elle hızlı yazarken efektler daha kararlı hale getirildi.",
+        "**AMOLED Black:** Ses kaydı sırasında renkli Rambler mikrofon animasyonu geri getirildi ve kaydırırken pano kartlarının siyaha dönmesi düzeltildi.",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI için alt çubuk bulanıklığı eklendi ve Tuş Basma Efektleri açıkken ikinci araç çubuğu renklendirmesi düzeltildi.",
+        "**Küre Tuşu, Shift Büyük/Küçük Harf ve Yedekleme:** Boşluğun solundaki boş tuş sorunu, kelime içinde Shift ile harf değiştirirken imleç atlaması düzeltildi ve OCR ayarları yedeklemeye eklenerek geri yüklemede anında uygulanması sağlandı.",
+        "**Morphe Manager Uyumluluğu (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 ile yamalama uyumluluğu düzeltildi."
       ],
       "ar": [
-        "**شريط إعادة التشغيل العائم وتنظيم الإعدادات:** تمت إضافة شريط إعادة تشغيل عائم ثابت أسفل الإعدادات مع عداد للتغييرات وزر إعادة التشغيل دون إجبار إعادة التشغيل عند كل تبديل في الزجاج المصنفر والسائل. تم نقل شريط الأدوات الثاني ولوحة المفاتيح المقسمة إلى الكتابة والأدوات، وأصبحت كل الأقسام الفرعية مرتبة أبجدياً حسب لغة الواجهة.",
+        "**شريط إعادة التشغيل العائم:** تمت إضافة شريط إعادة تشغيل عائم ثابت أسفل الإعدادات مع عداد للتغييرات وزر إعادة التشغيل دون إجبار إعادة التشغيل عند كل تبديل في الزجاج المصنفر والسائل.",
+        "**تنظيم الإعدادات والترتيب الأبجدي:** تم نقل شريط الأدوات الثاني ولوحة المفاتيح المقسمة إلى الكتابة والأدوات، ورفع خيار تعطيل مفتاح الإدخال في وضع اليد الواحدة للأعلى في الإجراءات السريعة، وأصبحت كل الأقسام الفرعية مرتبة أبجدياً حسب لغة الواجهة.",
         "**تطوير الاختصارات النصية:** تم تحويل نافذة الإضافة السريعة إلى طبقة أصلية سلسة بدون وميض أو فقدان تركيز مع كتابة كاملة وزر كل الاختصارات وترجمة زر إلغاء في 20 لغة، مع بطاقة معاينة تضم 3 مقاطع فيديو وإصلاح التراجع بمفتاح المسح وحماية النص المحدد.",
         "**التنظيف الفوري والتثبيت في الحافظة (#97):** مسح غير المثبت يفرغ القائمة فوراً بحركة سلسة دون إغلاق الحافظة، كما يظهر التثبيت وإلغاؤه مباشرة.",
-        "**تأثيرات الضغط على المفاتيح (#111):** تم إصلاح عدم ظهور التأثيرات البصرية عند تطبيق التصحيح بدون وضع التصفح المتخفي اليدوي وتحسين تتبع اللمس المتعدد.",
-        "**AMOLED Black والزجاج المصنفر:** استعادة حركة ميكروفون Rambler الملونة في AMOLED Black، وإصلاح تحول بطاقات الحافظة إلى الأسود أثناء التمرير، وإضافة ضبابية شريط التنقل على Xiaomi HyperOS CN / MIUI، وإصلاح تلوين شريط الأدوات الثاني.",
-        "**مفتاح الكرة الأرضية وShift والنسخ الاحتياطي:** إصلاح ظهور مفتاح فارغ يسار المسافة، وإصلاح قفز المؤشر عند تغيير حالة الأحرف داخل الكلمة، وإضافة إعدادات OCR إلى النسخ الاحتياطي مع تحديث فوري للذاكرة المؤقتة."
+        "**تأثيرات الضغط على المفاتيح (#111):** تم إصلاح عدم ظهور التأثيرات عند التثبيت بدون وضع التصفح المتخفي اليدوي وجعلها أكثر ثباتاً أثناء الكتابة السريعة بكلتا اليدين.",
+        "**AMOLED Black:** استعادة حركة ميكروفون Rambler الملونة أثناء التسجيل الصوتي وإصلاح تحول بطاقات الحافظة إلى الأسود أثناء التمرير.",
+        "**الزجاج المصنفر (Frosted Glass):** إضافة ضبابية شريط التنقل على Xiaomi HyperOS CN / MIUI وإصلاح تلوين شريط الأدوات الثاني عند تفعيل تأثيرات الضغط.",
+        "**مفتاح الكرة الأرضية وShift والنسخ الاحتياطي:** إصلاح ظهور مفتاح فارغ يسار المسافة، وإصلاح قفز المؤشر عند تغيير حالة الأحرف داخل الكلمة، وإضافة إعدادات OCR إلى النسخ الاحتياطي لتُطبّق فوراً بعد الاستعادة.",
+        "**التوافق مع Morphe Manager (#110):** إصلاح توافق التصحيح مع Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "fa": [
-        "**نوار شناور راه‌اندازی مجدد و چیدمان تنظیمات:** نوار شناور ثابت با شمارنده تغییرات و دکمه راه‌اندازی مجدد به پایین تنظیمات اضافه شد تا شیشه مات و مایع با هر تغییر مجبور به راه‌اندازی مجدد نشوند. نوار ابزار دوم و کیبورد دوتکه به تایپ و ابزارها منتقل شدند و همه زیربخش‌ها به ترتیب الفبا مرتب می‌شوند.",
+        "**نوار شناور راه‌اندازی مجدد:** نوار شناور ثابت با شمارنده تغییرات و دکمه راه‌اندازی مجدد به پایین تنظیمات اضافه شد تا شیشه مات و مایع با هر تغییر مجبور به راه‌اندازی مجدد نشوند.",
+        "**چیدمان تنظیمات و مرتب‌سازی الفبایی:** نوار ابزار دوم و کیبورد دوتکه به تایپ و ابزارها منتقل شدند، گزینه غیرفعال کردن Enter در حالت یک‌دستی در اکشن‌های سریع بالاتر آمد و همه زیربخش‌ها به ترتیب الفبا مرتب می‌شوند.",
         "**بازسازی میانبرهای متنی:** پنجره افزودن سریع به یک لایه بومی روان بدون پرش و از دست رفتن فوکوس با تایپ کامل، دکمه همه میانبرها و ترجمه لغو در ۲۰ زبان تبدیل شد. کارت پیش‌نمایش با ۳ ویدیو اضافه شد، لغو با Backspace اصلاح شد و متن انتخاب‌شده محافظت می‌شود.",
         "**پاک‌سازی آنی و سنجاق در کلیپ‌بورد (#97):** پاک کردن غیرسنجاق‌شده‌ها بلافاصله با انیمیشن نرم لیست را خالی می‌کند و سنجاق کردن یا برداشتن آن فوری اعمال می‌شود.",
-        "**افکت‌های فشردن کلید (#111):** مشکل نمایش ندادن افکت‌های بصری بدون پچ حالت ناشناس دستی برطرف و ردیابی چندلمسی تقویت شد.",
-        "**AMOLED Black و شیشه مات:** انیمیشن رنگی میکروفون Rambler در AMOLED Black بازگردانده شد، سیاه شدن تصادفی کارت‌های کلیپ‌بورد هنگام اسکرول رفع شد، تاری نوار ناوبری در Xiaomi HyperOS CN / MIUI اضافه شد و رنگ‌پذیری نوار ابزار دوم اصلاح شد.",
-        "**کلید کره زمین، Shift و پشتیبان‌گیری:** کلید خالی سمت چپ فاصله و پرش مکان‌نما هنگام تغییر حروف داخل کلمه رفع شد و تنظیمات OCR با تازه‌سازی فوری کش به پشتیبان‌گیری اضافه شد."
+        "**افکت‌های فشردن کلید (#111):** مشکل نمایش ندادن افکت‌ها بدون پچ حالت ناشناس دستی برطرف شد و عملکرد آن‌ها هنگام تایپ سریع با دو دست پایدارتر شد.",
+        "**AMOLED Black:** انیمیشن رنگی میکروفون Rambler هنگام ضبط صدا بازگردانده شد و سیاه شدن تصادفی کارت‌های کلیپ‌بورد هنگام اسکرول رفع شد.",
+        "**شیشه مات (Frosted Glass):** تاری نوار ناوبری در Xiaomi HyperOS CN / MIUI اضافه شد و رنگ‌پذیری نوار ابزار دوم هنگام فعال بودن افکت‌های کلید اصلاح شد.",
+        "**کلید کره زمین، Shift و پشتیبان‌گیری:** کلید خالی سمت چپ فاصله و پرش مکان‌نما هنگام تغییر حروف داخل کلمه رفع شد و تنظیمات OCR به پشتیبان‌گیری اضافه شد تا پس از بازگردانی فوری اعمال شوند.",
+        "**سازگاری با Morphe Manager (#110):** سازگاری پچ کردن با Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 اصلاح شد."
       ],
       "hi": [
-        "**फ़्लोटिंग रीस्टार्ट बार और सेटिंग्स लेआउट:** सेटिंग्स के नीचे बदलाव गिनती और रीस्टार्ट बटन वाला स्थायी फ़्लोटिंग बार जोड़ा गया ताकि Frosted Glass और Liquid Glass हर टॉगल पर ज़बरदस्ती रीस्टार्ट न करें। दूसरा टूलबार और स्प्लिट कीबोर्ड को टाइपिंग और उपयोगिता में ले जाया गया और सभी उप-खंड वर्णमाला क्रम में व्यवस्थित हो गए।",
+        "**फ़्लोटिंग रीस्टार्ट बार:** सेटिंग्स के नीचे बदलाव गिनती और रीस्टार्ट बटन वाला स्थायी फ़्लोटिंग बार जोड़ा गया ताकि Frosted Glass और Liquid Glass हर टॉगल पर ज़बरदस्ती रीस्टार्ट न करें।",
+        "**सेटिंग्स व्यवस्था और वर्णमाला क्रम:** दूसरा टूलबार और स्प्लिट कीबोर्ड को टाइपिंग और उपयोगिता में ले जाया गया, एक-हाथ मोड में Enter बंद करें विकल्प को त्वरित क्रियाओं में ऊपर लाया गया और सभी उप-खंड सक्रिय भाषा के अनुसार वर्णमाला क्रम में व्यवस्थित हो गए।",
         "**टेक्स्ट शॉर्टकट सुधार:** त्वरित-जोड़ विंडो को बिना झिलमिलाहट और फ़ोकस खोए सहज नेटिव ओवरले में बदला गया, जिसमें पूर्ण टाइपिंग, सभी शॉर्टकट बटन और 20 भाषाओं में रद्द बटन शामिल है। 3 वीडियो डेमो कार्ड जोड़ा गया, Backspace पूर्ववत सुधारा गया और चुना हुआ टेक्स्ट सुरक्षित किया गया।",
         "**क्लिपबोर्ड त्वरित साफ़ और पिन (#97):** अनपिन साफ़ करें अब क्लिपबोर्ड बंद किए बिना सहज एनीमेशन के साथ सूची तुरंत खाली करता है और पिन/अनपिन तुरंत अपडेट होता है।",
-        "**की प्रेस इफ़ेक्ट (#111):** मैनुअल इन्कॉग्निटो मोड पैच के बिना दृश्य प्रभाव न दिखने की समस्या ठीक की गई और मल्टीटच ट्रैकिंग मज़बूत की गई।",
-        "**AMOLED Black और Frosted Glass:** AMOLED Black में रंगीन Rambler माइक्रोफ़ोन एनीमेशन बहाल किया गया, स्क्रॉल पर क्लिपबोर्ड कार्ड काले होने की समस्या ठीक हुई, Xiaomi HyperOS CN / MIUI पर निचले बार का ब्लर जुड़ा और दूसरे टूलबार का रंग सुधारा गया।",
-        "**ग्लोब कुंजी, Shift केस और बैकअप:** स्पेसबार के बाईं ओर खाली कुंजी और शब्द के बीच में Shift से केस बदलते समय कर्सर कूदने की समस्या ठीक हुई, तथा बैकअप में OCR सेटिंग्स और तुरंत कैश रिफ़्रेश जोड़ा गया।"
+        "**की प्रेस इफ़ेक्ट (#111):** मैनुअल इन्कॉग्निटो मोड पैच के बिना प्रभाव न दिखने की समस्या ठीक की गई और दोनों हाथों से तेज़ टाइपिंग के दौरान प्रभाव अधिक स्थिर बनाए गए।",
+        "**AMOLED Black:** वॉइस रिकॉर्डिंग में रंगीन Rambler माइक्रोफ़ोन एनीमेशन बहाल किया गया और स्क्रॉल करने पर क्लिपबोर्ड कार्ड काले होने की समस्या ठीक हुई।",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI पर निचले नेविगेशन बार का ब्लर जोड़ा गया और की प्रेस इफ़ेक्ट चालू होने पर दूसरे टूलबार का रंग सुधारा गया।",
+        "**ग्लोब कुंजी, Shift केस और बैकअप:** स्पेसबार के बाईं ओर खाली कुंजी और शब्द के बीच में Shift से केस बदलते समय कर्सर कूदने की समस्या ठीक हुई, तथा बैकअप में OCR सेटिंग्स जोड़ी गईं ताकि रीस्टोर के बाद सेटिंग्स तुरंत लागू हों।",
+        "**Morphe Manager संगतता (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 के साथ पैचिंग संगतता ठीक की गई।"
       ],
       "zh": [
-        "**悬浮重启栏与设置布局：** 在补丁设置底部新增不可划走的悬浮重启栏，带更改计数和重启按钮（毛玻璃与液态玻璃不再每次切换都强制重启）。将第二工具栏和分体键盘移至输入与实用工具，所有子分类条目现已按当前界面语言字母排序。",
+        "**悬浮重启栏：** 在补丁设置底部新增不可划走的悬浮重启栏，带更改计数和重启按钮，毛玻璃与液态玻璃不再每次切换都强制重启。",
+        "**设置结构与字母排序：** 将第二工具栏和分体键盘移至输入与实用工具，在长按快捷操作中提升了单手模式禁用回车键开关的位置，所有子分类条目现已按当前界面语言字母排序。",
         "**文本快捷短语全面升级：** 将键盘快速添加窗口改为流畅的原生浮层，无闪烁不失焦，支持完整原生输入、全部短语按钮及 20 种语言的取消按钮。新增含 3 段压缩演示视频的预览卡片，修复退格撤销，保护选中文本并在选中时隐藏提示条。",
         "**剪贴板即时清空与置顶 (#97)：** 清空未置顶条目现已支持流畅消失动画并立即生效，无需重新打开剪贴板；置顶与取消置顶也立即反映在列表中。",
-        "**按键特效 (#111)：** 修复未应用手动无痕模式补丁时按键视觉特效不显示的问题，并增强宿主视图绑定与多点触控坐标追踪。",
-        "**AMOLED Black 与毛玻璃：** 恢复 AMOLED Black 下 Rambler 语音录制时的彩色麦克风动画，修复滚动时剪贴板卡片随机变纯黑的问题，为小米 HyperOS CN / MIUI 新增毛玻璃底部导航栏模糊，并修复开启按键特效时第二工具栏着色异常。",
-        "**地球键、Shift 大小写与备份：** 修复空格左侧出现空白键的问题，修复光标在词中按 Shift 切换大小写时的光标跳转，并在备份/恢复中加入 OCR 设置及恢复后立即刷新缓存。"
+        "**按键特效 (#111)：** 修复未安装手动无痕模式补丁时按键特效不显示的问题，并让双手快速输入时的特效更稳定。",
+        "**AMOLED Black：** 恢复语音录制时 Rambler 麦克风的彩色动画且保持纯黑背景，修复滚动时剪贴板卡片随机变纯黑的问题。",
+        "**毛玻璃 (Frosted Glass)：** 为小米 HyperOS CN / MIUI 新增底部导航栏模糊，并修复开启按键特效时第二工具栏背景着色异常。",
+        "**地球键、Shift 大小写与备份：** 修复空格左侧出现空白键的问题，修复光标在词中按 Shift 切换大小写时的光标跳转，并在备份/恢复中加入 OCR 设置，恢复后立即生效。",
+        "**Morphe Manager 兼容性 (#110)：** 修复与 Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 的打补丁兼容性。"
       ],
       "ja": [
-        "**フローティング再起動バーと設定構成:** 設定画面下部に変更件数と再起動ボタン付きの固定バーを追加し、Frosted GlassとLiquid Glassで毎回強制再起動しないようにしました。第2ツールバーと分割キーボードを入力とユーティリティへ移動し、全サブセクションを現在のUI言語でアルファベット順に並べ替えました。",
+        "**フローティング再起動バー:** 設定画面下部に変更件数と再起動ボタン付きの固定バーを追加し、Frosted GlassとLiquid Glassで毎回強制再起動しないようにしました。",
+        "**設定構成とアルファベット順並べ替え:** 第2ツールバーと分割キーボードを入力とユーティリティへ移動し、片手モードでEnter無効化を長押しクイックアクション内で見つけやすく配置。全サブセクションを現在のUI言語でアルファベット順に並べ替えました。",
         "**テキストショートカットの大幅改善:** クイック追加画面をちらつきやフォーカス喪失のないネイティブオーバーレイへ刷新し、通常入力、すべて表示ボタン、20言語のキャンセル表記に対応。3本の動画デモカードを追加し、Backspace取り消しと選択テキスト保護を修正しました。",
         "**クリップボードの即時クリアと固定 (#97):** 未固定の一括消去が閉じずに滑らかなアニメーションで即時反映され、固定・解除もその場で更新されます。",
-        "**キー押下エフェクト (#111):** 手動シークレットモード未適用時に視覚エフェクトが出ない不具合を修正し、マルチタッチ座標追従を強化しました。",
-        "**AMOLED BlackとFrosted Glass:** AMOLED BlackでRambler音声録音時のカラーマイクアニメーションを復元し、スクロール時のクリップボードカード黒塗り不具合を修正。Xiaomi HyperOS CN / MIUI向けナビゲーションバーぼかしと第2ツールバー配色を修正しました。",
-        "**地球儀キー・Shift大文字小文字・バックアップ:** スペース左の空白キー、単語途中でShift切替時のカーソル飛びを修正し、OCR設定をバックアップ対象に追加して復元直後のキャッシュ更新を行いました。"
+        "**キー押下エフェクト (#111):** 手動シークレットモード未適用時にエフェクトが出ない不具合を修正し、両手での高速入力時も安定して表示されるようにしました。",
+        "**AMOLED Black:** 音声録音時のRamblerカラーマイクアニメーションを純黒背景のまま復元し、スクロール時のクリップボードカード黒塗り不具合を修正しました。",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI向けナビゲーションバーぼかしを追加し、キー押下エフェクト有効時の第2ツールバー配色を修正しました。",
+        "**地球儀キー・Shift大文字小文字・バックアップ:** スペース左の空白キー、単語途中でShift切替時のカーソル飛びを修正し、OCR設定をバックアップ対象に追加して復元後すぐ反映されるようにしました。",
+        "**Morphe Manager互換性 (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 でのパッチ適用互換性を修正しました。"
       ],
       "ko": [
-        "**플로팅 재시작 바 및 설정 구성:** 설정 하단에 변경 횟수와 재시작 버튼이 있는 고정 바를 추가해 Frosted Glass와 Liquid Glass가 매번 강제 재시작되지 않도록 했습니다. 보조 툴바와 분할 키보드를 입력 및 유틸리티로 이동했고 모든 하위 섹션이 현재 언어 기준 알파벳/가나다순으로 정렬됩니다.",
+        "**플로팅 재시작 바:** 설정 하단에 변경 횟수와 재시작 버튼이 있는 고정 바를 추가해 Frosted Glass와 Liquid Glass가 매번 강제 재시작되지 않도록 했습니다.",
+        "**설정 구성 및 가나다·알파벳순 정렬:** 보조 툴바와 분할 키보드를 입력 및 유틸리티로 이동하고, 한 손 모드 Enter 비활성화 스위치를 길게 누르기 빠른 동작 상단으로 올렸으며, 모든 하위 섹션이 현재 언어 기준으로 정렬됩니다.",
         "**텍스트 단축어 전면 개편:** 빠른 추가 창을 깜빡임과 포커스 손실 없는 네이티브 오버레이로 전환해 일반 입력, 전체 단축어 버튼, 20개 언어 취소 버튼을 지원합니다. 3개 데모 영상 미리보기 카드를 추가하고 Backspace 실행 취소와 선택 텍스트 보호를 수정했습니다.",
         "**클립보드 즉시 지우기 및 고정 (#97):** 고정 안 된 항목 지우기가 패널을 닫지 않고 부드러운 애니메이션으로 즉시 비워지며 고정·해제도 바로 반영됩니다.",
-        "**키 입력 효과 (#111):** 수동 시크릿 모드 패치 없이 시각 효과가 나타나지 않던 문제를 수정하고 멀티터치 좌표 추적을 강화했습니다.",
-        "**AMOLED Black 및 Frosted Glass:** AMOLED Black에서 Rambler 음성 녹음 컬러 마이크 애니메이션을 복원하고 스크롤 시 클립보드 카드가 검게 변하는 오류를 수정했습니다. Xiaomi HyperOS CN / MIUI 하단 바 블러를 추가하고 보조 툴바 색상 문제를 해결했습니다.",
-        "**지구본 키·Shift 대소문자·백업:** 스페이스 왼쪽 빈 키와 단어 중간에서 Shift 전환 시 커서 튐을 수정하고 OCR 설정 백업 및 복원 직후 캐시 갱신을 추가했습니다."
+        "**키 입력 효과 (#111):** 수동 시크릿 모드 패치 없이 효과가 나타나지 않던 문제를 수정하고 양손 빠른 타이핑에서도 더 안정적으로 동작하도록 개선했습니다.",
+        "**AMOLED Black:** 순수 블랙 배경을 유지한 채 Rambler 음성 녹음 컬러 마이크 애니메이션을 복원하고 스크롤 시 클립보드 카드가 검게 변하는 오류를 수정했습니다.",
+        "**Frosted Glass:** Xiaomi HyperOS CN / MIUI 하단 바 블러를 추가하고 키 입력 효과가 켜져 있을 때 보조 툴바 색상 문제를 해결했습니다.",
+        "**지구본 키·Shift 대소문자·백업:** 스페이스 왼쪽 빈 키와 단어 중간에서 Shift 전환 시 커서 튐을 수정하고 OCR 설정을 백업에 추가해 복원 후 즉시 적용되도록 했습니다.",
+        "**Morphe Manager 호환성 (#110):** Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 패치 호환성을 수정했습니다."
       ],
       "id": [
-        "**Bilah Mulai Ulang Mengambang & Tata Letak Pengaturan:** Menambahkan bilah mulai ulang tetap di bagian bawah dengan penghitung perubahan dan tombol Mulai Ulang sehingga Frosted Glass dan Liquid Glass tidak lagi memaksa mulai ulang di setiap klik. Bilah Alat Kedua dan Keyboard Terpisah dipindah ke Pengetikan & utilitas, dan semua subbagian kini terurut alfabetis.",
+        "**Bilah Mulai Ulang Mengambang:** Menambahkan bilah mulai ulang tetap di bagian bawah dengan penghitung perubahan dan tombol Mulai Ulang sehingga Frosted Glass dan Liquid Glass tidak lagi memaksa mulai ulang di setiap klik.",
+        "**Tata Letak Pengaturan & Urutan Alfabetis:** Memindahkan Bilah Alat Kedua dan Keyboard Terpisah ke Pengetikan & utilitas, menaikkan sakelar Nonaktifkan Enter di mode satu tangan pada Aksi cepat tekan lama, dan semua subbagian kini terurut alfabetis.",
         "**Pembaruan Pintasan Teks:** Mengubah jendela tambah cepat menjadi overlay native yang mulus tanpa kedip atau kehilangan fokus dengan pengetikan penuh, tombol Semua Pintasan, dan tombol Batal di 20 bahasa. Menambahkan kartu pratinjau dengan 3 video demo, memperbaiki batal dengan Backspace, dan melindungi teks terpilih.",
         "**Hapus Instan & Sematkan Papan Klip (#97):** Hapus yang tidak disematkan kini mengosongkan daftar seketika dengan animasi halus tanpa menutup papan klip, dan penyematan langsung diperbarui.",
-        "**Efek Tekan Tombol (#111):** Memperbaiki efek visual yang tidak muncul tanpa patch Mode Samaran Manual serta memperkuat pelacakan multisentuh.",
-        "**AMOLED Black & Frosted Glass:** Mengembalikan animasi mikrofon Rambler berwarna di AMOLED Black, memperbaiki kartu papan klip menghitam saat digulir, menambahkan buram bilah navigasi untuk Xiaomi HyperOS CN / MIUI, dan memperbaiki warna Bilah Alat Kedua.",
-        "**Tombol Bola Dunia, Shift & Cadangan:** Memperbaiki tombol kosong di kiri spasi, kursor melompat saat mengganti huruf besar/kecil di tengah kata, serta menambahkan pengaturan OCR ke cadangan dengan penyegaran cache langsung."
+        "**Efek Tekan Tombol (#111):** Memperbaiki efek yang tidak muncul tanpa patch Mode Samaran Manual serta membuatnya lebih stabil saat mengetik cepat dengan dua tangan.",
+        "**AMOLED Black:** Mengembalikan animasi mikrofon Rambler berwarna saat merekam suara tanpa menghilangkan latar hitam murni, dan memperbaiki kartu papan klip menghitam saat digulir.",
+        "**Frosted Glass:** Menambahkan buram bilah navigasi untuk Xiaomi HyperOS CN / MIUI dan memperbaiki warna Bilah Alat Kedua saat Efek Tekan Tombol aktif.",
+        "**Tombol Bola Dunia, Shift & Cadangan:** Memperbaiki tombol kosong di kiri spasi, kursor melompat saat mengganti huruf besar/kecil di tengah kata, serta menambahkan pengaturan OCR ke cadangan agar langsung diterapkan setelah pemulihan.",
+        "**Kompatibilitas Morphe Manager (#110):** Memperbaiki kompatibilitas patching dengan Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "vi": [
-        "**Thanh khởi động lại nổi & Bố cục cài đặt:** Thêm thanh khởi động lại cố định ở cuối cài đặt kèm bộ đếm thay đổi và nút Khởi động lại để Frosted Glass và Liquid Glass không còn ép khởi động lại mỗi lần bật tắt. Chuyển Thanh công cụ thứ hai và Bàn phím chia đôi sang Nhập liệu & tiện ích, đồng thời sắp xếp tất cả mục con theo bảng chữ cái.",
+        "**Thanh khởi động lại nổi:** Thêm thanh khởi động lại cố định ở cuối cài đặt kèm bộ đếm thay đổi và nút Khởi động lại để Frosted Glass và Liquid Glass không còn ép khởi động lại mỗi lần bật tắt.",
+        "**Bố cục cài đặt & Sắp xếp theo bảng chữ cái:** Chuyển Thanh công cụ thứ hai và Bàn phím chia đôi sang Nhập liệu & tiện ích, đưa công tắc Tắt Enter ở chế độ một tay lên cao hơn trong Thao tác nhanh nhấn giữ, và sắp xếp tất cả mục con theo bảng chữ cái.",
         "**Nâng cấp Phím tắt văn bản:** Chuyển cửa sổ thêm nhanh sang lớp phủ gốc mượt mà không nhấp nháy hay mất tiêu điểm, hỗ trợ gõ đầy đủ, nút Tất cả phím tắt và dịch nút Hủy trên 20 ngôn ngữ. Thêm thẻ xem trước với 3 video minh họa, sửa hoàn tác bằng Backspace và bảo vệ văn bản đang chọn.",
         "**Xóa nhanh & Ghim Khay nhớ tạm (#97):** Xóa mục chưa ghim nay làm trống danh sách ngay lập tức với hiệu ứng mượt mà không cần đóng bảng, còn ghim/bỏ ghim cập nhật tức thì.",
-        "**Hiệu ứng nhấn phím (#111):** Sửa lỗi không hiện hiệu ứng hình ảnh khi không cài bản vá Chế độ ẩn danh thủ công và cải thiện theo dõi đa chạm.",
-        "**AMOLED Black & Frosted Glass:** Khôi phục hiệu ứng micro Rambler có màu trong AMOLED Black, sửa thẻ khay nhớ tạm bị đen khi cuộn, thêm làm mờ thanh điều hướng cho Xiaomi HyperOS CN / MIUI và sửa màu nền Thanh công cụ thứ hai.",
-        "**Phím quả địa cầu, Shift & Sao lưu:** Sửa phím trống bên trái phím cách, sửa lỗi nhảy con trỏ khi đổi chữ hoa/thường giữa từ và thêm cài đặt OCR vào sao lưu cùng làm mới bộ đệm ngay sau khôi phục."
+        "**Hiệu ứng nhấn phím (#111):** Sửa lỗi không hiện hiệu ứng khi không cài bản vá Chế độ ẩn danh thủ công và giúp hiệu ứng ổn định hơn khi gõ nhanh bằng hai tay.",
+        "**AMOLED Black:** Khôi phục hiệu ứng micro Rambler có màu khi ghi âm mà vẫn giữ nền đen thuần, và sửa thẻ khay nhớ tạm bị đen khi cuộn.",
+        "**Frosted Glass:** Thêm làm mờ thanh điều hướng cho Xiaomi HyperOS CN / MIUI và sửa màu nền Thanh công cụ thứ hai khi bật Hiệu ứng nhấn phím.",
+        "**Phím quả địa cầu, Shift & Sao lưu:** Sửa phím trống bên trái phím cách, sửa lỗi nhảy con trỏ khi đổi chữ hoa/thường giữa từ và thêm cài đặt OCR vào sao lưu để áp dụng ngay sau khôi phục.",
+        "**Tương thích Morphe Manager (#110):** Sửa lỗi tương thích khi vá bằng Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1."
       ],
       "nl": [
-        "**Zwevende herstartbalk en indeling:** Vaste herstartbalk onderaan de instellingen met wijzigingenteller en Herstart-knop, zodat Frosted Glass en Liquid Glass niet meer bij elke tik herstarten. Tweede werkbalk en Gesplitst toetsenbord zijn verplaatst naar Typen en hulpprogramma's en alle subsecties sorteren nu alfabetisch.",
+        "**Zwevende herstartbalk:** Vaste herstartbalk onderaan de instellingen met wijzigingenteller en Herstart-knop, zodat Frosted Glass en Liquid Glass niet meer bij elke tik herstarten.",
+        "**Indeling en alfabetische sortering:** Tweede werkbalk en Gesplitst toetsenbord verplaatst naar Typen en hulpprogramma's, Enter uitschakelen in één-handmodus hoger geplaatst bij Snelle acties en alle subsecties sorteren nu alfabetisch.",
         "**Vernieuwing Tekstsnelkoppelingen:** Snel toevoegen is nu een vloeiende native overlay zonder flikkeren of focusverlies met volledig typen, knop Alle snelkoppelingen en vertaalde Annuleren-knoppen in 20 talen. Voorbeeldkaart met 3 demovideo's toegevoegd, Backspace-ongedaan maken hersteld en geselecteerde tekst beschermd.",
         "**Direct wissen en vastzetten in Klembord (#97):** Niet-vastgezette items wissen maakt de lijst direct met vloeiende animatie leeg zonder te sluiten, en vastzetten werkt meteen bij.",
-        "**Toetseffecten (#111):** Ontbrekende visuele effecten zonder de patch Handmatige incognitomodus opgelost en multitouch-tracking verbeterd.",
-        "**AMOLED Black en Frosted Glass:** Gekleurde Rambler-microfoonanimatie hersteld in AMOLED Black, zwart wordende klembordkaarten bij scrollen opgelost, vervaging van de navigatiebalk toegevoegd voor Xiaomi HyperOS CN / MIUI en tint van de tweede werkbalk gecorrigeerd.",
-        "**Wereldboltoets, Shift en back-up:** Lege toets links van de spatiebalk en verspringende cursor bij hoofdletters wisselen midden in een woord opgelost, plus OCR-instellingen aan back-up toegevoegd met directe cacheverversing."
+        "**Toetseffecten (#111):** Ontbrekende effecten zonder de patch Handmatige incognitomodus opgelost en stabieler gemaakt bij snel typen met twee handen.",
+        "**AMOLED Black:** Gekleurde Rambler-microfoonanimatie bij spraakopname hersteld met behoud van puur zwart, en zwart wordende klembordkaarten bij scrollen opgelost.",
+        "**Frosted Glass:** Vervaging van de navigatiebalk toegevoegd voor Xiaomi HyperOS CN / MIUI en tint van de tweede werkbalk gecorrigeerd wanneer Toetseffecten actief zijn.",
+        "**Wereldboltoets, Shift en back-up:** Lege toets links van de spatiebalk en verspringende cursor bij hoofdletters wisselen midden in een woord opgelost, plus OCR-instellingen aan back-up toegevoegd zodat herstelde instellingen direct actief worden.",
+        "**Compatibiliteit met Morphe Manager (#110):** Patchcompatibiliteit met Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 hersteld."
       ],
       "sw": [
-        "**Upau Unaoelea wa Kuanzisha Upya na Mpangilio:** Upau thabiti chini ya mipangilio wenye kihesabu mabadiliko na kitufe cha Anzisha upya ili Frosted Glass na Liquid Glass zisilazimishe kuanzisha upya kila kubonyeza. Upau wa Pili na Kibodi Iliyogawanywa zimehamishiwa Kuandika na zana na sehemu zote ndogo sasa hupangwa kialfabeti.",
+        "**Upau Unaoelea wa Kuanzisha Upya:** Upau thabiti chini ya mipangilio wenye kihesabu mabadiliko na kitufe cha Anzisha upya ili Frosted Glass na Liquid Glass zisilazimishe kuanzisha upya kila kubonyeza.",
+        "**Mpangilio wa Menyu na Upangaji wa Alfabeti:** Upau wa Pili na Kibodi Iliyogawanywa zimehamishiwa Kuandika na zana, chaguo la Zima Enter katika hali ya mkono mmoja limepandishwa juu zaidi na sehemu zote ndogo sasa hupangwa kialfabeti.",
         "**Uboreshaji wa Njia za Mkato za Maandishi:** Dirisha la kuongeza haraka limekuwa safu asili laini bila kumeta au kupoteza umakini, likiwa na uandishi kamili, kitufe cha Njia Zote na Ghairi katika lugha 20. Kadi yenye video 3 za mfano imeongezwa, kurejesha kwa Backspace kumerekebishwa na maandishi yaliyochaguliwa yanalindwa.",
         "**Ufutaji wa Papo Hapo na Kubandika Ubao wa Kunakili (#97):** Futa zisizobandikwa husafisha orodha mara moja kwa mwendo laini bila kufunga ubao na kubandika husasishwa papo hapo.",
-        "**Athari za Kubonyeza (#111):** Tatizo la athari za kuona kutoonekana bila kiraka cha Hali Fiche ya Mwongozo limerekebishwa na ufuatiliaji wa miguso mingi umeimarishwa.",
-        "**AMOLED Black na Frosted Glass:** Mwendo wa rangi wa maikrofoni ya Rambler umerudishwa katika AMOLED Black, kadi za ubao kuwa nyeusi wakati wa kusogeza zimerekebishwa, ukungu wa upau wa chini kwa Xiaomi HyperOS CN / MIUI umeongezwa na rangi ya upau wa pili imerekebishwa.",
-        "**Kitufe cha Dunia, Shift na Chelezo:** Kitufe tupu kushoto mwa nafasi na kuruka kwa kishale ukibadilisha herufi kubwa/ndogo ndani ya neno vimerekebishwa, na mipangilio ya OCR imeongezwa kwenye chelezo."
+        "**Athari za Kubonyeza (#111):** Tatizo la athari kutoonekana bila kiraka cha Hali Fiche ya Mwongozo limerekebishwa na sasa zinafanya kazi kwa uthabiti unapoandika haraka kwa mikono miwili.",
+        "**AMOLED Black:** Mwendo wa rangi wa maikrofoni ya Rambler umerudishwa wakati wa kurekodi sauti bila kupoteza mandhari nyeusi halisi, na kadi za ubao kuwa nyeusi wakati wa kusogeza zimerekebishwa.",
+        "**Frosted Glass:** Ukungu wa upau wa chini kwa Xiaomi HyperOS CN / MIUI umeongezwa na rangi ya upau wa pili wakati Athari za Kubonyeza zimewashwa imerekebishwa.",
+        "**Kitufe cha Dunia, Shift na Chelezo:** Kitufe tupu kushoto mwa nafasi na kuruka kwa kishale ukibadilisha herufi kubwa/ndogo ndani ya neno vimerekebishwa, na mipangilio ya OCR imeongezwa kwenye chelezo ikitumika mara moja baada ya kurejesha.",
+        "**Utangamano na Morphe Manager (#110):** Utangamano wa kuweka viraka na Morphe Manager 2.14.0-dev.1 / Patcher 2.10.0-dev.1 umerekebishwa."
       ]
     },
     "issues": {

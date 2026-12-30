@@ -97,6 +97,20 @@ public final class GboardWhatsNewSheet {
             "settings-previews/whatsnew/per_app_language_v428_en.webp";
     private static final String ASSET_RESTART_BANNER_V428 =
             "settings-previews/whatsnew/restart_banner_v428_en.webp";
+    private static final String ASSET_AUTO_BACKUP_V428 =
+            "settings-previews/whatsnew/auto_backup_v428_en.webp";
+    private static final String ASSET_RESET_SETTINGS_V428 =
+            "settings-previews/whatsnew/reset_settings_v428_en.webp";
+    private static final String ASSET_TOP_GRADIENT_V428 =
+            "settings-previews/whatsnew/top_gradient_v428_en.webp";
+    private static final String ASSET_TEXT_SHORTCUTS_SETTINGS_V428 =
+            "settings-previews/whatsnew/text_shortcuts_settings_v428_en.webp";
+    private static final String ASSET_TEXT_SHORTCUTS_OVERLAY_V428 =
+            "settings-previews/whatsnew/text_shortcuts_overlay_v428_en.webp";
+    private static final String ASSET_AMOLED_RAMBLER_V428 =
+            "settings-previews/whatsnew/amoled_rambler_v428_en.webp";
+    private static final String ASSET_FROSTED_HYPEROS_V428 =
+            "settings-previews/whatsnew/frosted_hyperos_v428_en.webp";
 
     static final class ReleaseEntry {
         final String version;
@@ -320,7 +334,7 @@ public final class GboardWhatsNewSheet {
                 for (int i = 0; i < release.features.length; i++) {
                     TextView tv = makeBulletText(activity, release.features[i], textBody);
                     boolean hasMedia = (isV4270Media && (i >= 0 && i <= 5))
-                            || (isV4280Media && (i >= 0 && i <= 4));
+                            || (isV4280Media && (i >= 0 && i <= 8 && i != 5));
                     greenCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.features.length - 1 ? 10 : 0)));
 
@@ -364,6 +378,24 @@ public final class GboardWhatsNewSheet {
                                     activity, nightMode, ASSET_PER_APP_LANGUAGE_V428, ui.tap_to_expand, 240);
                             if (perAppLangImg != null) {
                                 greenCard.addView(perAppLangImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 6) {
+                            View autoBackupImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_AUTO_BACKUP_V428, ui.tap_to_expand, 220);
+                            if (autoBackupImg != null) {
+                                greenCard.addView(autoBackupImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 7) {
+                            View resetImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_RESET_SETTINGS_V428, ui.tap_to_expand, 140);
+                            if (resetImg != null) {
+                                greenCard.addView(resetImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 8) {
+                            View topGradImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_TOP_GRADIENT_V428, ui.tap_to_expand, 260);
+                            if (topGradImg != null) {
+                                greenCard.addView(topGradImg, centeredMediaLp(activity, 0));
                             }
                         }
                         continue;
@@ -445,7 +477,7 @@ public final class GboardWhatsNewSheet {
                 for (int i = 0; i < release.fixes.length; i++) {
                     TextView tv = makeBulletText(activity, release.fixes[i], textBody);
                     boolean hasMedia = (isV4270FixMedia && ((i == 0) || (i == 2)))
-                            || (isV4280FixMedia && (i == 0));
+                            || (isV4280FixMedia && (i == 0 || i == 2 || i == 5 || i == 6));
                     blueCard.addView(tv, cardMarginLp(
                             activity, hasMedia ? 8 : (i < release.fixes.length - 1 ? 10 : 0)));
 
@@ -455,6 +487,29 @@ public final class GboardWhatsNewSheet {
                                     activity, nightMode, ASSET_RESTART_BANNER_V428, ui.tap_to_expand, 140);
                             if (restartBarImg != null) {
                                 blueCard.addView(restartBarImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 2) {
+                            View tsSettingsImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_TEXT_SHORTCUTS_SETTINGS_V428, ui.tap_to_expand, 240);
+                            if (tsSettingsImg != null) {
+                                blueCard.addView(tsSettingsImg, centeredMediaLp(activity, 8));
+                            }
+                            View tsOverlayImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_TEXT_SHORTCUTS_OVERLAY_V428, ui.tap_to_expand, 260);
+                            if (tsOverlayImg != null) {
+                                blueCard.addView(tsOverlayImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 5) {
+                            View amoledImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_AMOLED_RAMBLER_V428, ui.tap_to_expand, 240);
+                            if (amoledImg != null) {
+                                blueCard.addView(amoledImg, centeredMediaLp(activity, 12));
+                            }
+                        } else if (i == 6) {
+                            View frostedImg = buildInlineImageCard(
+                                    activity, nightMode, ASSET_FROSTED_HYPEROS_V428, ui.tap_to_expand, 240);
+                            if (frostedImg != null) {
+                                blueCard.addView(frostedImg, centeredMediaLp(activity, 12));
                             }
                         }
                         continue;
