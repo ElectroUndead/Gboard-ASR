@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T18:24:00",
-  "description": "## v4.27.2-voice.18-beta.12 (2026-12-29)\n\n- **Multi-pack TinyASR language bundles:** dictate across languages from different packs (e.g. Russian + Kyrgyz, Russian + Kazakh, or Russian + Uzbek) without manually switching packs.\n- **1-tap presets and language checkboxes:** choose ready-made bundles (`RU + EN`, `RU + EN + UK`, `RU + KK`, `RU + KY`, `RU + EN + KY`, `RU + UZ`) or pick individual languages; missing packs download automatically and TinyLID restricts detection to your selected languages.\n- **Instant language switching and higher TinyLID accuracy:** keeps 2 active packs warm in RAM (LRU cache), fixes mid-phrase language resets, and improves Kyrgyz/Kazakh recognition while rejecting silence/noise.",
-  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.18-beta.12/patches-4.27.2-voice.18-beta.12.mpp",
+  "created_at": "2026-12-30T03:40:00",
+  "description": "## v4.27.2-voice.18-beta.13 (2026-12-30)\n\n- **Refreshed Material 3 Expressive settings:** cleaner grouped cards, custom vector icons, dynamic system colors on Android 12+, and an active engine badge at the top.\n- **Compact icon-only dictation panel:** 1-tap button style toggle (`Text` / `Icons` / `Auto`), smaller action buttons, compact icons by default in one-handed mode, and properly centered button labels.\n- **Instant 1-tap language switcher with zero layout jump:** switch dictation languages directly from the top bar without the panel resizing or jumping; auto-detection now stays strictly within your selected language bundle and shows a hint when your active keyboard layout is outside the bundle.\n- **Stronger reliability and complete backups:** saves unfinished dictation to History if the keyboard closes unexpectedly, stops cleanly if a call or another app interrupts the microphone, verifies downloaded offline models against corrupted files, and includes all voice/TinyASR settings in backups.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.18-beta.13/patches-4.27.2-voice.18-beta.13.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.18-beta.12"
+  "version": "4.27.2-voice.18-beta.13"
 }
