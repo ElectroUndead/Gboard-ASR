@@ -19,9 +19,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersPolicy;
-import dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersRuntime;
-import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsProvider;
 
 public final class GboardSymbolFooterOrderRuntime {
@@ -61,11 +58,8 @@ public final class GboardSymbolFooterOrderRuntime {
             }
             Context context = handles.expressionCorpusManagerContext(receiver);
             CachedSettings settings = resolveConfiguredSettings(context);
-            boolean hideGifsStickers = GboardPatchesFeatureAvailability.hasFeature(
-                    context, GboardPatchesFeatureAvailability.FEATURE_DISABLE_GIFS_STICKERS)
-                    && GboardDisableGifsStickersRuntime.isEnabled(context);
             return reorderExpressionCorpusList(
-                    handles, corpusList, settings.order, settings.hiddenTabs, hideGifsStickers);
+                    handles, corpusList, settings.order, settings.hiddenTabs);
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to reorder " + LOG_LABEL + " corpus list", throwable);
             return corpusList;
@@ -81,8 +75,7 @@ public final class GboardSymbolFooterOrderRuntime {
     private static Object reorderExpressionCorpusList(Handles handles,
             Object corpusList,
             List<String> configuredOrder,
-            Set<String> hiddenTabs,
-            boolean hideGifsStickers) throws Throwable {
+            Set<String> hiddenTabs) throws Throwable {
         List<?> source = (List<?>) corpusList;
         if (source.size() < 2) {
             return corpusList;
@@ -97,16 +90,12 @@ public final class GboardSymbolFooterOrderRuntime {
                     index));
         }
         List<OrderEntry> reorderedEntries = new ArrayList<OrderEntry>(entries.size());
-        boolean hasHiddenFilter = hideGifsStickers || (hiddenTabs != null && !hiddenTabs.isEmpty());
+        boolean hasHiddenFilter = hiddenTabs != null && !hiddenTabs.isEmpty();
         if (hasHiddenFilter) {
             for (OrderEntry entry : entries) {
-                boolean hiddenByPolicy = hideGifsStickers
-                        && GboardDisableGifsStickersPolicy.isHiddenExpressionTab(
-                                entry.keyboardTypeName);
-                boolean hiddenByUser = hiddenTabs != null
-                        && entry.keyboardTypeName != null
+                boolean hiddenByUser = entry.keyboardTypeName != null
                         && hiddenTabs.contains(entry.keyboardTypeName);
-                if (!hiddenByPolicy && !hiddenByUser) {
+                if (!hiddenByUser) {
                     reorderedEntries.add(entry);
                 }
             }

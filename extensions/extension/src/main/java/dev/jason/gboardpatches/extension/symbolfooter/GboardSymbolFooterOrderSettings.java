@@ -132,7 +132,27 @@ public final class GboardSymbolFooterOrderSettings {
     }
 
     public static Set<String> readHiddenTabs(Context context) {
-        return readHiddenTabs(preferences(context));
+        if (context == null) {
+            return Collections.emptySet();
+        }
+        SharedPreferences preferences = preferences(context);
+        if (preferences != null && !preferences.contains(PREF_KEY_SYMBOL_FOOTER_HIDDEN)) {
+            try {
+                SharedPreferences mainPrefs =
+                        dev.jason.gboardpatches.extension.settings.GboardPatchesSettings
+                                .preferencesOrNull(context);
+                if (mainPrefs != null
+                        && dev.jason.gboardpatches.extension.disablegifsstickers
+                                .GboardDisableGifsStickersSettings.readEnabled(mainPrefs)) {
+                    return Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(
+                            SYMBOL_FOOTER_TAB_GIF,
+                            SYMBOL_FOOTER_TAB_STICKER)));
+                }
+            } catch (Throwable ignored) {
+                // Fall through to standard read.
+            }
+        }
+        return readHiddenTabs(preferences);
     }
 
     public static Set<String> readHiddenTabs(SharedPreferences preferences) {

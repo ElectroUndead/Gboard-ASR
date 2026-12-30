@@ -187,7 +187,7 @@ public final class GboardNewSettingsHighlight {
                     0),
             new Item(
                     ITEM_DISABLE_GIFS_STICKERS,
-                    "dev.jason.gboardpatches.extension.disablegifsstickers.GboardDisableGifsStickersSettingsFeature",
+                    "dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSettingsFeature",
                     "4.24.0",
                     0),
             new Item(

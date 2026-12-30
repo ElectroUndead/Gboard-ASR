@@ -21,10 +21,12 @@ import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoSe
 import dev.jason.gboardpatches.extension.ocr.GboardOcrSettingsFeature;
 import dev.jason.gboardpatches.extension.cursormagnifier.GboardCursorMagnifierSettingsFeature;
 import dev.jason.gboardpatches.extension.shiftcase.GboardShiftCaseSettingsFeature;
+import dev.jason.gboardpatches.extension.secondtoolbar.GboardSecondToolbarSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardFeatureGroup;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesIcons;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
+import dev.jason.gboardpatches.extension.splitkeyboard.GboardSplitKeyboardSettingsFeature;
 import dev.jason.gboardpatches.extension.swipedismiss.GboardSwipeDismissSettingsFeature;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsSettingsFeature;
 import dev.jason.gboardpatches.extension.websearch.GboardFloatingWebSearchSettingsFeature;
@@ -54,6 +56,7 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardTextShortcutsSettingsFeature(context),
                         new GboardCursorMagnifierSettingsFeature(context),
                         new GboardKeypressHapticsSettingsFeature(context),
+                        new GboardSplitKeyboardSettingsFeature(context),
                         // 2. Enter Key & Quick Actions
                         new GboardLongPressQuickActionsSettingsFeature(context),
                         new GboardWhatsAppEnterSettingsFeature(context),
@@ -66,6 +69,7 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardFloatingWebSearchSettingsFeature(context),
                         new GboardCalculatorSettingsFeature(context),
                         new GboardEditingAccessPointsSettingsFeature(context),
+                        new GboardSecondToolbarSettingsFeature(context),
                         new GboardFastAccessBarSettingsFeature(context),
                         new GboardManualIncognitoSettingsFeature(context)));
     }
