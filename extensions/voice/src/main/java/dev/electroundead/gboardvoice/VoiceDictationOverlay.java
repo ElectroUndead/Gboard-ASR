@@ -477,14 +477,6 @@ public final class VoiceDictationOverlay {
         return panelRow;
     }
 
-    private static void beginSwitcherTransition(View switcher) {
-        if (switcher != null && switcher.getParent() instanceof ViewGroup) {
-            ViewGroup parent = (ViewGroup) switcher.getParent();
-            TransitionManager.endTransitions(parent);
-            TransitionManager.beginDelayedTransition(parent, makeSmoothTransition(150L, 120L, 80L));
-        }
-    }
-
     private static void renderDynamicModal(InputMethodService ims, VoicePanelConfig cfg) {
         Dialog window = ims.getWindow();
         if (window == null || window.getWindow() == null) return;

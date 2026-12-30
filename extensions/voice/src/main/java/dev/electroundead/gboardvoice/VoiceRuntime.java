@@ -1493,6 +1493,10 @@ public final class VoiceRuntime {
                             }
                         });
                     }
+                } else if (read < 0) {
+                    Log.w(TAG, "[s=" + sessionId + "] AudioRecord read error=" + read + " — stopping gracefully");
+                    sStopReason = "audio_interrupted";
+                    break;
                 } else {
                     lastTickAt = now;
                 }
@@ -1519,11 +1523,15 @@ public final class VoiceRuntime {
             Log.i(TAG, "[s=" + sessionId + "] aborted reason=" + stopReason
                     + " discard=" + sDiscard.get() + " dur=" + formatSec(totalSamples)
                     + "s peakRms=" + Math.round(sessionPeakRms));
+            final String rescuedPartial = buildModalDisplayText().trim();
             WORKER.execute(() -> {
                 if (localStreamEnabled && isTinyAsr) {
                     closeTinySession(sessionId);
                 }
                 if (!sDiscard.get() && sSessionSeq.get() == sessionId) {
+                    if (!rescuedPartial.isEmpty() && "window_hidden".equals(stopReason)) {
+                        VoiceSettings.addHistoryEntry(ctx, rescuedPartial);
+                    }
                     if (directEditorInsert) {
                         MAIN.post(() -> {
                             if (sSessionCommittedChars.get() > 0 || sActiveComposingLen.get() > 0) {

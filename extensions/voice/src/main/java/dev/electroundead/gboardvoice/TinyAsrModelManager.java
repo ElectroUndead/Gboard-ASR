@@ -688,8 +688,29 @@ public final class TinyAsrModelManager {
         return null;
     }
 
+    static boolean hasValidFileHeader(File f) {
+        if (f == null || !f.isFile() || f.length() < 4L) return false;
+        String name = f.getName().toLowerCase(Locale.US);
+        byte[] hdr = new byte[4];
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(f)) {
+            if (fis.read(hdr) < 4) return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
+        if (name.endsWith(".tzf") || name.endsWith(".tzf.part")) {
+            return hdr[0] == 'T' && hdr[1] == 'Z' && hdr[2] == 'F';
+        }
+        if (name.contains("tinylid")) {
+            return hdr[0] == 'T' && hdr[1] == 'L' && hdr[2] == 'I' && hdr[3] == 'D';
+        }
+        if (name.endsWith(".onnx") || name.endsWith(".onnx.part")) {
+            return hdr[0] == 0x08;
+        }
+        return true;
+    }
+
     private static boolean isValidFile(File f, long minBytes) {
-        return f != null && f.isFile() && f.length() >= minBytes;
+        return f != null && f.isFile() && f.length() >= minBytes && hasValidFileHeader(f);
     }
 
     public static File downloadPack(
@@ -858,6 +879,10 @@ public final class TinyAsrModelManager {
             if (written < minBytes) {
                 tmp.delete();
                 throw new IllegalStateException("Скачанный файл слишком мал (" + written + " байт)");
+            }
+            if (!hasValidFileHeader(tmp)) {
+                tmp.delete();
+                throw new IllegalStateException("Файл " + target.getName() + " повреждён (неверный заголовок)");
             }
             if (target.exists()) target.delete();
             if (!tmp.renameTo(target)) {
