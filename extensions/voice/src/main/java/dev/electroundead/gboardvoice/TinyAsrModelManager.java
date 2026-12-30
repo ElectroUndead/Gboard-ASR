@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,6 +35,8 @@ public final class TinyAsrModelManager {
             "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/";
     private static final String BASE_URL_FALLBACK =
             "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/";
+    private static final String RU_KY_PACK_URL =
+            "https://huggingface.co/ElectroUndead/TinyASR-ru-ky/resolve/main/models/ru-ky.tzf.gz";
 
     private static final long MIN_MODEL_BYTES = 10L * 1024L * 1024L;
     private static final long MIN_VAD_BYTES = 500L * 1024L;
@@ -65,7 +68,7 @@ public final class TinyAsrModelManager {
             new LanguagePreset("ru_en", "RU + EN", "~36 МБ · 1 пакет", new String[]{"ru", "en"}),
             new LanguagePreset("ru_en_uk", "RU + EN + UK", "~36 МБ · 1 пакет", new String[]{"ru", "en", "uk"}),
             new LanguagePreset("ru_kk", "RU + KK", "Русский + Казахский (~76 МБ)", new String[]{"ru", "kk"}),
-            new LanguagePreset("ru_ky", "RU + KY", "Русский + Кыргызский (~76 МБ)", new String[]{"ru", "ky"}),
+            new LanguagePreset("ru_ky", "RU + KY", "~36 МБ · 1 пакет", new String[]{"ru", "ky"}),
             new LanguagePreset("ru_en_ky", "RU + EN + KY", "RU + EN + Кыргызский (~76 МБ)", new String[]{"ru", "en", "ky"}),
             new LanguagePreset("ru_uz", "RU + UZ", "Русский + Узбекский (~69 МБ)", new String[]{"ru", "uz-Latn"})
     };
@@ -91,12 +94,18 @@ public final class TinyAsrModelManager {
         public final String label;
         public final String[] languages;
         public final String[] languageLabels;
+        public final String downloadUrl;
 
         public ModelPack(String id, String label, String[] languages, String[] languageLabels) {
+            this(id, label, languages, languageLabels, null);
+        }
+
+        public ModelPack(String id, String label, String[] languages, String[] languageLabels, String downloadUrl) {
             this.id = id;
             this.label = label;
             this.languages = languages;
             this.languageLabels = languageLabels;
+            this.downloadUrl = downloadUrl;
         }
 
         public String getFileName() {
@@ -112,6 +121,10 @@ public final class TinyAsrModelManager {
             new ModelPack("en-ru-uk", "Русский / English / Українська (~36 МБ)",
                     new String[]{"ru", "en", "uk"},
                     new String[]{"Русский (ru)", "English (en)", "Українська (uk)"}),
+            new ModelPack("ru-ky", "Русский / Кыргызча (~36 МБ)",
+                    new String[]{"ru", "ky"},
+                    new String[]{"Русский (ru)", "Кыргызча (ky)"},
+                    RU_KY_PACK_URL),
             new ModelPack("fr-de", "Français / Deutsch (~31 МБ)",
                     new String[]{"de", "fr"},
                     new String[]{"Deutsch (de)", "Français (fr)"}),
@@ -302,7 +315,7 @@ public final class TinyAsrModelManager {
 
     /** Collects all unique languages across PACKS in a user-friendly order (CIS first, then European/Asian). */
     public static List<CatalogLanguage> collectAllCatalogLanguages() {
-        String[] priorityPacks = {"en-ru-uk", "kk-ky", "uz", "be", "tr-az", "ka-hy", "fr-de", "en-es-it-pt", "pl-cs-sk", "zh", "ja", "ko", "ar", "he"};
+        String[] priorityPacks = {"en-ru-uk", "ru-ky", "kk-ky", "uz", "be", "tr-az", "ka-hy", "fr-de", "en-es-it-pt", "pl-cs-sk", "zh", "ja", "ko", "ar", "he"};
         LinkedHashMap<String, CatalogLanguage> map = new LinkedHashMap<>();
         for (String pid : priorityPacks) {
             ModelPack p = findPack(pid);
@@ -329,15 +342,36 @@ public final class TinyAsrModelManager {
 
     /** Returns the ordered unique ModelPacks required to cover all requested language codes. */
     public static List<ModelPack> resolveRequiredPacksForLanguages(List<String> langs) {
-        LinkedHashMap<String, ModelPack> out = new LinkedHashMap<>();
+        List<String> cleanLangs = new ArrayList<>();
         if (langs != null) {
             for (String code : langs) {
-                if (code == null || code.trim().isEmpty()) continue;
-                for (ModelPack p : PACKS) {
-                    if (matchPackLanguageStrict(p, code) != null) {
-                        out.putIfAbsent(p.id, p);
+                if (code == null) continue;
+                String trimmed = code.trim();
+                if (!trimmed.isEmpty() && !cleanLangs.contains(trimmed)) {
+                    cleanLangs.add(trimmed);
+                }
+            }
+        }
+        if (cleanLangs.size() >= 2) {
+            for (ModelPack p : PACKS) {
+                boolean coversAll = true;
+                for (String code : cleanLangs) {
+                    if (matchPackLanguageStrict(p, code) == null) {
+                        coversAll = false;
                         break;
                     }
+                }
+                if (coversAll) {
+                    return Collections.singletonList(p);
+                }
+            }
+        }
+        LinkedHashMap<String, ModelPack> out = new LinkedHashMap<>();
+        for (String code : cleanLangs) {
+            for (ModelPack p : PACKS) {
+                if (matchPackLanguageStrict(p, code) != null) {
+                    out.putIfAbsent(p.id, p);
+                    break;
                 }
             }
         }
@@ -743,8 +777,7 @@ public final class TinyAsrModelManager {
 
         ModelPack pack = findPack(packId);
         File modelTarget = new File(dir, pack.getFileName());
-        downloadAndGunzipWithFallback(
-                pack.getFileName() + ".gz", modelTarget, MIN_MODEL_BYTES, cancelled, listener);
+        downloadModelPack(pack, modelTarget, cancelled, listener);
         TinyAsrNative.unload();
         return modelTarget;
     }
@@ -784,10 +817,9 @@ public final class TinyAsrModelManager {
             final ModelPack pack = packs.get(i);
             File modelTarget = new File(dir, pack.getFileName());
             if (!isValidFile(modelTarget, MIN_MODEL_BYTES)) {
-                downloadAndGunzipWithFallback(
-                        pack.getFileName() + ".gz",
+                downloadModelPack(
+                        pack,
                         modelTarget,
-                        MIN_MODEL_BYTES,
                         cancelled,
                         listener != null
                                 ? (done, tot) -> listener.onPackProgress(idx, total, pack.id, done, tot)
@@ -815,6 +847,19 @@ public final class TinyAsrModelManager {
                 LID_FILE_NAME + ".gz", lidTarget, MIN_LID_BYTES, cancelled, listener);
         TinyAsrNative.unload();
         return lidTarget;
+    }
+
+    private static void downloadModelPack(
+            ModelPack pack,
+            File target,
+            AtomicBoolean cancelled,
+            VoiceModelManager.ProgressListener listener) throws Exception {
+        if (pack.downloadUrl != null && !pack.downloadUrl.isEmpty()) {
+            downloadAndGunzip(pack.downloadUrl, target, MIN_MODEL_BYTES, cancelled, listener);
+            return;
+        }
+        downloadAndGunzipWithFallback(
+                pack.getFileName() + ".gz", target, MIN_MODEL_BYTES, cancelled, listener);
     }
 
     private static void downloadAndGunzipWithFallback(

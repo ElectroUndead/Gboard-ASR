@@ -64,22 +64,45 @@ public class TinyAsrLidTest {
 
     @Test
     public void languageBundlePresetsAndStrictTinyLidFilterExcludeUnselectedNeighbors() {
-        // Preset RU + KY requires en-ru-uk + kk-ky, and filters TinyLID strictly to [ru, ky] (excluding kk and uk!)
+        // Preset RU + KY resolves cleanly to the single custom ElectroUndead/TinyASR-ru-ky pack (~36 MB)
         java.util.List<String> ruKy = VoiceSettings.parseEnabledLangsCsv("ru, ky, ru");
         assertEquals(java.util.Arrays.asList("ru", "ky"), ruKy);
         assertEquals("ru,ky", VoiceSettings.formatEnabledLangsCsv(ruKy));
 
+        TinyAsrModelManager.ModelPack ruKyPack = TinyAsrModelManager.findPack("ru-ky");
+        assertEquals("ru-ky", ruKyPack.id);
+        assertEquals("https://huggingface.co/ElectroUndead/TinyASR-ru-ky/resolve/main/models/ru-ky.tzf.gz",
+                ruKyPack.downloadUrl);
+
         java.util.List<TinyAsrModelManager.ModelPack> reqPacks =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(ruKy);
-        assertEquals(2, reqPacks.size());
-        assertEquals("en-ru-uk", reqPacks.get(0).id);
-        assertEquals("kk-ky", reqPacks.get(1).id);
+        assertEquals(1, reqPacks.size());
+        assertEquals("ru-ky", reqPacks.get(0).id);
 
         java.util.List<String> activeLangs = TinyAsrModelManager.filterEnabledLanguagesForRuntime(
                 ruKy, reqPacks, reqPacks.get(0));
         assertEquals(java.util.Arrays.asList("ru", "ky"), activeLangs);
         assertArrayEquals(new String[]{"ru", "ky"},
                 TinyAsrModelManager.collectLidCandidatesForLanguages(activeLangs));
+
+        // Preset RU + EN + KY combines en-ru-uk + ru-ky
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuEnKy =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "en", "ky"));
+        assertEquals(2, reqRuEnKy.size());
+        assertEquals("en-ru-uk", reqRuEnKy.get(0).id);
+        assertEquals("ru-ky", reqRuEnKy.get(1).id);
+
+        // Single-pack KK + KY stays on kk-ky, while RU + KK uses en-ru-uk + kk-ky
+        java.util.List<TinyAsrModelManager.ModelPack> reqKkKy =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("kk", "ky"));
+        assertEquals(1, reqKkKy.size());
+        assertEquals("kk-ky", reqKkKy.get(0).id);
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuKk =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "kk"));
+        assertEquals(2, reqRuKk.size());
+        assertEquals("en-ru-uk", reqRuKk.get(0).id);
+        assertEquals("kk-ky", reqRuKk.get(1).id);
 
         // Preset RU + UZ normalizes uz-Latn -> uz for tinylid.bin while keeping uz-Latn for ASR
         java.util.List<String> ruUz = java.util.Arrays.asList("ru", "uz-Latn");
