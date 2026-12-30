@@ -34,7 +34,7 @@ public final class GboardSymbolFooterOrderSettingsFeatureTest {
 
             Assert.assertEquals("Порядок вкладок эмодзи, стикеров и GIF", feature.getEntryTitle());
             Assert.assertEquals(
-                    "Изменение порядка нижних вкладок в панели эмодзи, стикеров и GIF.",
+                    "Порядок и скрытие нижних вкладок в панели эмодзи, стикеров и GIF.",
                     feature.getEntrySummary());
 
             GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
@@ -53,6 +53,14 @@ public final class GboardSymbolFooterOrderSettingsFeatureTest {
                     screen.getSections().get(0).getItems().get(0).getTitle().toString());
             Assert.assertTrue(
                     screen.getSections().get(0).getItems().get(0).getSummary().contains("Стикеры"));
+
+            GboardSymbolFooterOrderSettings.writeHiddenTabs(
+                    preferences,
+                    Collections.singletonList(GboardSymbolFooterOrderSettings.SYMBOL_FOOTER_TAB_GIF));
+            GboardPatchesSettingsContract.Screen screenWithHidden = feature.buildScreen(host);
+            Assert.assertTrue(
+                    screenWithHidden.getSections().get(0).getItems().get(0).getSummary()
+                            .contains("GIF (Скрыто)"));
         } finally {
             Locale.setDefault(originalLocale);
         }
