@@ -1674,13 +1674,17 @@ public final class VoiceDictationOverlay {
         int count = actions.size();
         boolean showAddPlus = editPreview && count < VoicePanelConfig.MAX_ROW_ACTIONS;
         int totalSlots = count + (showAddPlus ? 1 : 0);
+        boolean iconOnlyStyle = cfg != null && VoicePanelConfig.BUTTON_STYLE_ICONS.equals(cfg.buttonLabelStyle);
+        int effHeightDp = iconOnlyStyle ? Math.max(34, heightDp - 6) : heightDp;
         boolean ultraTight = narrow && totalSlots >= 5;
-        int gapDp = ultraTight ? 3 : ((narrow || totalSlots >= 5) ? 4 : 6);
+        int gapDp = iconOnlyStyle ? 4 : (ultraTight ? 3 : ((narrow || totalSlots >= 5) ? 4 : 6));
         int baseSp = totalSlots >= 5 ? 10 : (rowIndex == 0 ? 11 : 12);
         int textSp = (narrow && totalSlots >= 4) ? Math.max(9, baseSp - 1) : baseSp;
-        int effCornerDp = (narrow && totalSlots >= 5)
-                ? Math.min(cornerDp, 11)
-                : (totalSlots >= 5 ? Math.min(cornerDp, 13) : cornerDp);
+        int effCornerDp = iconOnlyStyle
+                ? Math.min(cornerDp, 14)
+                : ((narrow && totalSlots >= 5)
+                        ? Math.min(cornerDp, 11)
+                        : (totalSlots >= 5 ? Math.min(cornerDp, 13) : cornerDp));
 
         for (int i = 0; i < count; i++) {
             final int idx = i;
@@ -1697,10 +1701,12 @@ public final class VoiceDictationOverlay {
                     ims, cfg, actionId, meta, effCornerDp, textSp, p, isSelected, editPreview, narrow,
                     ultraTight, useIcon, rowIndex, idx, engineSwitcher, langSwitcher);
 
-            boolean useFixedCompact = meta.compactIcon && totalSlots <= 4;
+            boolean useFixedCompact = !iconOnlyStyle && meta.compactIcon && totalSlots <= 4;
             int compactW = narrow ? (rowIndex == 0 ? 40 : 46) : (rowIndex == 0 ? 46 : 52);
             float weight;
-            if (meta.compactIcon) {
+            if (iconOnlyStyle) {
+                weight = VoicePanelConfig.ACTION_DONE.equals(actionId) ? 1.35f : 1.0f;
+            } else if (meta.compactIcon) {
                 weight = 0.72f;
             } else if (useIcon) {
                 weight = 0.85f;
@@ -1712,8 +1718,8 @@ public final class VoiceDictationOverlay {
                 weight = 1f;
             }
             LinearLayout.LayoutParams lp = useFixedCompact
-                    ? new LinearLayout.LayoutParams(dp(ims, compactW), dp(ims, heightDp))
-                    : new LinearLayout.LayoutParams(0, dp(ims, heightDp), weight);
+                    ? new LinearLayout.LayoutParams(dp(ims, compactW), dp(ims, effHeightDp))
+                    : new LinearLayout.LayoutParams(0, dp(ims, effHeightDp), weight);
             if (i < count - 1 || showAddPlus) {
                 lp.rightMargin = dp(ims, gapDp);
             }
@@ -1736,8 +1742,8 @@ public final class VoiceDictationOverlay {
                 }
             });
             LinearLayout.LayoutParams plusLp = count == 0
-                    ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ims, heightDp))
-                    : new LinearLayout.LayoutParams(dp(ims, (narrow && count >= 4) ? 28 : 34), dp(ims, heightDp));
+                    ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ims, effHeightDp))
+                    : new LinearLayout.LayoutParams(dp(ims, (narrow && count >= 4) ? 28 : 34), dp(ims, effHeightDp));
             row.addView(plusBtn, plusLp);
         }
 
@@ -1758,6 +1764,8 @@ public final class VoiceDictationOverlay {
         if (VoicePanelConfig.ACTION_DONE.equals(actionId)) return new VoicePanelTheme.CheckIconView(ctx, fg);
         if (VoicePanelConfig.ACTION_LANGUAGE.equals(actionId)) return new VoicePanelTheme.GlobeIconView(ctx, fg);
         if (VoicePanelConfig.ACTION_ENGINE.equals(actionId)) return new VoicePanelTheme.EngineIconView(ctx, fg);
+        if (VoicePanelConfig.ACTION_ONE_HAND.equals(actionId)) return new VoicePanelTheme.FlipHandIconView(ctx, fg, true);
+        if (VoicePanelConfig.ACTION_INSERT_TARGET.equals(actionId)) return VoiceSettingsIcons.createIcon(ctx, VoiceSettingsIcons.ICON_TARGET, fg);
         return null;
     }
 
@@ -1779,9 +1787,11 @@ public final class VoiceDictationOverlay {
                     || VoicePanelConfig.ACTION_CANCEL.equals(actionId)
                     || VoicePanelConfig.ACTION_DONE.equals(actionId)
                     || VoicePanelConfig.ACTION_LANGUAGE.equals(actionId)
-                    || VoicePanelConfig.ACTION_ENGINE.equals(actionId);
+                    || VoicePanelConfig.ACTION_ENGINE.equals(actionId)
+                    || VoicePanelConfig.ACTION_ONE_HAND.equals(actionId)
+                    || VoicePanelConfig.ACTION_INSERT_TARGET.equals(actionId);
         }
-        if (VoicePanelConfig.BUTTON_STYLE_AUTO.equals(style) && narrow && totalSlots >= 5) {
+        if (VoicePanelConfig.BUTTON_STYLE_AUTO.equals(style) && narrow && totalSlots >= 3) {
             return VoicePanelConfig.ACTION_COPY.equals(actionId)
                     || VoicePanelConfig.ACTION_PASTE.equals(actionId)
                     || VoicePanelConfig.ACTION_CLEAR.equals(actionId)
@@ -1789,7 +1799,8 @@ public final class VoiceDictationOverlay {
                     || VoicePanelConfig.ACTION_SELECT.equals(actionId)
                     || VoicePanelConfig.ACTION_SEND.equals(actionId)
                     || VoicePanelConfig.ACTION_SETTINGS.equals(actionId)
-                    || VoicePanelConfig.ACTION_CANCEL.equals(actionId);
+                    || VoicePanelConfig.ACTION_CANCEL.equals(actionId)
+                    || VoicePanelConfig.ACTION_ONE_HAND.equals(actionId);
         }
         return false;
     }
@@ -1839,6 +1850,7 @@ public final class VoiceDictationOverlay {
             tv.setTextColor(fg);
             tv.setTypeface(Typeface.DEFAULT_BOLD);
             tv.setGravity(Gravity.CENTER);
+            tv.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             tv.setMaxLines(1);
             tv.setHorizontallyScrolling(false);
             tv.setIncludeFontPadding(false);
