@@ -56,4 +56,40 @@ public class VoiceSettingsBackupTest {
         VoiceSettingsBackup.writeTinyAsrEnabledLangs(empty, Collections.emptyList());
         assertEquals(Collections.emptyList(), VoiceSettingsBackup.readTinyAsrEnabledLangs(empty));
     }
+
+    @Test
+    public void panelConfigWithGesturesRoundTripsThroughVoiceSettingsBackupJson() throws Exception {
+        VoicePanelConfig cfg = VoicePanelConfig.defaultConfig();
+        cfg.gestureAreaMode = VoicePanelConfig.GEST_AREA_RECT;
+        cfg.gestureRectShowBorder = true;
+        cfg.gestureSwipeUp = VoicePanelConfig.GEST_TTS_SPEAK;
+        cfg.gestureLongPress = VoicePanelConfig.GEST_UNDO;
+        cfg.addAction(1, VoicePanelConfig.ACTION_TTS_SPEAK);
+
+        JSONObject root = new JSONObject();
+        VoiceSettingsBackup.writePanelConfig(root, cfg);
+
+        VoicePanelConfig restored = VoiceSettingsBackup.readPanelConfig(root);
+        assertNotNull(restored);
+        assertEquals(cfg, restored);
+    }
+
+    @Test
+    public void ttsSettingsBackupKeysMatchExpectedSchema() throws Exception {
+        JSONObject root = new JSONObject();
+        root.put(VoiceSettings.KEY_TTS_ENGINE, "mytts");
+        root.put(VoiceSettings.KEY_TTS_VOICE, "ru-ru-x-dfc-local");
+        root.put(VoiceSettings.KEY_TTS_SPEECH_RATE, 150);
+        root.put(VoiceSettings.KEY_TTS_PITCH, 95);
+        root.put(VoiceSettings.KEY_TTS_SMART_CLEAN, true);
+        root.put(VoiceSettings.KEY_TTS_MINI_PLAYER, false);
+
+        JSONObject parsed = new JSONObject(root.toString());
+        assertEquals("mytts", parsed.getString(VoiceSettings.KEY_TTS_ENGINE));
+        assertEquals("ru-ru-x-dfc-local", parsed.getString(VoiceSettings.KEY_TTS_VOICE));
+        assertEquals(150, parsed.getInt(VoiceSettings.KEY_TTS_SPEECH_RATE));
+        assertEquals(95, parsed.getInt(VoiceSettings.KEY_TTS_PITCH));
+        assertTrue(parsed.getBoolean(VoiceSettings.KEY_TTS_SMART_CLEAN));
+        assertFalse(parsed.getBoolean(VoiceSettings.KEY_TTS_MINI_PLAYER));
+    }
 }

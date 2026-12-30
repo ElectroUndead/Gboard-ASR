@@ -35,6 +35,10 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import dev.electroundead.gboardvoice.tts.TtsBridge;
+import dev.electroundead.gboardvoice.tts.TtsMiniPlayer;
+import dev.electroundead.gboardvoice.tts.TtsSettingsActivity;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
@@ -124,6 +128,7 @@ public final class VoiceSettingsActivity extends Activity {
     private View sharedFolderRowView;
     private View sharedFolderDividerView;
     private TextView historySummaryView;
+    private TextView ttsSummaryView;
     private TextView panelPresetValueView;
     private TextView panelButtonStyleValueView;
     private TextView cloudSummaryView;
@@ -168,6 +173,7 @@ public final class VoiceSettingsActivity extends Activity {
         refreshInsertTargetLabel();
         refreshMicSensitivityLabel();
         refreshHistorySummary();
+        refreshTtsSummary();
         refreshPanelPresetLabel();
         refreshCloudSummary();
         refreshModelStatus();
@@ -427,6 +433,13 @@ public final class VoiceSettingsActivity extends Activity {
                     c -> VoiceSettings.setCopyToClipboard(this, c));
             historySummaryView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_HISTORY, TONE_SECONDARY,
                     "История диктовок", "", this::showHistoryDialog);
+            ttsSummaryView = addMenuRow(
+                    dictationCard,
+                    VoiceSettingsIcons.ICON_VOLUME,
+                    TONE_PRIMARY,
+                    "Студия озвучки (TTS)",
+                    "",
+                    () -> startActivity(new Intent(this, TtsSettingsActivity.class)));
             applyExpressiveGroupCorners(dictationCard);
             root.addView(dictationCard);
         }
@@ -734,6 +747,7 @@ public final class VoiceSettingsActivity extends Activity {
         refreshInsertTargetLabel();
         refreshMicSensitivityLabel();
         refreshHistorySummary();
+        refreshTtsSummary();
         refreshPanelPresetLabel();
         refreshCloudSummary();
         refreshModelStatus();
@@ -1499,6 +1513,14 @@ public final class VoiceSettingsActivity extends Activity {
         historySummaryView.setText(count == 0
                 ? "Пока пусто, нажмите, чтобы посмотреть"
                 : ("Сохранено фраз: " + count + " (нажмите, чтобы скопировать)"));
+    }
+
+    private void refreshTtsSummary() {
+        if (ttsSummaryView == null) return;
+        String engLabel = TtsBridge.activeEngineBadgeLabel(this);
+        String speedLabel = TtsMiniPlayer.formatSpeedLabel(VoiceSettings.getTtsSpeechRatePercent(this));
+        boolean clean = VoiceSettings.isTtsSmartClean(this);
+        ttsSummaryView.setText(engLabel + " \u00b7 " + speedLabel + (clean ? " \u00b7 очистка" : ""));
     }
 
     private void showHistoryDialog() {
@@ -2831,6 +2853,13 @@ public final class VoiceSettingsActivity extends Activity {
         }
         styleProviders.run();
 
+        TextView ttsQuickRow = new TextView(this);
+        ttsQuickRow.setText("    Студия озвучки (TTS)  \u2192");
+        ttsQuickRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        ttsQuickRow.setTextColor(colorAccent);
+        ttsQuickRow.setTypeface(null, Typeface.BOLD);
+        ttsQuickRow.setPadding(dp(8), dp(12), dp(8), dp(12));
+
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
@@ -2843,6 +2872,12 @@ public final class VoiceSettingsActivity extends Activity {
 
         AlertDialog dialog = createMorpheDialog("Gboard ASR", null, root, actions, true);
         dialog.setOnCancelListener(d -> finish());
+        ttsQuickRow.setOnClickListener(v -> {
+            dialog.dismiss();
+            startActivity(new Intent(this, TtsSettingsActivity.class));
+            finish();
+        });
+        root.addView(ttsQuickRow, root.getChildCount());
         allBtn.setOnClickListener(v -> {
             dialog.dismiss();
             Intent full = new Intent(this, VoiceSettingsActivity.class);

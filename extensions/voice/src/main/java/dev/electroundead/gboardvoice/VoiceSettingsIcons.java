@@ -11,43 +11,43 @@ import android.view.View;
  * Lightweight Material-style 24dp vector icons drawn directly via Canvas/Path.
  * Zero external drawable resources needed; crisp at any DPI and tintable with M3 dynamic colors.
  */
-final class VoiceSettingsIcons {
-    static final int ICON_BACK = 1;
-    static final int ICON_CHEVRON = 2;
-    static final int ICON_ENGINE = 3;
-    static final int ICON_MODEL = 4;
-    static final int ICON_LANGUAGE = 5;
-    static final int ICON_STREAM = 6;
-    static final int ICON_TARGET = 7;
-    static final int ICON_MIC = 8;
-    static final int ICON_FOLDER = 9;
-    static final int ICON_COPY = 10;
-    static final int ICON_HISTORY = 11;
-    static final int ICON_PANEL = 12;
-    static final int ICON_RESET = 13;
-    static final int ICON_SPACEBAR = 14;
-    static final int ICON_MIC_OFF = 15;
-    static final int ICON_CLOUD = 16;
-    static final int ICON_PING = 17;
-    static final int ICON_BOOK = 18;
-    static final int ICON_EYE_OFF = 19;
-    static final int ICON_SPARKLE = 20;
-    static final int ICON_APPS = 21;
-    static final int ICON_EMOJI = 22;
-    static final int ICON_SOUND = 23;
-    static final int ICON_VOLUME = 24;
-    static final int ICON_PLAY = 25;
-    static final int ICON_EXPORT = 26;
-    static final int ICON_IMPORT = 27;
-    static final int ICON_HEART = 28;
-    static final int ICON_LINK = 29;
-    static final int ICON_CODE = 30;
-    static final int ICON_DOWNLOAD = 31;
-    static final int ICON_BOLT = 32;
+public final class VoiceSettingsIcons {
+    public static final int ICON_BACK = 1;
+    public static final int ICON_CHEVRON = 2;
+    public static final int ICON_ENGINE = 3;
+    public static final int ICON_MODEL = 4;
+    public static final int ICON_LANGUAGE = 5;
+    public static final int ICON_STREAM = 6;
+    public static final int ICON_TARGET = 7;
+    public static final int ICON_MIC = 8;
+    public static final int ICON_FOLDER = 9;
+    public static final int ICON_COPY = 10;
+    public static final int ICON_HISTORY = 11;
+    public static final int ICON_PANEL = 12;
+    public static final int ICON_RESET = 13;
+    public static final int ICON_SPACEBAR = 14;
+    public static final int ICON_MIC_OFF = 15;
+    public static final int ICON_CLOUD = 16;
+    public static final int ICON_PING = 17;
+    public static final int ICON_BOOK = 18;
+    public static final int ICON_EYE_OFF = 19;
+    public static final int ICON_SPARKLE = 20;
+    public static final int ICON_APPS = 21;
+    public static final int ICON_EMOJI = 22;
+    public static final int ICON_SOUND = 23;
+    public static final int ICON_VOLUME = 24;
+    public static final int ICON_PLAY = 25;
+    public static final int ICON_EXPORT = 26;
+    public static final int ICON_IMPORT = 27;
+    public static final int ICON_HEART = 28;
+    public static final int ICON_LINK = 29;
+    public static final int ICON_CODE = 30;
+    public static final int ICON_DOWNLOAD = 31;
+    public static final int ICON_BOLT = 32;
 
     private VoiceSettingsIcons() {}
 
-    static View createIcon(Context ctx, int iconId, int tintColor) {
+    public static View createIcon(Context ctx, int iconId, int tintColor) {
         return new VectorIconView(ctx, iconId, tintColor);
     }
 

@@ -295,4 +295,82 @@ public class VoicePanelConfigTest {
         assertEquals(VoicePanelConfig.BUTTON_STYLE_AUTO, bad.buttonLabelStyle);
         assertTrue(bad.matchKeyboardHeight);
     }
+
+    @Test
+    public void gesturesDefaultJsonRoundTripAndClampingWork() {
+        VoicePanelConfig cfg = VoicePanelConfig.defaultConfig();
+        assertTrue(cfg.gesturesEnabled);
+        assertEquals(VoicePanelConfig.GEST_AREA_CENTER, cfg.gestureAreaMode);
+        assertFalse(cfg.gestureRectShowBorder);
+        assertEquals(VoicePanelConfig.ACTION_DONE, cfg.gestureSwipeLeft);
+        assertEquals(VoicePanelConfig.ACTION_BACKSPACE_WORD, cfg.gestureSwipeRight);
+        assertEquals(VoicePanelConfig.GEST_NONE, cfg.gestureSwipeUp);
+        assertEquals(VoicePanelConfig.ACTION_CANCEL, cfg.gestureSwipeDown);
+        assertEquals(VoicePanelConfig.GEST_PAUSE, cfg.gestureTap);
+        assertEquals(VoicePanelConfig.GEST_NONE, cfg.gestureLongPress);
+
+        assertTrue(VoicePanelConfig.isValidAction(VoicePanelConfig.ACTION_TTS_SPEAK));
+        assertEquals("Озвучить", VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_TTS_SPEAK).label);
+
+        cfg.gestureAreaMode = VoicePanelConfig.GEST_AREA_RECT;
+        cfg.gestureRectShowBorder = true;
+        cfg.gestureRectLeft = 0.90f;
+        cfg.gestureRectTop = 0.95f;
+        cfg.gestureRectRight = 0.20f;
+        cfg.gestureRectBottom = 0.98f;
+        cfg.clampGestureRect();
+        assertTrue(cfg.gestureRectRight - cfg.gestureRectLeft >= VoicePanelConfig.MIN_GESTURE_RECT_SIZE - 1e-4f);
+        assertTrue(cfg.gestureRectBottom - cfg.gestureRectTop >= VoicePanelConfig.MIN_GESTURE_RECT_SIZE - 1e-4f);
+
+        cfg.gestureSwipeUp = VoicePanelConfig.GEST_TTS_SPEAK;
+        cfg.gestureLongPress = VoicePanelConfig.GEST_SWITCH_ENGINE;
+        VoicePanelConfig restored = VoicePanelConfig.fromJson(cfg.toJson());
+        assertEquals(cfg, restored);
+        assertEquals(VoicePanelConfig.GEST_AREA_RECT, restored.gestureAreaMode);
+        assertTrue(restored.gestureRectShowBorder);
+        assertEquals(VoicePanelConfig.GEST_TTS_SPEAK, restored.gestureSwipeUp);
+        assertEquals(VoicePanelConfig.GEST_SWITCH_ENGINE, restored.gestureLongPress);
+
+        VoicePanelConfig copyTarget = VoicePanelConfig.defaultConfig();
+        copyTarget.copyGesturesFrom(cfg);
+        assertEquals(VoicePanelConfig.GEST_AREA_RECT, copyTarget.gestureAreaMode);
+        assertEquals(VoicePanelConfig.GEST_TTS_SPEAK, copyTarget.gestureSwipeUp);
+
+        copyTarget.resetGesturesToDefault();
+        assertEquals(VoicePanelConfig.GEST_AREA_CENTER, copyTarget.gestureAreaMode);
+        assertEquals(VoicePanelConfig.GEST_NONE, copyTarget.gestureSwipeUp);
+        assertFalse(copyTarget.gestureRectShowBorder);
+    }
+
+    @Test
+    public void gestureControllerClassifierEdgeGuardAndThresholdWork() {
+        assertEquals(VoiceOverlayGestureController.DIR_LEFT,
+                VoiceOverlayGestureController.classifySwipe(-60f, 5f, 40f));
+        assertEquals(VoiceOverlayGestureController.DIR_RIGHT,
+                VoiceOverlayGestureController.classifySwipe(60f, -8f, 40f));
+        assertEquals(VoiceOverlayGestureController.DIR_UP,
+                VoiceOverlayGestureController.classifySwipe(4f, -55f, 40f));
+        assertEquals(VoiceOverlayGestureController.DIR_DOWN,
+                VoiceOverlayGestureController.classifySwipe(-5f, 55f, 40f));
+        assertEquals(VoiceOverlayGestureController.DIR_NONE,
+                VoiceOverlayGestureController.classifySwipe(45f, 40f, 40f));
+        assertEquals(VoiceOverlayGestureController.DIR_NONE,
+                VoiceOverlayGestureController.classifySwipe(20f, 0f, 40f));
+
+        assertTrue(VoiceOverlayGestureController.isNearScreenEdge(4f, 1080, 16f));
+        assertTrue(VoiceOverlayGestureController.isNearScreenEdge(1070f, 1080, 16f));
+        assertFalse(VoiceOverlayGestureController.isNearScreenEdge(200f, 1080, 16f));
+
+        float compactThresh = VoiceOverlayGestureController.effectiveSwipeThresholdPx(200, 2.0f);
+        assertTrue(compactThresh >= VoiceOverlayGestureController.MIN_ADAPTIVE_THRESHOLD_DP * 2.0f - 0.01f);
+
+        VoicePanelConfig cfg = VoicePanelConfig.defaultConfig();
+        assertEquals(VoicePanelConfig.ACTION_DONE,
+                VoiceOverlayGestureController.resolveActionForDirection(cfg, VoiceOverlayGestureController.DIR_LEFT));
+        assertEquals(VoicePanelConfig.GEST_NONE,
+                VoiceOverlayGestureController.resolveActionForDirection(cfg, VoiceOverlayGestureController.DIR_UP));
+        cfg.gesturesEnabled = false;
+        assertEquals(VoicePanelConfig.GEST_NONE,
+                VoiceOverlayGestureController.resolveActionForDirection(cfg, VoiceOverlayGestureController.DIR_LEFT));
+    }
 }

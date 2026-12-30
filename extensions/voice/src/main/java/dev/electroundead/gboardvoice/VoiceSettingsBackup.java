@@ -56,6 +56,12 @@ public final class VoiceSettingsBackup {
         root.put(VoiceSettings.KEY_IOS_SOUNDS_ENABLED, VoiceSettings.isIosSoundsEnabled(ctx));
         root.put(VoiceSettings.KEY_IOS_SOUNDS_VOLUME, VoiceSettings.getIosSoundsVolume(ctx));
         root.put(VoiceSettings.KEY_MIC_SENSITIVITY, VoiceSettings.getMicSensitivity(ctx));
+        root.put(VoiceSettings.KEY_TTS_ENGINE, VoiceSettings.getTtsEngine(ctx));
+        root.put(VoiceSettings.KEY_TTS_VOICE, VoiceSettings.getTtsVoice(ctx));
+        root.put(VoiceSettings.KEY_TTS_SPEECH_RATE, VoiceSettings.getTtsSpeechRatePercent(ctx));
+        root.put(VoiceSettings.KEY_TTS_PITCH, VoiceSettings.getTtsPitchPercent(ctx));
+        root.put(VoiceSettings.KEY_TTS_SMART_CLEAN, VoiceSettings.isTtsSmartClean(ctx));
+        root.put(VoiceSettings.KEY_TTS_MINI_PLAYER, VoiceSettings.isTtsMiniPlayerEnabled(ctx));
         writePanelConfig(root, VoiceSettings.getPanelConfig(ctx));
         return root.toString(2);
     }
@@ -86,6 +92,12 @@ public final class VoiceSettingsBackup {
         if (root.has(VoiceSettings.KEY_IOS_SOUNDS_ENABLED)) VoiceSettings.setIosSoundsEnabled(ctx, root.getBoolean(VoiceSettings.KEY_IOS_SOUNDS_ENABLED));
         if (root.has(VoiceSettings.KEY_IOS_SOUNDS_VOLUME)) VoiceSettings.setIosSoundsVolume(ctx, root.getInt(VoiceSettings.KEY_IOS_SOUNDS_VOLUME));
         if (root.has(VoiceSettings.KEY_MIC_SENSITIVITY)) VoiceSettings.setMicSensitivity(ctx, root.getString(VoiceSettings.KEY_MIC_SENSITIVITY));
+        if (root.has(VoiceSettings.KEY_TTS_ENGINE)) VoiceSettings.setTtsEngine(ctx, root.getString(VoiceSettings.KEY_TTS_ENGINE));
+        if (root.has(VoiceSettings.KEY_TTS_VOICE)) VoiceSettings.setTtsVoice(ctx, root.getString(VoiceSettings.KEY_TTS_VOICE));
+        if (root.has(VoiceSettings.KEY_TTS_SPEECH_RATE)) VoiceSettings.setTtsSpeechRatePercent(ctx, root.getInt(VoiceSettings.KEY_TTS_SPEECH_RATE));
+        if (root.has(VoiceSettings.KEY_TTS_PITCH)) VoiceSettings.setTtsPitchPercent(ctx, root.getInt(VoiceSettings.KEY_TTS_PITCH));
+        if (root.has(VoiceSettings.KEY_TTS_SMART_CLEAN)) VoiceSettings.setTtsSmartClean(ctx, root.getBoolean(VoiceSettings.KEY_TTS_SMART_CLEAN));
+        if (root.has(VoiceSettings.KEY_TTS_MINI_PLAYER)) VoiceSettings.setTtsMiniPlayerEnabled(ctx, root.getBoolean(VoiceSettings.KEY_TTS_MINI_PLAYER));
         VoicePanelConfig panelCfg = readPanelConfig(root);
         if (panelCfg != null) VoiceSettings.setPanelConfig(ctx, panelCfg);
     }

@@ -27,14 +27,15 @@ import android.widget.Toast;
 import java.util.List;
 
 /**
- * Live 3-tab editor controller embedded directly inside the dictation overlay.
+ * Live 4-tab editor controller embedded directly inside the dictation overlay.
  * Supports SwiftKey-style one-hand docking, continuous width/height/bottom-offset sliders
- * with real-time in-place preview updates, and two-row action customization.
+ * with real-time in-place preview updates, two-row action customization, and eyes-free gestures.
  */
 final class VoicePanelEditorController {
     static final int TAB_BUTTONS = 0;
     static final int TAB_BLOCKS = 1;
     static final int TAB_STYLE = 2;
+    static final int TAB_GESTURES = 3;
 
     private static final int PICKER_NONE = 0;
     private static final int PICKER_ADD = 1;
@@ -54,6 +55,8 @@ final class VoicePanelEditorController {
     private int selectedIndex = -1;
     private int pickerMode = PICKER_NONE;
     private int pickerTargetRow = 0;
+    private int expandedGestureSlot = -1;
+    private boolean gestureEditBoundsMode = true;
     private int savedScrollY = 0;
     private boolean suppressScrollCapture = false;
     private Context liveCtx;
@@ -75,13 +78,28 @@ final class VoicePanelEditorController {
 
     VoicePanelEditorController(VoicePanelConfig initial, int initialTab, Callbacks callbacks) {
         this.draft = initial == null ? VoicePanelConfig.defaultConfig() : initial.copy();
-        this.activeTab = (initialTab >= TAB_BUTTONS && initialTab <= TAB_STYLE) ? initialTab : TAB_BUTTONS;
+        this.activeTab = (initialTab >= TAB_BUTTONS && initialTab <= TAB_GESTURES) ? initialTab : TAB_BUTTONS;
         this.callbacks = callbacks;
     }
 
     void openTab(int tab) {
-        if (tab < TAB_BUTTONS || tab > TAB_STYLE) return;
+        if (tab < TAB_BUTTONS || tab > TAB_GESTURES) return;
         switchTabInPlace(tab);
+    }
+
+    int getActiveTab() {
+        return activeTab;
+    }
+
+    boolean isGestureEditBoundsMode() {
+        return gestureEditBoundsMode;
+    }
+
+    void setGestureEditBoundsMode(boolean editing) {
+        if (this.gestureEditBoundsMode != editing) {
+            this.gestureEditBoundsMode = editing;
+            callbacks.onDraftChanged();
+        }
     }
 
     private void switchTabInPlace(int tabIdx) {
@@ -90,6 +108,9 @@ final class VoicePanelEditorController {
         savedScrollY = 0;
         if (tabIdx != TAB_BUTTONS) {
             pickerMode = PICKER_NONE;
+        }
+        if (tabIdx != TAB_GESTURES) {
+            expandedGestureSlot = -1;
         }
         if (liveBody != null && liveScrollHost != null && liveCtx != null && liveTabs != null) {
             VoicePanelTheme.Palette p = VoicePanelTheme.resolvePalette(liveCtx, draft);
@@ -128,8 +149,10 @@ final class VoicePanelEditorController {
                 buildButtonsTab(liveCtx, liveBody, p);
             } else if (activeTab == TAB_BLOCKS) {
                 buildBlocksTab(liveCtx, liveBody, p);
-            } else {
+            } else if (activeTab == TAB_STYLE) {
                 buildStyleTab(liveCtx, liveBody, p);
+            } else {
+                buildGesturesTab(liveCtx, liveBody, p);
             }
             if (liveBodyScroll != null) {
                 liveBodyScroll.scrollTo(0, 0);
@@ -233,12 +256,12 @@ final class VoicePanelEditorController {
         dockBg.setStroke(dp, p.editorStrokeCol);
         dock.setBackground(dockBg);
 
-        // 1. Tab bar: [Кнопки] [Блоки и размер] [Стиль и пресеты]
+        // 1. Tab bar: [Кнопки] [Блоки] [Стиль] [Жесты]
         liveCtx = ctx;
         LinearLayout tabRow = new LinearLayout(ctx);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
         tabRow.setGravity(Gravity.CENTER_VERTICAL);
-        String[] tabLabels = {"Кнопки", "Блоки и размер", "Стиль и пресеты"};
+        String[] tabLabels = {"Кнопки", "Блоки", "Стиль", "Жесты"};
         liveTabs = new TextView[tabLabels.length];
         for (int i = 0; i < tabLabels.length; i++) {
             final int tabIdx = i;
@@ -253,8 +276,8 @@ final class VoicePanelEditorController {
             tab.setMaxLines(1);
             tab.setHorizontallyScrolling(false);
             tab.setEllipsize(TextUtils.TruncateAt.END);
-            tab.setPadding(VoicePanelTheme.dp(ctx, 6), VoicePanelTheme.dp(ctx, 7),
-                    VoicePanelTheme.dp(ctx, 6), VoicePanelTheme.dp(ctx, 7));
+            tab.setPadding(VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 7),
+                    VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 7));
             applyChipAutoSize(tab, 8, 11);
             tab.setClickable(true);
             tab.setFocusable(false);
@@ -269,7 +292,7 @@ final class VoicePanelEditorController {
             });
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i < tabLabels.length - 1) tlp.rightMargin = VoicePanelTheme.dp(ctx, 6);
+            if (i < tabLabels.length - 1) tlp.rightMargin = VoicePanelTheme.dp(ctx, 5);
             tabRow.addView(tab, tlp);
         }
         LinearLayout.LayoutParams tabRowLp = new LinearLayout.LayoutParams(
@@ -294,8 +317,10 @@ final class VoicePanelEditorController {
             buildButtonsTab(ctx, body, p);
         } else if (activeTab == TAB_BLOCKS) {
             buildBlocksTab(ctx, body, p);
-        } else {
+        } else if (activeTab == TAB_STYLE) {
             buildStyleTab(ctx, body, p);
+        } else {
+            buildGesturesTab(ctx, body, p);
         }
         bodyScroll.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -361,6 +386,8 @@ final class VoicePanelEditorController {
             selectedRow = -1;
             selectedIndex = -1;
             pickerMode = PICKER_NONE;
+            expandedGestureSlot = -1;
+            gestureEditBoundsMode = true;
             callbacks.onDraftChanged();
         });
         LinearLayout.LayoutParams f1 = new LinearLayout.LayoutParams(0, VoicePanelTheme.dp(ctx, 36), 0.85f);
@@ -475,8 +502,10 @@ final class VoicePanelEditorController {
             buildButtonsTab(liveCtx, liveBody, p);
         } else if (activeTab == TAB_BLOCKS) {
             buildBlocksTab(liveCtx, liveBody, p);
-        } else {
+        } else if (activeTab == TAB_STYLE) {
             buildStyleTab(liveCtx, liveBody, p);
+        } else {
+            buildGesturesTab(liveCtx, liveBody, p);
         }
 
         final ScrollView scrollRef = liveBodyScroll;
@@ -1082,7 +1111,9 @@ final class VoicePanelEditorController {
                         1, 9, p.rippleCol));
                 btn.setOnClickListener(v -> {
                     v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    draft = VoicePanelConfig.fromPreset(presetId);
+                    VoicePanelConfig next = VoicePanelConfig.fromPreset(presetId);
+                    next.copyGesturesFrom(draft);
+                    draft = next;
                     selectedRow = -1;
                     selectedIndex = -1;
                     pickerMode = PICKER_NONE;
@@ -1173,6 +1204,253 @@ final class VoicePanelEditorController {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             acLp.bottomMargin = VoicePanelTheme.dp(ctx, 5);
             body.addView(acRow, acLp);
+        }
+    }
+
+    private void buildGesturesTab(Context ctx, LinearLayout body, VoicePanelTheme.Palette p) {
+        // Master toggle row
+        LinearLayout masterRow = new LinearLayout(ctx);
+        masterRow.setOrientation(LinearLayout.HORIZONTAL);
+        masterRow.setGravity(Gravity.CENTER_VERTICAL);
+        masterRow.setPadding(VoicePanelTheme.dp(ctx, 10), VoicePanelTheme.dp(ctx, 7),
+                VoicePanelTheme.dp(ctx, 10), VoicePanelTheme.dp(ctx, 7));
+        masterRow.setClickable(true);
+        masterRow.setFocusable(false);
+        masterRow.setBackground(VoicePanelTheme.makeRipplePill(
+                ctx,
+                draft.gesturesEnabled ? p.accentFill : p.editorCardCol,
+                draft.gesturesEnabled ? p.accentFill : p.editorStrokeCol,
+                1, 10, p.rippleCol));
+
+        TextView masterTv = new TextView(ctx);
+        masterTv.setText(draft.gesturesEnabled
+                ? "\u2713  Жесты на панели: Вкл"
+                : "Жесты на панели: Выкл");
+        masterTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        masterTv.setTypeface(Typeface.DEFAULT_BOLD);
+        masterTv.setTextColor(draft.gesturesEnabled ? Color.WHITE : p.fgCol);
+        masterRow.addView(masterTv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        masterRow.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            draft.gesturesEnabled = !draft.gesturesEnabled;
+            expandedGestureSlot = -1;
+            callbacks.onDraftChanged();
+        });
+        LinearLayout.LayoutParams mrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, VoicePanelTheme.dp(ctx, 34));
+        mrLp.bottomMargin = VoicePanelTheme.dp(ctx, 6);
+        body.addView(masterRow, mrLp);
+
+        if (!draft.gesturesEnabled) return;
+
+        // Area mode selector: Center + from Done button | Custom rectangle
+        body.addView(makeSectionLabel(ctx, "Область жестов", p.subCol));
+        body.addView(makeSegmentedRow(ctx,
+                new String[]{VoicePanelConfig.GEST_AREA_CENTER, VoicePanelConfig.GEST_AREA_RECT},
+                new String[]{"Центр + от Готово", "Своя зона"},
+                draft.gestureAreaMode,
+                p,
+                val -> {
+                    draft.gestureAreaMode = VoicePanelConfig.sanitizeGestureAreaMode(val);
+                    expandedGestureSlot = -1;
+                    callbacks.onDraftChanged();
+                }));
+
+        if (VoicePanelConfig.GEST_AREA_RECT.equals(draft.gestureAreaMode)) {
+            LinearLayout rectTools = new LinearLayout(ctx);
+            rectTools.setOrientation(LinearLayout.HORIZONTAL);
+            rectTools.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView borderChip = makeSmallControl(ctx,
+                    draft.gestureRectShowBorder ? "Рамка: Видимая" : "Рамка: Скрыта",
+                    true, draft.gestureRectShowBorder, p);
+            borderChip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                draft.gestureRectShowBorder = !draft.gestureRectShowBorder;
+                callbacks.onDraftChanged();
+            });
+            addWithMargin(rectTools, borderChip, 0, VoicePanelTheme.dp(ctx, 31), 1f, 6, ctx);
+
+            TextView editBoundsChip = makeSmallControl(ctx,
+                    gestureEditBoundsMode ? "Тест жестов" : "Двигать зону",
+                    true, gestureEditBoundsMode, p);
+            editBoundsChip.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                gestureEditBoundsMode = !gestureEditBoundsMode;
+                callbacks.onDraftChanged();
+            });
+            addWithMargin(rectTools, editBoundsChip, 0, VoicePanelTheme.dp(ctx, 31), 1f, 0, ctx);
+
+            LinearLayout.LayoutParams rtLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rtLp.bottomMargin = VoicePanelTheme.dp(ctx, 5);
+            body.addView(rectTools, rtLp);
+        }
+
+        TextView hint = new TextView(ctx);
+        hint.setText(VoicePanelConfig.GEST_AREA_RECT.equals(draft.gestureAreaMode)
+                ? "На превью выше перетащите зону за середину или потяните правый нижний угол. В диктовке рамку можно скрыть; если «Тап» выключен, клики по кнопкам под зоной проходят свободно."
+                : "Проведите по центру панели (по волне) или влево прямо от кнопки «Готово». Верните палец назад — отмена. Можно проверить прямо на превью выше.");
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        hint.setTextColor(p.subCol);
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hLp.bottomMargin = VoicePanelTheme.dp(ctx, 7);
+        body.addView(hint, hLp);
+
+        final String[] slotTitles = {
+                "\u2190  Свайп влево",
+                "\u2192  Свайп вправо",
+                "\u2191  Свайп вверх",
+                "\u2193  Свайп вниз",
+                VoicePanelConfig.GEST_AREA_RECT.equals(draft.gestureAreaMode)
+                        ? "\u25cf  Тап в зоне"
+                        : "\u25cf  Тап по центру",
+                "\u25c9  Долгий тап"
+        };
+        final String[] slotValues = {
+                draft.gestureSwipeLeft,
+                draft.gestureSwipeRight,
+                draft.gestureSwipeUp,
+                draft.gestureSwipeDown,
+                draft.gestureTap,
+                draft.gestureLongPress
+        };
+
+        for (int s = 0; s < slotTitles.length; s++) {
+            final int slotIndex = s;
+            final String curAction = slotValues[s];
+            final boolean isOpen = expandedGestureSlot == s;
+            final boolean active = VoicePanelConfig.isActiveGestureAction(curAction);
+
+            LinearLayout row = new LinearLayout(ctx);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(VoicePanelTheme.dp(ctx, 10), VoicePanelTheme.dp(ctx, 6),
+                    VoicePanelTheme.dp(ctx, 10), VoicePanelTheme.dp(ctx, 6));
+            row.setClickable(true);
+            row.setFocusable(false);
+            row.setBackground(VoicePanelTheme.makeRipplePill(
+                    ctx, p.editorCardCol, isOpen ? p.accentFill : p.editorStrokeCol, 1, 10, p.rippleCol));
+
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(slotTitles[s]);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            titleTv.setTypeface(Typeface.DEFAULT_BOLD);
+            titleTv.setTextColor(p.fgCol);
+            titleTv.setSingleLine(true);
+            titleTv.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(titleTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView valBadge = new TextView(ctx);
+            valBadge.setText(VoicePanelConfig.getGestureActionLabel(curAction)
+                    + (isOpen ? " \u25b4" : " \u25be"));
+            valBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            valBadge.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            valBadge.setTextColor(active ? p.accentFill : p.subCol);
+            valBadge.setSingleLine(true);
+            valBadge.setEllipsize(TextUtils.TruncateAt.END);
+            valBadge.setPadding(VoicePanelTheme.dp(ctx, 6), 0, 0, 0);
+            row.addView(valBadge, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            row.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                expandedGestureSlot = (expandedGestureSlot == slotIndex) ? -1 : slotIndex;
+                refreshInPlace(liveBodyHeightPx);
+            });
+
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, VoicePanelTheme.dp(ctx, 34));
+            rLp.bottomMargin = VoicePanelTheme.dp(ctx, isOpen ? 4 : 5);
+            body.addView(row, rLp);
+
+            if (isOpen) {
+                LinearLayout pickerBox = new LinearLayout(ctx);
+                pickerBox.setOrientation(LinearLayout.VERTICAL);
+                pickerBox.setPadding(VoicePanelTheme.dp(ctx, 6), VoicePanelTheme.dp(ctx, 6),
+                        VoicePanelTheme.dp(ctx, 6), VoicePanelTheme.dp(ctx, 2));
+                GradientDrawable pBg = new GradientDrawable();
+                pBg.setColor(p.editorBgCol);
+                pBg.setCornerRadius(VoicePanelTheme.dp(ctx, 10));
+                pBg.setStroke(VoicePanelTheme.dp(ctx, 1), p.editorStrokeCol);
+                pickerBox.setBackground(pBg);
+
+                List<String> actions = VoicePanelConfig.ALL_GESTURE_ACTIONS;
+                for (int i = 0; i < actions.size(); i += 2) {
+                    LinearLayout gridRow = new LinearLayout(ctx);
+                    gridRow.setOrientation(LinearLayout.HORIZONTAL);
+                    for (int c = 0; c < 2; c++) {
+                        int idx = i + c;
+                        if (idx < actions.size()) {
+                            final String actId = actions.get(idx);
+                            boolean sel = actId.equals(curAction);
+                            TextView opt = new TextView(ctx);
+                            opt.setText(VoicePanelConfig.getGestureActionLabel(actId));
+                            opt.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                            opt.setTextColor(sel ? Color.WHITE : p.fgCol);
+                            opt.setGravity(Gravity.CENTER);
+                            opt.setMaxLines(1);
+                            opt.setHorizontallyScrolling(false);
+                            opt.setEllipsize(TextUtils.TruncateAt.END);
+                            opt.setPadding(VoicePanelTheme.dp(ctx, 4), 0, VoicePanelTheme.dp(ctx, 4), 0);
+                            applyChipAutoSize(opt, 7, 10);
+                            opt.setClickable(true);
+                            opt.setFocusable(false);
+                            opt.setBackground(VoicePanelTheme.makeRipplePill(
+                                    ctx,
+                                    sel ? p.accentFill : p.editorCardCol,
+                                    sel ? p.accentFill : p.editorStrokeCol,
+                                    1, 8, p.rippleCol));
+                            opt.setOnClickListener(v -> {
+                                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                                setGestureSlot(draft, slotIndex, actId);
+                                expandedGestureSlot = -1;
+                                callbacks.onDraftChanged();
+                            });
+                            addWithMargin(gridRow, opt, 0, VoicePanelTheme.dp(ctx, 30), 1f, c == 0 ? 5 : 0, ctx);
+                        } else {
+                            gridRow.addView(new View(ctx), new LinearLayout.LayoutParams(0, 1, 1f));
+                        }
+                    }
+                    LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    gLp.bottomMargin = VoicePanelTheme.dp(ctx, 4);
+                    pickerBox.addView(gridRow, gLp);
+                }
+
+                LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                pLp.bottomMargin = VoicePanelTheme.dp(ctx, 6);
+                body.addView(pickerBox, pLp);
+            }
+        }
+
+        TextView resetGestBtn = makeSmallControl(ctx, "Сбросить жесты по умолчанию", true, false, p);
+        resetGestBtn.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            draft.resetGesturesToDefault();
+            expandedGestureSlot = -1;
+            gestureEditBoundsMode = true;
+            callbacks.onDraftChanged();
+        });
+        LinearLayout.LayoutParams rgLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, VoicePanelTheme.dp(ctx, 32));
+        rgLp.topMargin = VoicePanelTheme.dp(ctx, 3);
+        body.addView(resetGestBtn, rgLp);
+    }
+
+    private static void setGestureSlot(VoicePanelConfig cfg, int slotIndex, String actId) {
+        String safe = VoicePanelConfig.sanitizeGestureAction(actId, VoicePanelConfig.GEST_NONE);
+        switch (slotIndex) {
+            case 0: cfg.gestureSwipeLeft = safe; break;
+            case 1: cfg.gestureSwipeRight = safe; break;
+            case 2: cfg.gestureSwipeUp = safe; break;
+            case 3: cfg.gestureSwipeDown = safe; break;
+            case 4: cfg.gestureTap = safe; break;
+            case 5: cfg.gestureLongPress = safe; break;
+            default: break;
         }
     }
 

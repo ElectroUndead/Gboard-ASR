@@ -7,9 +7,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Pure-Java data model for the customizable Gboard ASR dictation panel.
@@ -37,6 +39,39 @@ public final class VoicePanelConfig {
     public static final String ACTION_DONE = "done";
     public static final String ACTION_SETTINGS = "settings";
     public static final String ACTION_ONE_HAND = "one_hand";
+    public static final String ACTION_TTS_SPEAK = "tts_speak";
+
+    // Gesture-only extra actions & area modes (synchronized with SwiftKey Reborn)
+    public static final String GEST_NONE = "none";
+    public static final String GEST_PAUSE = "pause";
+    public static final String GEST_UNDO = "undo";
+    public static final String GEST_SWITCH_ENGINE = "switch_engine";
+    public static final String GEST_TTS_SPEAK = ACTION_TTS_SPEAK;
+
+    public static final String GEST_AREA_CENTER = "center";
+    public static final String GEST_AREA_RECT = "rect";
+    public static final float MIN_GESTURE_RECT_SIZE = 0.18f;
+
+    public static final List<String> ALL_GESTURE_ACTIONS = Collections.unmodifiableList(Arrays.asList(
+            GEST_NONE,
+            ACTION_DONE,
+            ACTION_SEND,
+            GEST_PAUSE,
+            ACTION_BACKSPACE_WORD,
+            GEST_UNDO,
+            ACTION_CLEAR,
+            ACTION_CLEAR_ALL,
+            ACTION_CANCEL,
+            ACTION_COPY,
+            ACTION_PASTE,
+            ACTION_NEWLINE,
+            ACTION_LANGUAGE,
+            GEST_SWITCH_ENGINE,
+            ACTION_INSERT_TARGET,
+            GEST_TTS_SPEAK
+    ));
+
+    private static final Set<String> VALID_GESTURE_ACTIONS = new LinkedHashSet<>(ALL_GESTURE_ACTIONS);
 
     // Presets
     public static final String PRESET_STANDARD = "standard";
@@ -173,7 +208,8 @@ public final class VoicePanelConfig {
             new ActionMeta(ACTION_ONE_HAND, "Одна рука", "1 рука", false, false),
             new ActionMeta(ACTION_CANCEL, "Отмена", "Отмена", false, false),
             new ActionMeta(ACTION_DONE, "Готово", "Готово", false, true),
-            new ActionMeta(ACTION_SETTINGS, "Настройки", "Настройки", false, false)
+            new ActionMeta(ACTION_SETTINGS, "Настройки", "Настройки", false, false),
+            new ActionMeta(ACTION_TTS_SPEAK, "Озвучить", "Озвуч.", false, false)
     };
 
     public static String formatInsertTargetLabel(boolean directEditorInsert) {
@@ -208,6 +244,21 @@ public final class VoicePanelConfig {
     public boolean matchKeyboardHeight = false;
     public final List<String> row1 = new ArrayList<>();
     public final List<String> row2 = new ArrayList<>();
+
+    // Eyes-free gestures on the voice overlay
+    public boolean gesturesEnabled = true;
+    public String gestureAreaMode = GEST_AREA_CENTER;
+    public boolean gestureRectShowBorder = false;
+    public float gestureRectLeft = 0.48f;
+    public float gestureRectTop = 0.24f;
+    public float gestureRectRight = 0.98f;
+    public float gestureRectBottom = 0.96f;
+    public String gestureSwipeLeft = ACTION_DONE;
+    public String gestureSwipeRight = ACTION_BACKSPACE_WORD;
+    public String gestureSwipeUp = GEST_NONE;
+    public String gestureSwipeDown = ACTION_CANCEL;
+    public String gestureTap = GEST_PAUSE;
+    public String gestureLongPress = GEST_NONE;
 
     public VoicePanelConfig() {
         applyPreset(PRESET_STANDARD);
@@ -338,7 +389,98 @@ public final class VoicePanelConfig {
         c.row1.addAll(this.row1);
         c.row2.clear();
         c.row2.addAll(this.row2);
+        c.copyGesturesFrom(this);
         return c;
+    }
+
+    public void copyGesturesFrom(VoicePanelConfig src) {
+        if (src == null) return;
+        this.gesturesEnabled = src.gesturesEnabled;
+        this.gestureAreaMode = sanitizeGestureAreaMode(src.gestureAreaMode);
+        this.gestureRectShowBorder = src.gestureRectShowBorder;
+        this.gestureRectLeft = src.gestureRectLeft;
+        this.gestureRectTop = src.gestureRectTop;
+        this.gestureRectRight = src.gestureRectRight;
+        this.gestureRectBottom = src.gestureRectBottom;
+        this.clampGestureRect();
+        this.gestureSwipeLeft = sanitizeGestureAction(src.gestureSwipeLeft, ACTION_DONE);
+        this.gestureSwipeRight = sanitizeGestureAction(src.gestureSwipeRight, ACTION_BACKSPACE_WORD);
+        this.gestureSwipeUp = sanitizeGestureAction(src.gestureSwipeUp, GEST_NONE);
+        this.gestureSwipeDown = sanitizeGestureAction(src.gestureSwipeDown, ACTION_CANCEL);
+        this.gestureTap = sanitizeGestureAction(src.gestureTap, GEST_PAUSE);
+        this.gestureLongPress = sanitizeGestureAction(src.gestureLongPress, GEST_NONE);
+    }
+
+    public void resetGesturesToDefault() {
+        this.gesturesEnabled = true;
+        this.gestureAreaMode = GEST_AREA_CENTER;
+        this.gestureRectShowBorder = false;
+        resetGestureRectToDefault();
+        this.gestureSwipeLeft = ACTION_DONE;
+        this.gestureSwipeRight = ACTION_BACKSPACE_WORD;
+        this.gestureSwipeUp = GEST_NONE;
+        this.gestureSwipeDown = ACTION_CANCEL;
+        this.gestureTap = GEST_PAUSE;
+        this.gestureLongPress = GEST_NONE;
+    }
+
+    public void resetGestureRectToDefault() {
+        this.gestureRectLeft = 0.48f;
+        this.gestureRectTop = 0.24f;
+        this.gestureRectRight = 0.98f;
+        this.gestureRectBottom = 0.96f;
+    }
+
+    public boolean isCustomGestureRectMode() {
+        return gesturesEnabled && GEST_AREA_RECT.equals(gestureAreaMode);
+    }
+
+    public void clampGestureRect() {
+        float l = clamp01(gestureRectLeft);
+        float t = clamp01(gestureRectTop);
+        float r = clamp01(gestureRectRight);
+        float b = clamp01(gestureRectBottom);
+        if (r < l) { float tmp = l; l = r; r = tmp; }
+        if (b < t) { float tmp = t; t = b; b = tmp; }
+        if (r - l < MIN_GESTURE_RECT_SIZE) {
+            if (l + MIN_GESTURE_RECT_SIZE <= 1f) r = l + MIN_GESTURE_RECT_SIZE;
+            else { l = Math.max(0f, 1f - MIN_GESTURE_RECT_SIZE); r = 1f; }
+        }
+        if (b - t < MIN_GESTURE_RECT_SIZE) {
+            if (t + MIN_GESTURE_RECT_SIZE <= 1f) b = t + MIN_GESTURE_RECT_SIZE;
+            else { t = Math.max(0f, 1f - MIN_GESTURE_RECT_SIZE); b = 1f; }
+        }
+        gestureRectLeft = l;
+        gestureRectTop = t;
+        gestureRectRight = r;
+        gestureRectBottom = b;
+    }
+
+    public boolean isPointInGestureRect(float nx, float ny) {
+        return nx >= gestureRectLeft && nx <= gestureRectRight
+                && ny >= gestureRectTop && ny <= gestureRectBottom;
+    }
+
+    private static float clamp01(float v) {
+        if (Float.isNaN(v) || Float.isInfinite(v)) return 0f;
+        return Math.max(0f, Math.min(1f, v));
+    }
+
+    public static String sanitizeGestureAreaMode(String mode) {
+        return GEST_AREA_RECT.equals(mode) ? GEST_AREA_RECT : GEST_AREA_CENTER;
+    }
+
+    public static boolean isValidGestureAction(String actionId) {
+        return actionId != null && (VALID_GESTURE_ACTIONS.contains(actionId) || ACTION_MAP.containsKey(actionId));
+    }
+
+    public static boolean isActiveGestureAction(String actionId) {
+        return isValidGestureAction(actionId) && !GEST_NONE.equals(actionId);
+    }
+
+    public static String sanitizeGestureAction(String actionId, String fallback) {
+        if (isValidGestureAction(actionId)) return actionId;
+        return isValidGestureAction(fallback) ? fallback : GEST_NONE;
     }
 
     public boolean isOneHand() {
@@ -490,6 +632,19 @@ public final class VoicePanelConfig {
             obj.put("matchKbdH", matchKeyboardHeight);
             obj.put("row1", new JSONArray(row1));
             obj.put("row2", new JSONArray(row2));
+            obj.put("gesturesEnabled", gesturesEnabled);
+            obj.put("gestureArea", gestureAreaMode);
+            obj.put("gestureRectBorder", gestureRectShowBorder);
+            obj.put("gestureRectL", Math.round(gestureRectLeft * 1000f) / 1000.0);
+            obj.put("gestureRectT", Math.round(gestureRectTop * 1000f) / 1000.0);
+            obj.put("gestureRectR", Math.round(gestureRectRight * 1000f) / 1000.0);
+            obj.put("gestureRectB", Math.round(gestureRectBottom * 1000f) / 1000.0);
+            obj.put("gestureLeft", gestureSwipeLeft);
+            obj.put("gestureRight", gestureSwipeRight);
+            obj.put("gestureUp", gestureSwipeUp);
+            obj.put("gestureDown", gestureSwipeDown);
+            obj.put("gestureTap", gestureTap);
+            obj.put("gestureLong", gestureLongPress);
             return obj.toString();
         } catch (Throwable ignored) {
             return "{}";
@@ -564,6 +719,20 @@ public final class VoicePanelConfig {
                     cfg.row2.add(ACTION_DONE);
                 }
             }
+            cfg.gesturesEnabled = obj.optBoolean("gesturesEnabled", true);
+            cfg.gestureAreaMode = sanitizeGestureAreaMode(obj.optString("gestureArea", GEST_AREA_CENTER));
+            cfg.gestureRectShowBorder = obj.optBoolean("gestureRectBorder", false);
+            cfg.gestureRectLeft = (float) obj.optDouble("gestureRectL", 0.48);
+            cfg.gestureRectTop = (float) obj.optDouble("gestureRectT", 0.24);
+            cfg.gestureRectRight = (float) obj.optDouble("gestureRectR", 0.98);
+            cfg.gestureRectBottom = (float) obj.optDouble("gestureRectB", 0.96);
+            cfg.clampGestureRect();
+            cfg.gestureSwipeLeft = sanitizeGestureAction(obj.optString("gestureLeft", null), ACTION_DONE);
+            cfg.gestureSwipeRight = sanitizeGestureAction(obj.optString("gestureRight", null), ACTION_BACKSPACE_WORD);
+            cfg.gestureSwipeUp = sanitizeGestureAction(obj.optString("gestureUp", null), GEST_NONE);
+            cfg.gestureSwipeDown = sanitizeGestureAction(obj.optString("gestureDown", null), ACTION_CANCEL);
+            cfg.gestureTap = sanitizeGestureAction(obj.optString("gestureTap", null), GEST_PAUSE);
+            cfg.gestureLongPress = sanitizeGestureAction(obj.optString("gestureLong", null), GEST_NONE);
             return cfg;
         } catch (Throwable ignored) {
             return defaultConfig();
@@ -681,6 +850,22 @@ public final class VoicePanelConfig {
         return "В тон темы";
     }
 
+    public static String getGestureActionLabel(String actionId) {
+        if (GEST_NONE.equals(actionId)) return "Выкл";
+        if (GEST_PAUSE.equals(actionId)) return "Пауза / Продолжить";
+        if (GEST_SWITCH_ENGINE.equals(actionId)) return "Сменить движок";
+        if (GEST_TTS_SPEAK.equals(actionId)) return "Озвучить (TTS)";
+        if (ACTION_SEND.equals(actionId)) return "Готово + Отправить";
+        if (ACTION_BACKSPACE_WORD.equals(actionId)) return "Стереть слово";
+        if (GEST_UNDO.equals(actionId)) return "Отменить очистку";
+        if (ACTION_CLEAR.equals(actionId)) return "Стереть диктовку";
+        if (ACTION_CLEAR_ALL.equals(actionId)) return "Очистить всё поле";
+        if (ACTION_CANCEL.equals(actionId)) return "Отмена (закрыть)";
+        if (ACTION_LANGUAGE.equals(actionId)) return "Сменить язык";
+        if (ACTION_INSERT_TARGET.equals(actionId)) return "В поле / В окно";
+        return getActionMeta(actionId).label;
+    }
+
     public String describeSummary() {
         return getPresetLabel(presetId)
                 + " \u00b7 " + getSurfaceLabel(surfaceStyle)
@@ -711,7 +896,20 @@ public final class VoicePanelConfig {
                 && Objects.equals(accentColor, that.accentColor)
                 && Objects.equals(buttonLabelStyle, that.buttonLabelStyle)
                 && Objects.equals(row1, that.row1)
-                && Objects.equals(row2, that.row2);
+                && Objects.equals(row2, that.row2)
+                && gesturesEnabled == that.gesturesEnabled
+                && gestureRectShowBorder == that.gestureRectShowBorder
+                && Float.compare(gestureRectLeft, that.gestureRectLeft) == 0
+                && Float.compare(gestureRectTop, that.gestureRectTop) == 0
+                && Float.compare(gestureRectRight, that.gestureRectRight) == 0
+                && Float.compare(gestureRectBottom, that.gestureRectBottom) == 0
+                && Objects.equals(gestureAreaMode, that.gestureAreaMode)
+                && Objects.equals(gestureSwipeLeft, that.gestureSwipeLeft)
+                && Objects.equals(gestureSwipeRight, that.gestureSwipeRight)
+                && Objects.equals(gestureSwipeUp, that.gestureSwipeUp)
+                && Objects.equals(gestureSwipeDown, that.gestureSwipeDown)
+                && Objects.equals(gestureTap, that.gestureTap)
+                && Objects.equals(gestureLongPress, that.gestureLongPress);
     }
 
     @Override
@@ -720,6 +918,10 @@ public final class VoicePanelConfig {
                 presetId, heightPreset, handMode, widthPercent, heightScale, bottomOffsetDp,
                 showTopBar, showStatus, showWaveform, showTimer,
                 showToolsRow, matchKeyboardHeight, pausePosition, pauseSize, indicatorStyle,
-                surfaceStyle, accentColor, buttonLabelStyle, row1, row2);
+                surfaceStyle, accentColor, buttonLabelStyle, row1, row2,
+                gesturesEnabled, gestureAreaMode, gestureRectShowBorder,
+                gestureRectLeft, gestureRectTop, gestureRectRight, gestureRectBottom,
+                gestureSwipeLeft, gestureSwipeRight, gestureSwipeUp, gestureSwipeDown,
+                gestureTap, gestureLongPress);
     }
 }

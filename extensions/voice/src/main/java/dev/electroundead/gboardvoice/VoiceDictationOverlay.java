@@ -13,6 +13,7 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.transition.ChangeBounds;
 import android.transition.Fade;
@@ -36,6 +37,8 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import dev.electroundead.gboardvoice.tts.TtsBridge;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -102,6 +105,8 @@ public final class VoiceDictationOverlay {
     private static boolean sLiveWasLandscapeSplit = false;
     private static Runnable sUndoExpireRunnable = null;
     private static boolean sUndoBannerActive = false;
+    private static boolean sDraggingHandle = false;
+    private static long sOverlayMountedAtMs = 0L;
 
     private VoiceDictationOverlay() {}
 
@@ -158,6 +163,8 @@ public final class VoiceDictationOverlay {
                 }
                 sEditMode = false;
                 sEditorController = null;
+                sOverlayMountedAtMs = SystemClock.uptimeMillis();
+                sDraggingHandle = false;
                 renderDynamicModal(ims, VoiceSettings.getPanelConfig(ims));
             } catch (Throwable ignored) {}
         });
@@ -1023,8 +1030,10 @@ public final class VoiceDictationOverlay {
         HorizontalScrollView langSwitcher = buildLanguageSwitcher(ims, p);
 
         // 1. Optional Top bar (adaptive fit without HorizontalScrollView clipping)
+        View topBarView = null;
         if (cfg.showTopBar) {
             LinearLayout topBar = new LinearLayout(ims);
+            topBarView = topBar;
             topBar.setOrientation(LinearLayout.HORIZONTAL);
             topBar.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -1310,6 +1319,20 @@ public final class VoiceDictationOverlay {
         bodyCol.setOrientation(LinearLayout.VERTICAL);
 
         // 2. Center: optional modal preview + optional status + waveform & pause circle
+        VoiceOverlayGestureController.BusyCheck gestureBusyCheck = () ->
+                sDraggingHandle
+                        || engineSwitcher.getVisibility() == View.VISIBLE
+                        || langSwitcher.getVisibility() == View.VISIBLE;
+        VoiceOverlayGestureController.Listener gestureListener = (dir, actionId) ->
+                dispatchGestureAction(ims, actionId, engineSwitcher, langSwitcher);
+        boolean centerGesturesActive = !editPreview && cfg.gesturesEnabled && !cfg.isCustomGestureRectMode();
+        boolean customRectPreview = editPreview && cfg.gesturesEnabled && cfg.isCustomGestureRectMode()
+                && sEditorController != null
+                && sEditorController.getActiveTab() == VoicePanelEditorController.TAB_GESTURES;
+        boolean customRectLive = !editPreview && cfg.gesturesEnabled && cfg.isCustomGestureRectMode();
+        boolean suppressCenterTapClick = centerGesturesActive
+                && VoicePanelConfig.isActiveGestureAction(cfg.gestureTap);
+
         LinearLayout center = new LinearLayout(ims);
         center.setOrientation(LinearLayout.VERTICAL);
         center.setGravity(Gravity.CENTER);
@@ -1386,18 +1409,20 @@ public final class VoiceDictationOverlay {
             pauseBtnBox.setContentDescription(sPaused ? "Продолжить диктовку" : "Пауза диктовки");
             pauseBtnBox.setBackground(VoicePanelTheme.makeOvalRipple(
                     ims, sPaused ? p.accentFill : p.recCol, 0x44FFFFFF));
-            pauseBtnBox.setClickable(true);
+            pauseBtnBox.setClickable(!suppressCenterTapClick);
             pauseBtnBox.setFocusable(false);
             VoicePanelTheme.PausePlayIconView pauseIcon = new VoicePanelTheme.PausePlayIconView(ims, Color.WHITE);
             pauseIcon.setTag(TAG_PAUSE_ICON);
             pauseIcon.setPaused(sPaused);
             pauseBtnBox.addView(pauseIcon, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            pauseBtnBox.setOnClickListener(v -> {
-                if (editPreview) return;
-                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                VoiceRuntime.togglePauseFromOverlay();
-            });
+            if (!suppressCenterTapClick) {
+                pauseBtnBox.setOnClickListener(v -> {
+                    if (editPreview) return;
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    VoiceRuntime.togglePauseFromOverlay();
+                });
+            }
 
             int pausePx = dp(ims, dim.pauseSizeDp);
             VoicePanelTheme.WaveformView waveformView = cfg.showWaveform
@@ -1453,11 +1478,15 @@ public final class VoiceDictationOverlay {
                     ims, cfg.indicatorStyle, p, cfg.showWaveform, sPaused && !editPreview, editPreview);
             indicator.setTag(TAG_INDICATOR);
             indicator.setContentDescription(sPaused ? "Продолжить диктовку" : "Пауза диктовки");
-            indicator.setOnClickListener(v -> {
-                if (editPreview) return;
-                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                VoiceRuntime.togglePauseFromOverlay();
-            });
+            indicator.setClickable(!suppressCenterTapClick);
+            indicator.setFocusable(false);
+            if (!suppressCenterTapClick) {
+                indicator.setOnClickListener(v -> {
+                    if (editPreview) return;
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    VoiceRuntime.togglePauseFromOverlay();
+                });
+            }
             int indH = dp(ims, resolveIndicatorHeightDp(cfg, dim));
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, indH);
@@ -1465,14 +1494,28 @@ public final class VoiceDictationOverlay {
             sLiveWaveform = indicator;
         }
 
-        bodyCol.addView(center, centerLp);
+        VoiceOverlayGestureController.GestureStageFrame liveGestureStage = null;
+        if (centerGesturesActive) {
+            liveGestureStage = new VoiceOverlayGestureController.GestureStageFrame(
+                    ims, cfg, p, cardDm.density, gestureListener, gestureBusyCheck, sOverlayMountedAtMs);
+            liveGestureStage.addView(center, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    targetMinHeightPx > 0
+                            ? FrameLayout.LayoutParams.MATCH_PARENT
+                            : FrameLayout.LayoutParams.WRAP_CONTENT));
+            liveGestureStage.mountFeedbackPill();
+            bodyCol.addView(liveGestureStage, centerLp);
+        } else {
+            bodyCol.addView(center, centerLp);
+        }
 
         // 3. Dynamic Row 1 (tools bar)
         sLiveRow1 = null;
         if (cfg.showToolsRow && (!cfg.row1.isEmpty() || editPreview)) {
             LinearLayout row1View = buildActionRow(
                     ims, cfg, cfg.row1, 0, dim.row1HeightDp, Math.max(8, p.buttonCornerDp - 1), p,
-                    editPreview, narrow, engineSwitcher, langSwitcher);
+                    editPreview, narrow, engineSwitcher, langSwitcher,
+                    liveGestureStage, gestureBusyCheck, gestureListener);
             LinearLayout.LayoutParams r1Lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             r1Lp.bottomMargin = dp(ims, dim.rowGapDp);
@@ -1483,7 +1526,8 @@ public final class VoiceDictationOverlay {
         // 4. Dynamic Row 2 (bottom bar)
         LinearLayout row2View = buildActionRow(
                 ims, cfg, cfg.row2, 1, dim.row2HeightDp, p.buttonCornerDp, p,
-                editPreview, narrow, engineSwitcher, langSwitcher);
+                editPreview, narrow, engineSwitcher, langSwitcher,
+                liveGestureStage, gestureBusyCheck, gestureListener);
         bodyCol.addView(row2View, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         sLiveRow2 = row2View;
@@ -1509,6 +1553,30 @@ public final class VoiceDictationOverlay {
 
         cardShell.addView(root, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+
+        // 4b. Custom gesture rectangle zone overlay (active live or in Editor -> Gestures tab)
+        if (customRectLive || customRectPreview) {
+            boolean rectEditBounds = customRectPreview && sEditorController != null
+                    && sEditorController.isGestureEditBoundsMode();
+            Runnable onRectEdited = customRectPreview ? () -> {
+                cfg.clampGestureRect();
+                cfg.markCustom();
+            } : null;
+            VoiceOverlayGestureController.CustomGestureRectOverlay rectOverlay =
+                    new VoiceOverlayGestureController.CustomGestureRectOverlay(
+                            ims,
+                            cfg,
+                            p,
+                            cardDm.density,
+                            rectEditBounds,
+                            customRectLive ? gestureListener : null,
+                            gestureBusyCheck,
+                            onRectEdited,
+                            sOverlayMountedAtMs);
+            rectOverlay.setTopExclusionView(topBarView != null ? topBarView : topGrabber);
+            cardShell.addView(rectOverlay, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        }
 
         // 5. Inner side-edge horizontal drag handle when in One-Hand mode
         if (cfg.isOneHand() && !landscapeSplit) {
@@ -1552,6 +1620,7 @@ public final class VoiceDictationOverlay {
         zone.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    sDraggingHandle = true;
                     if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
                     startRawY[0] = event.getRawY();
                     startScale[0] = cfg.heightScale;
@@ -1584,6 +1653,7 @@ public final class VoiceDictationOverlay {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    sDraggingHandle = false;
                     pillBg.setColor(VoicePanelTheme.withAlpha(p.subCol, 0x77));
                     if (!committed[0] && moved[0] && latestScale[0] != startScale[0]) {
                         committed[0] = true;
@@ -1635,6 +1705,7 @@ public final class VoiceDictationOverlay {
         zone.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    sDraggingHandle = true;
                     if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
                     startRawX[0] = event.getRawX();
                     startPct[0] = cfg.effectiveWidthPercent();
@@ -1671,6 +1742,7 @@ public final class VoiceDictationOverlay {
 
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    sDraggingHandle = false;
                     pillBg.setColor(VoicePanelTheme.withAlpha(p.subCol, 0x77));
                     if (!committed[0] && moved[0] && latestPct[0] != startPct[0]) {
                         committed[0] = true;
@@ -1708,7 +1780,10 @@ public final class VoiceDictationOverlay {
             boolean editPreview,
             boolean narrow,
             HorizontalScrollView engineSwitcher,
-            HorizontalScrollView langSwitcher) {
+            HorizontalScrollView langSwitcher,
+            VoiceOverlayGestureController.GestureStageFrame liveGestureStage,
+            VoiceOverlayGestureController.BusyCheck gestureBusyCheck,
+            VoiceOverlayGestureController.Listener gestureListener) {
         LinearLayout row = new LinearLayout(ims);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1741,7 +1816,8 @@ public final class VoiceDictationOverlay {
             boolean useIcon = shouldUseActionIcon(cfg, actionId, narrow, totalSlots);
             View btn = buildActionButton(
                     ims, cfg, actionId, meta, effCornerDp, textSp, p, isSelected, editPreview, narrow,
-                    ultraTight, useIcon, rowIndex, idx, engineSwitcher, langSwitcher);
+                    ultraTight, useIcon, rowIndex, idx, engineSwitcher, langSwitcher,
+                    liveGestureStage, gestureBusyCheck, gestureListener);
 
             boolean useFixedCompact = !iconOnlyStyle && meta.compactIcon && totalSlots <= 4;
             int compactW = narrow ? (rowIndex == 0 ? 40 : 46) : (rowIndex == 0 ? 46 : 52);
@@ -1808,6 +1884,7 @@ public final class VoiceDictationOverlay {
         if (VoicePanelConfig.ACTION_ENGINE.equals(actionId)) return new VoicePanelTheme.EngineIconView(ctx, fg);
         if (VoicePanelConfig.ACTION_ONE_HAND.equals(actionId)) return new VoicePanelTheme.FlipHandIconView(ctx, fg, true);
         if (VoicePanelConfig.ACTION_INSERT_TARGET.equals(actionId)) return VoiceSettingsIcons.createIcon(ctx, VoiceSettingsIcons.ICON_TARGET, fg);
+        if (VoicePanelConfig.ACTION_TTS_SPEAK.equals(actionId)) return VoiceSettingsIcons.createIcon(ctx, VoiceSettingsIcons.ICON_VOLUME, fg);
         return null;
     }
 
@@ -1831,7 +1908,8 @@ public final class VoiceDictationOverlay {
                     || VoicePanelConfig.ACTION_LANGUAGE.equals(actionId)
                     || VoicePanelConfig.ACTION_ENGINE.equals(actionId)
                     || VoicePanelConfig.ACTION_ONE_HAND.equals(actionId)
-                    || VoicePanelConfig.ACTION_INSERT_TARGET.equals(actionId);
+                    || VoicePanelConfig.ACTION_INSERT_TARGET.equals(actionId)
+                    || VoicePanelConfig.ACTION_TTS_SPEAK.equals(actionId);
         }
         if (VoicePanelConfig.BUTTON_STYLE_AUTO.equals(style) && narrow && totalSlots >= 3) {
             return VoicePanelConfig.ACTION_COPY.equals(actionId)
@@ -1842,7 +1920,8 @@ public final class VoiceDictationOverlay {
                     || VoicePanelConfig.ACTION_SEND.equals(actionId)
                     || VoicePanelConfig.ACTION_SETTINGS.equals(actionId)
                     || VoicePanelConfig.ACTION_CANCEL.equals(actionId)
-                    || VoicePanelConfig.ACTION_ONE_HAND.equals(actionId);
+                    || VoicePanelConfig.ACTION_ONE_HAND.equals(actionId)
+                    || VoicePanelConfig.ACTION_TTS_SPEAK.equals(actionId);
         }
         return false;
     }
@@ -1863,7 +1942,10 @@ public final class VoiceDictationOverlay {
             int rowIndex,
             int idx,
             HorizontalScrollView engineSwitcher,
-            HorizontalScrollView langSwitcher) {
+            HorizontalScrollView langSwitcher,
+            VoiceOverlayGestureController.GestureStageFrame liveGestureStage,
+            VoiceOverlayGestureController.BusyCheck gestureBusyCheck,
+            VoiceOverlayGestureController.Listener gestureListener) {
         boolean primary = meta.primaryAccent;
         int fill = primary ? p.accentFill : p.cardCol;
         int stroke = isSelected ? p.accentFill : (primary ? p.accentFill : p.buttonStrokeCol);
@@ -1935,6 +2017,15 @@ public final class VoiceDictationOverlay {
                 executeAction(ims, actionId, true, engineSwitcher, langSwitcher);
                 return true;
             });
+        }
+        if (VoicePanelConfig.ACTION_DONE.equals(actionId) && liveGestureStage != null) {
+            VoiceOverlayGestureController.attachDoneButtonSwipeLeft(
+                    view,
+                    cfg,
+                    ims.getResources().getDisplayMetrics().density,
+                    liveGestureStage,
+                    gestureBusyCheck,
+                    gestureListener);
         }
         return view;
     }
@@ -2078,7 +2169,34 @@ public final class VoiceDictationOverlay {
             case VoicePanelConfig.ACTION_SETTINGS:
                 VoiceRuntime.openSettingsFromOverlay();
                 break;
+            case VoicePanelConfig.ACTION_TTS_SPEAK:
+                TtsBridge.speakOrStopFromOverlay(ims, sDirectEditorInsert, sTranscriptText);
+                break;
             default:
+                break;
+        }
+    }
+
+    private static void dispatchGestureAction(
+            InputMethodService ims,
+            String gestureActionId,
+            HorizontalScrollView engineSwitcher,
+            HorizontalScrollView langSwitcher) {
+        if (gestureActionId == null || VoicePanelConfig.GEST_NONE.equals(gestureActionId)) {
+            return;
+        }
+        switch (gestureActionId) {
+            case VoicePanelConfig.GEST_PAUSE:
+                VoiceRuntime.togglePauseFromOverlay();
+                break;
+            case VoicePanelConfig.GEST_UNDO:
+                VoiceRuntime.undoLastClearFromOverlay();
+                break;
+            case VoicePanelConfig.GEST_SWITCH_ENGINE:
+                executeAction(ims, VoicePanelConfig.ACTION_ENGINE, false, engineSwitcher, langSwitcher);
+                break;
+            default:
+                executeAction(ims, gestureActionId, false, engineSwitcher, langSwitcher);
                 break;
         }
     }

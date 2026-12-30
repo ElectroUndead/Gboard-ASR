@@ -58,6 +58,12 @@ public final class VoiceSettings {
     public static final String KEY_MIC_SENSITIVITY = "mic_sensitivity";
     public static final String KEY_PANEL_CONFIG = "dictation_panel_config_json";
     public static final String KEY_PANEL_HINT_SEEN = "dictation_panel_hint_seen";
+    public static final String KEY_TTS_ENGINE = "tts_engine";
+    public static final String KEY_TTS_VOICE = "tts_voice_name";
+    public static final String KEY_TTS_SPEECH_RATE = "tts_speech_rate";
+    public static final String KEY_TTS_PITCH = "tts_pitch";
+    public static final String KEY_TTS_SMART_CLEAN = "tts_smart_clean";
+    public static final String KEY_TTS_MINI_PLAYER = "tts_mini_player";
     private static final int MAX_HISTORY_ENTRIES = 100;
 
     public static final class HistoryEntry {
@@ -426,5 +432,74 @@ public final class VoiceSettings {
 
     public static boolean isInterceptEnabled(Context ctx) {
         return VoiceFeatures.hasVoiceCore(ctx) && !PROVIDER_STOCK.equals(getProvider(ctx));
+    }
+
+    public static String getTtsEngine(Context ctx) {
+        if (ctx == null) return "auto";
+        String val = prefs(ctx).getString(KEY_TTS_ENGINE, "auto");
+        return (val == null || val.trim().isEmpty()) ? "auto" : val.trim();
+    }
+
+    public static void setTtsEngine(Context ctx, String engine) {
+        if (ctx == null) return;
+        String clean = (engine == null || engine.trim().isEmpty()) ? "auto" : engine.trim();
+        prefs(ctx).edit().putString(KEY_TTS_ENGINE, clean).apply();
+    }
+
+    public static String getTtsVoice(Context ctx) {
+        if (ctx == null) return "";
+        String val = prefs(ctx).getString(KEY_TTS_VOICE, "");
+        return val == null ? "" : val.trim();
+    }
+
+    public static void setTtsVoice(Context ctx, String voiceName) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putString(KEY_TTS_VOICE, voiceName == null ? "" : voiceName.trim()).apply();
+    }
+
+    public static int getTtsSpeechRatePercent(Context ctx) {
+        if (ctx == null) return 100;
+        return Math.max(50, Math.min(200, prefs(ctx).getInt(KEY_TTS_SPEECH_RATE, 100)));
+    }
+
+    public static void setTtsSpeechRatePercent(Context ctx, int percent) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putInt(KEY_TTS_SPEECH_RATE, Math.max(50, Math.min(200, percent))).apply();
+    }
+
+    public static float getTtsSpeechRate(Context ctx) {
+        return getTtsSpeechRatePercent(ctx) / 100f;
+    }
+
+    public static int getTtsPitchPercent(Context ctx) {
+        if (ctx == null) return 100;
+        return Math.max(50, Math.min(200, prefs(ctx).getInt(KEY_TTS_PITCH, 100)));
+    }
+
+    public static void setTtsPitchPercent(Context ctx, int percent) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putInt(KEY_TTS_PITCH, Math.max(50, Math.min(200, percent))).apply();
+    }
+
+    public static float getTtsPitch(Context ctx) {
+        return getTtsPitchPercent(ctx) / 100f;
+    }
+
+    public static boolean isTtsSmartClean(Context ctx) {
+        return ctx == null || prefs(ctx).getBoolean(KEY_TTS_SMART_CLEAN, true);
+    }
+
+    public static void setTtsSmartClean(Context ctx, boolean enabled) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putBoolean(KEY_TTS_SMART_CLEAN, enabled).apply();
+    }
+
+    public static boolean isTtsMiniPlayerEnabled(Context ctx) {
+        return ctx == null || prefs(ctx).getBoolean(KEY_TTS_MINI_PLAYER, true);
+    }
+
+    public static void setTtsMiniPlayerEnabled(Context ctx, boolean enabled) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putBoolean(KEY_TTS_MINI_PLAYER, enabled).apply();
     }
 }

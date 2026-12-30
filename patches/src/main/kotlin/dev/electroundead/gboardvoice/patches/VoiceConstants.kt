@@ -23,6 +23,15 @@ internal object VoiceConstants {
     const val MODEL_RECEIVER_CLASS = "dev.electroundead.gboardvoice.VoiceModelReceiver"
     const val CONTROL_ACTION = "dev.electroundead.gboardvoice.CONTROL"
 
+    const val TTS_SETTINGS_ACTIVITY_CLASS = "dev.electroundead.gboardvoice.tts.TtsSettingsActivity"
+    const val TTS_PROCESS_TEXT_ACTIVITY_CLASS = "dev.electroundead.gboardvoice.tts.TtsProcessTextActivity"
+    const val TTS_CONTROL_RECEIVER_CLASS = "dev.electroundead.gboardvoice.tts.TtsControlReceiver"
+    const val TTS_QUICK_TILE_SERVICE_CLASS = "dev.electroundead.gboardvoice.tts.TtsQuickTileService"
+    const val TTS_AUDIO_PROVIDER_CLASS = "dev.electroundead.gboardvoice.tts.TtsAudioProvider"
+    const val TTS_ACTION_STOP = "dev.electroundead.gboardvoice.tts.ACTION_STOP"
+    const val TTS_ACTION_CYCLE_SPEED = "dev.electroundead.gboardvoice.tts.ACTION_CYCLE_SPEED"
+    const val MYTTS_PACKAGE = "com.andreykamd.mykeyboard.tts"
+
     const val FEATURE_MARKER = "dev.electroundead.gboardvoice.feature.voice_v2"
     const val FEATURE_ENGINE_GIGAAM = "dev.electroundead.gboardvoice.feature.engine_gigaam"
     const val FEATURE_ENGINE_TINYASR = "dev.electroundead.gboardvoice.feature.engine_tinyasr"
