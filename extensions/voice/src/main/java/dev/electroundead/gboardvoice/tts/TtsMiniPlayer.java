@@ -38,14 +38,17 @@ public final class TtsMiniPlayer {
 
     private static void postMain(Runnable r) {
         if (r == null) return;
-        Handler h = sMainHandler;
-        if (h == null) {
-            Looper looper = Looper.getMainLooper();
-            if (looper == null) return;
-            h = new Handler(looper);
-            sMainHandler = h;
+        try {
+            Handler h = sMainHandler;
+            if (h == null) {
+                Looper looper = Looper.getMainLooper();
+                if (looper == null) return;
+                h = new Handler(looper);
+                sMainHandler = h;
+            }
+            h.post(r);
+        } catch (Throwable ignored) {
         }
-        h.post(r);
     }
 
     private static WeakReference<View> barRef = new WeakReference<>(null);
