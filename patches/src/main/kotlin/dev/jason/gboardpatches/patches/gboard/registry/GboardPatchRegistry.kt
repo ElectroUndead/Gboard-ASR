@@ -374,6 +374,7 @@ val gboardTextShortcutsPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardTextShortcutsFeatureMarkerPatch,
         gboardToolbarRoundChipsSoftKeyPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -408,6 +409,7 @@ val gboardKeyEffectsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardKeyEffectsFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -424,6 +426,7 @@ val gboardCustomSoundsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardCustomSoundsFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -440,6 +443,7 @@ val gboardTypingStatsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardTypingStatsFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -456,6 +460,7 @@ val gboardAutofillToolbarButtonPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardAutofillToolbarFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -472,6 +477,7 @@ val gboardWhatsAppEnterKeyPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardWhatsAppEnterFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 
@@ -488,6 +494,7 @@ val gboardCircleToSearchEnterKeyPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardCircleToSearchEnterFeatureMarkerPatch,
+        gboardManualIncognitoLifecyclePatch,
     )
 }
 

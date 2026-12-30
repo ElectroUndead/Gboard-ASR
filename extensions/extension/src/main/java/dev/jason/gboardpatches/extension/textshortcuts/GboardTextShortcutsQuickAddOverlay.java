@@ -35,6 +35,7 @@ import android.view.Window;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -317,7 +318,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
             String payloadText,
             String pressText,
             int selectedCode) {
-        if (!isActive() || nativeEditorBound) {
+        if (!isActive() || nativeEditorMode || nativeEditorBound) {
             return false;
         }
         boolean handled = handleActiveEvent(
@@ -731,6 +732,7 @@ public final class GboardTextShortcutsQuickAddOverlay {
             return false;
         }
         try {
+            installSilentBackspaceWrapper(editor);
             setter.invoke(service, editor);
             nativeEditorBound = true;
             return true;
@@ -739,6 +741,50 @@ public final class GboardTextShortcutsQuickAddOverlay {
                     + failure.getClass().getSimpleName() + ": " + failure.getMessage());
             nativeEditorBound = false;
             return false;
+        }
+    }
+
+    /**
+     * Prevents {@code EditTextOnKeyboard}'s internal {@link InputConnectionWrapper} from forwarding
+     * unhandled {@code ACTION_UP} {@code KEYCODE_DEL}/{@code KEYCODE_FORWARD_DEL} events to the
+     * non-focusable {@link PopupWindow}'s {@code ViewRootImpl} (which otherwise logs
+     * {@code Cancelling event (no window focus)} on every Backspace repeat tick).
+     */
+    private static void installSilentBackspaceWrapper(EditText editor) {
+        if (editor == null) {
+            return;
+        }
+        try {
+            Method getIc = editor.getClass().getMethod("getCurrentInputConnection");
+            Method getInfo = editor.getClass().getMethod("getCurrentInputEditorInfo");
+            Object rawIc = getIc.invoke(editor);
+            Object rawInfo = getInfo.invoke(editor);
+            if (!(rawIc instanceof InputConnectionWrapper icWrapper)
+                    || !(rawInfo instanceof EditorInfo editorInfo)) {
+                return;
+            }
+            InputConnection baseIc = editor.onCreateInputConnection(editorInfo);
+            if (baseIc != null) {
+                icWrapper.setTarget(new SilentBackspaceInputConnection(baseIc));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static final class SilentBackspaceInputConnection extends InputConnectionWrapper {
+        SilentBackspaceInputConnection(InputConnection target) {
+            super(target, false);
+        }
+
+        @Override
+        public boolean sendKeyEvent(KeyEvent event) {
+            if (event != null
+                    && event.getAction() == KeyEvent.ACTION_UP
+                    && (event.getKeyCode() == KeyEvent.KEYCODE_DEL
+                    || event.getKeyCode() == KeyEvent.KEYCODE_FORWARD_DEL)) {
+                return true;
+            }
+            return super.sendKeyEvent(event);
         }
     }
 

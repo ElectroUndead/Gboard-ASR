@@ -119,6 +119,31 @@ public final class GboardTextShortcutsQuickAddOverlayTest {
         Assert.assertNull(ims.bound);
     }
 
+    @Test public void silentBackspaceWrapperConsumesDeleteKeyUpOnly() {
+        final int[] forwarded = {0};
+        android.view.inputmethod.InputConnectionWrapper stubTarget =
+                new android.view.inputmethod.InputConnectionWrapper(null, false) {
+                    @Override public boolean sendKeyEvent(KeyEvent event) {
+                        forwarded[0]++;
+                        return true;
+                    }
+                };
+        GboardTextShortcutsQuickAddOverlay.SilentBackspaceInputConnection wrapped =
+                new GboardTextShortcutsQuickAddOverlay.SilentBackspaceInputConnection(stubTarget);
+
+        Assert.assertTrue(wrapped.sendKeyEvent(
+                new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL)));
+        Assert.assertTrue(wrapped.sendKeyEvent(
+                new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_FORWARD_DEL)));
+        Assert.assertEquals(0, forwarded[0]);
+
+        Assert.assertTrue(wrapped.sendKeyEvent(
+                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL)));
+        Assert.assertTrue(wrapped.sendKeyEvent(
+                new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER)));
+        Assert.assertEquals(2, forwarded[0]);
+    }
+
     @Test public void computeOverlayGeometryHandlesFullscreenGboardImeWindow() {
         // Reproduces Samsung One UI Android 16 IME window:
         // VRI[InputMethod] frame=[0,81][1080,2340], inputArea=[0,81][1080,2340],
