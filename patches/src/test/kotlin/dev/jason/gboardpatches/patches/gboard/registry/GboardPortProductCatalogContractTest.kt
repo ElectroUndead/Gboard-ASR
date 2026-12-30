@@ -704,8 +704,8 @@ class GboardPortProductCatalogContractTest {
                 "gboardDisableGifsStickersFlagValuePatch",
                 FEATURE_ROOT + "disablegifsstickers/" +
                     "GboardDisableGifsStickersFlagValuePatch.kt",
-                FEATURE_ROOT + "disablegifsstickers/" +
-                    "GboardDisableGifsStickersFeatureMarkerPatch.kt",
+                FEATURE_ROOT + "symbolfooter/" +
+                    "GboardSymbolFooterOrderFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
                 "enable_inline_autofill_suggestions",
