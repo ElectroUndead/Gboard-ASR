@@ -20,6 +20,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.transition.TransitionManager;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -656,7 +657,6 @@ public final class VoiceSettingsActivity extends Activity {
 
         // === SECTION 7: РЕЗЕРВНАЯ КОПИЯ ===
         if (hasVoice || hasSpacebar || hasYdic) {
-            root.addView(makeGroupLabel("Резервная копия"));
             LinearLayout backupCard = makeGroupCard();
             addMenuRow(
                     backupCard,
@@ -684,7 +684,13 @@ public final class VoiceSettingsActivity extends Activity {
                         startActivityForResult(i, REQ_IMPORT_JSON);
                     });
             applyExpressiveGroupCorners(backupCard);
-            root.addView(backupCard);
+            addCollapsibleSection(
+                    root,
+                    VoiceSettingsIcons.ICON_EXPORT,
+                    TONE_PRIMARY,
+                    "Резервная копия (JSON)",
+                    "Экспорт и импорт настроек, ключей и панели",
+                    backupCard);
         }
 
         // === SECTION 8: ОБ АВТОРЕ И ПРОЕКТЕ ===
@@ -735,7 +741,13 @@ public final class VoiceSettingsActivity extends Activity {
                 AUTHOR_NAME + " \u00b7 + в репутацию",
                 () -> openExternalUrl(URL_4PDA_PROFILE));
         applyExpressiveGroupCorners(authorCard);
-        root.addView(authorCard);
+        addCollapsibleSection(
+                root,
+                VoiceSettingsIcons.ICON_CODE,
+                TONE_SECONDARY,
+                "Ссылки и о проекте",
+                "GitHub, Morphe, Яндекс.Диск, Boosty, 4PDA",
+                authorCard);
 
         setContentView(outer);
         refreshProviderLabel();
@@ -2170,6 +2182,71 @@ public final class VoiceSettingsActivity extends Activity {
 
         addTileToGroup(card, row);
         return sub;
+    }
+
+    private void addCollapsibleSection(
+            LinearLayout parent, int iconId, int tone, String title, String subtitle, View contentView) {
+        float outerR = dp(22);
+        float[] headerRadii = {outerR, outerR, outerR, outerR, outerR, outerR, outerR, outerR};
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(14), dp(13), dp(14), dp(13));
+        header.setBackground(makeRippleRoundedBg(colorCard, headerRadii));
+        header.setClickable(true);
+        header.setFocusable(true);
+
+        header.addView(makeLeadingIconBadge(iconId, tone));
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(colorTextPrimary);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        textCol.addView(t);
+
+        TextView sub = new TextView(this);
+        sub.setText(subtitle);
+        sub.setTextColor(colorTextSecondary);
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        sub.setPadding(0, dp(2), 0, 0);
+        textCol.addView(sub);
+
+        header.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = new TextView(this);
+        arrow.setText("\u25be");
+        arrow.setTextColor(colorTextSecondary);
+        arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        arrow.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+        arrowLp.leftMargin = dp(8);
+        header.addView(arrow, arrowLp);
+
+        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        headerLp.topMargin = dp(10);
+        parent.addView(header, headerLp);
+
+        contentView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams contentLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        contentLp.topMargin = dp(4);
+        parent.addView(contentView, contentLp);
+
+        final boolean[] expanded = {false};
+        header.setOnClickListener(v -> {
+            expanded[0] = !expanded[0];
+            try {
+                TransitionManager.beginDelayedTransition(parent);
+            } catch (Throwable ignored) {}
+            contentView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
+            arrow.animate().rotation(expanded[0] ? 180f : 0f).setDuration(180L).start();
+        });
     }
 
     private interface BoolCallback {
