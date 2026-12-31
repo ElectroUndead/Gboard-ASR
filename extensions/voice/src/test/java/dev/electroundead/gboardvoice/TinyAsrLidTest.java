@@ -130,14 +130,33 @@ public class TinyAsrLidTest {
         assertEquals("en-ru-uk-it", reqRuItPlusKk.get(0).id);
         assertEquals("kk-ky", reqRuItPlusKk.get(1).id);
 
-        // Preset RU + UZ normalizes uz-Latn -> uz for tinylid.bin while keeping uz-Latn for ASR
+        // Preset RU + UZ resolves cleanly to the single custom ElectroUndead/TinyASR-ru-uz pack (~36 MB)
+        // while normalizing uz-Latn -> uz for tinylid.bin and preserving official uz for uz-Cyrl
+        TinyAsrModelManager.ModelPack ruUzPack = TinyAsrModelManager.findPack("ru-uz");
+        assertEquals("ru-uz", ruUzPack.id);
+        assertEquals("https://huggingface.co/ElectroUndead/TinyASR-ru-uz/resolve/main/models/ru-uz.tzf.gz",
+                ruUzPack.downloadUrl);
+        assertNull(TinyAsrModelManager.matchPackLanguageStrict(ruUzPack, "uz-Cyrl"));
+        assertEquals("uz-Latn", TinyAsrModelManager.matchPackLanguageStrict(ruUzPack, "uz_UZ"));
+
         java.util.List<String> ruUz = java.util.Arrays.asList("ru", "uz-Latn");
         java.util.List<TinyAsrModelManager.ModelPack> reqUz =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(ruUz);
-        assertEquals(2, reqUz.size());
-        assertEquals("uz", reqUz.get(1).id);
+        assertEquals(1, reqUz.size());
+        assertEquals("ru-uz", reqUz.get(0).id);
         assertArrayEquals(new String[]{"ru", "uz"},
                 TinyAsrModelManager.collectLidCandidatesForLanguages(ruUz));
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuUzCyrl =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "uz-Cyrl"));
+        assertEquals(2, reqRuUzCyrl.size());
+        assertEquals("en-ru-uk", reqRuUzCyrl.get(0).id);
+        assertEquals("uz", reqRuUzCyrl.get(1).id);
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqUzBoth =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("uz-Latn", "uz-Cyrl"));
+        assertEquals(1, reqUzBoth.size());
+        assertEquals("uz", reqUzBoth.get(0).id);
     }
 
     @Test

@@ -39,6 +39,8 @@ public final class TinyAsrModelManager {
             "https://raw.githubusercontent.com/dkaraush/tinyasr/main/models/";
     private static final String RU_KY_PACK_URL =
             "https://huggingface.co/ElectroUndead/TinyASR-ru-ky/resolve/main/models/ru-ky.tzf.gz";
+    private static final String RU_UZ_PACK_URL =
+            "https://huggingface.co/ElectroUndead/TinyASR-ru-uz/resolve/main/models/ru-uz.tzf.gz";
     private static final String RU_IT_PACK_URL =
             "https://huggingface.co/alesha-pro/TinyASR-RU-IT/resolve/main/en-ru-uk.tzf.gz";
 
@@ -81,7 +83,7 @@ public final class TinyAsrModelManager {
             new LanguagePreset("ru_kk", "RU + KK", "Русский + Казахский (~76 МБ)", new String[]{"ru", "kk"}),
             new LanguagePreset("ru_ky", "RU + KY", "~36 МБ · 1 пакет", new String[]{"ru", "ky"}, "ru-ky"),
             new LanguagePreset("ru_en_ky", "RU + EN + KY", "RU + EN + Кыргызский (~76 МБ)", new String[]{"ru", "en", "ky"}),
-            new LanguagePreset("ru_uz", "RU + UZ", "Русский + Узбекский (~69 МБ)", new String[]{"ru", "uz-Latn"})
+            new LanguagePreset("ru_uz", "RU + UZ", "~36 МБ · 1 пакет", new String[]{"ru", "uz-Latn"}, "ru-uz")
     };
 
     public static final class CatalogLanguage {
@@ -140,6 +142,10 @@ public final class TinyAsrModelManager {
                     new String[]{"ru", "ky"},
                     new String[]{"Русский (ru)", "Кыргызча (ky)"},
                     RU_KY_PACK_URL),
+            new ModelPack("ru-uz", "Русский / Oʻzbekcha (~36 МБ)",
+                    new String[]{"ru", "uz-Latn"},
+                    new String[]{"Русский (ru)", "Oʻzbekcha Latin (uz-Latn)"},
+                    RU_UZ_PACK_URL),
             new ModelPack("fr-de", "Français / Deutsch (~31 МБ)",
                     new String[]{"de", "fr"},
                     new String[]{"Deutsch (de)", "Français (fr)"}),
@@ -206,11 +212,22 @@ public final class TinyAsrModelManager {
                 return code;
             }
         }
-        int dash = req.indexOf('-');
-        String base = dash > 0 ? req.substring(0, dash) : req;
         for (String code : pack.languages) {
             String cLow = code.toLowerCase(Locale.US);
-            if (cLow.equals(base) || cLow.startsWith(base + "-")) {
+            if (req.startsWith(cLow + "-")) {
+                return code;
+            }
+        }
+        String[] parts = req.split("-");
+        String base = parts[0];
+        String reqScript = (parts.length >= 2 && parts[1].length() == 4) ? parts[1] : null;
+        for (String code : pack.languages) {
+            String cLow = code.toLowerCase(Locale.US);
+            if (cLow.equals(base)) {
+                return code;
+            }
+            if (cLow.startsWith(base + "-")
+                    && (reqScript == null || cLow.equals(base + "-" + reqScript))) {
                 return code;
             }
         }
@@ -335,7 +352,7 @@ public final class TinyAsrModelManager {
 
     /** Collects all unique languages across PACKS in a user-friendly order (CIS first, then European/Asian). */
     public static List<CatalogLanguage> collectAllCatalogLanguages() {
-        String[] priorityPacks = {"en-ru-uk", "ru-ky", "kk-ky", "uz", "be", "tr-az", "ka-hy", "fr-de", "en-es-it-pt", "pl-cs-sk", "zh", "ja", "ko", "ar", "he"};
+        String[] priorityPacks = {"en-ru-uk", "ru-ky", "ru-uz", "kk-ky", "uz", "be", "tr-az", "ka-hy", "fr-de", "en-es-it-pt", "pl-cs-sk", "zh", "ja", "ko", "ar", "he"};
         LinkedHashMap<String, CatalogLanguage> map = new LinkedHashMap<>();
         for (String pid : priorityPacks) {
             ModelPack p = findPack(pid);
