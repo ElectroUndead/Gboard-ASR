@@ -113,6 +113,9 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
         ensureUsesPermission(document, "android.permission.INTERNET")
         ensureUsesPermission(document, "android.permission.MANAGE_EXTERNAL_STORAGE")
         ensureUsesPermission(document, "android.permission.POST_NOTIFICATIONS")
+        ensureUsesPermission(document, "android.permission.WAKE_LOCK")
+        ensureUsesPermission(document, "android.permission.FOREGROUND_SERVICE")
+        ensureUsesPermission(document, "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK")
 
         val queries = manifest.childElements("queries").firstOrNull()
             ?: document.createElement("queries").also { manifest.insertBefore(it, application) }
@@ -256,6 +259,13 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
             meta.setAndroidAttribute("resource", "@xml/$TTS_ACCESSIBILITY_XML_RES")
             ttsScreenReader.appendChild(meta)
         }
+
+        val ttsPlaybackService = application.childElements("service").firstOrNull {
+            it.androidAttribute("name") == VoiceConstants.TTS_PLAYBACK_SERVICE_CLASS
+        } ?: document.createElement("service").also { application.appendChild(it) }
+        ttsPlaybackService.setAndroidAttribute("name", VoiceConstants.TTS_PLAYBACK_SERVICE_CLASS)
+        ttsPlaybackService.setAndroidAttribute("exported", "false")
+        ttsPlaybackService.setAndroidAttribute("foregroundServiceType", "mediaPlayback")
 
         val ttsSystemService = application.childElements("service").firstOrNull {
             it.androidAttribute("name") == VoiceConstants.TTS_SYSTEM_SERVICE_CLASS

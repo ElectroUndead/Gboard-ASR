@@ -80,7 +80,8 @@ public final class TtsBridge {
     public static final String ENGINE_SYSTEM = "system";
 
     private static final int MAX_CHUNK_CHARS = 1800;
-    static final int MAX_TOTAL_CHARS = 20000;
+    static final int MAX_TOTAL_CHARS = 150000;
+    static final int MAX_EXPORT_CHARS = 25000;
     private static final long SPEAK_GRACE_MS = 900L;
     private static final long INIT_TIMEOUT_MS = 6000L;
     private static final String MENU_OVERLAY_TAG = "gboard_tts_quick_menu_overlay";
@@ -651,7 +652,7 @@ public final class TtsBridge {
         }
         List<String> chunks = splitIntoChunks(prepared, MAX_CHUNK_CHARS);
         if (chunks.isEmpty()) return false;
-        return SileroTtsEngine.speakChunks(appCtx, chunks, 0, new SherpaTtsEngine.PlaybackCallbacks() {
+        boolean started = SileroTtsEngine.speakChunks(appCtx, chunks, 0, new SherpaTtsEngine.PlaybackCallbacks() {
             @Override
             public void onChunkProgress(int currentOneBased, int totalChunks) {
                 InputMethodService ims = VoiceRuntime.getActiveIms();
@@ -676,6 +677,11 @@ public final class TtsBridge {
                 }
             }
         });
+        if (started) {
+            // Start foreground playback keeper synchronously while caller Activity/IME is foregrounded.
+            notifyPlaybackUi(true, 1, chunks.size());
+        }
+        return started;
     }
 
     private static boolean speakViaBuiltinSherpa(Context appCtx, String prepared) {
@@ -692,7 +698,7 @@ public final class TtsBridge {
         }
         List<String> chunks = splitIntoChunks(prepared, MAX_CHUNK_CHARS);
         if (chunks.isEmpty()) return false;
-        return SherpaTtsEngine.speakChunks(appCtx, chunks, 0, new SherpaTtsEngine.PlaybackCallbacks() {
+        boolean started = SherpaTtsEngine.speakChunks(appCtx, chunks, 0, new SherpaTtsEngine.PlaybackCallbacks() {
             @Override
             public void onChunkProgress(int currentOneBased, int totalChunks) {
                 InputMethodService ims = VoiceRuntime.getActiveIms();
@@ -717,6 +723,10 @@ public final class TtsBridge {
                 }
             }
         });
+        if (started) {
+            notifyPlaybackUi(true, 1, chunks.size());
+        }
+        return started;
     }
 
     /** Restarts playback from the current chunk so live speed changes take effect immediately. */
@@ -783,9 +793,9 @@ public final class TtsBridge {
         if (active) {
             lastNotifChunk = Math.max(1, currentChunkOneBased);
             lastNotifTotal = Math.max(1, totalChunks);
-            TtsNotificationHelper.showOrUpdate(ctx, currentChunkOneBased, totalChunks);
+            TtsPlaybackService.startOrUpdate(ctx, currentChunkOneBased, totalChunks);
         } else {
-            TtsNotificationHelper.cancel(ctx);
+            TtsPlaybackService.stop(ctx);
         }
         TtsQuickTileService.requestSync(ctx);
     }
@@ -801,6 +811,9 @@ public final class TtsBridge {
         if (prepared.isEmpty()) {
             showToast(appCtx, TtsI18n.tr("Нет текста для создания аудио", "No text to export as audio"));
             return false;
+        }
+        if (prepared.length() > MAX_EXPORT_CHARS) {
+            prepared = prepared.substring(0, MAX_EXPORT_CHARS);
         }
 
         if (shouldUseBuiltinSilero(appCtx)) {

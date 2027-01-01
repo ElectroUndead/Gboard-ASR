@@ -38,8 +38,8 @@ import java.util.Locale;
  */
 public final class TtsScreenReaderService extends AccessibilityService {
     private static final String TAG = "GboardScreenTts";
-    private static final int MAX_NODES = 2400;
-    private static final int MAX_DEPTH = 48;
+    static final int MAX_NODES = 8000;
+    static final int MAX_DEPTH = 64;
     private static final int MIN_ANCHOR_CHARS = 2;
 
     private static volatile WeakReference<TtsScreenReaderService> activeRef = new WeakReference<>(null);

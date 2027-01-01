@@ -115,4 +115,21 @@ public class TtsBridgeTest {
         assertFalse(TtsBridge.isHiddenSiblingTtsPackage("com.andreykamd.mykeyboard.tts", "gboardasr.pkg"));
         assertFalse(TtsBridge.isHiddenSiblingTtsPackage("com.google.android.tts", "gboardasr.pkg"));
     }
+
+    @Test
+    public void longArticleTextAbove20kIsNotTruncatedAndPlaybackServiceHandlesNullSafely() {
+        StringBuilder longArticle = new StringBuilder(60000);
+        for (int i = 0; i < 600; i++) {
+            longArticle.append("Длинный абзац номер ").append(i).append(" для проверки полного чтения статьи. ");
+        }
+        String sanitized = TtsBridge.sanitizeText(longArticle.toString());
+        assertTrue("Long article (>35k chars) must not be cut at legacy 20k cap", sanitized.length() > 35000);
+        assertEquals(longArticle.toString().trim().length(), sanitized.length());
+        assertTrue(TtsBridge.MAX_TOTAL_CHARS >= 100000);
+        assertTrue(TtsScreenReaderService.MAX_NODES >= 8000);
+
+        TtsPlaybackService.startOrUpdate(null, 1, 5);
+        TtsPlaybackService.stop(null);
+        assertFalse(TtsPlaybackService.isRunning());
+    }
 }

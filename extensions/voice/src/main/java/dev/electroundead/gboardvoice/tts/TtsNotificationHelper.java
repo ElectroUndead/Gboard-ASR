@@ -52,13 +52,14 @@ public final class TtsNotificationHelper {
         }
     }
 
-    public static void showOrUpdate(Context context, int currentChunkOneBased, int totalChunks) {
-        if (context == null) return;
+    public static Notification buildNotification(Context context, int currentChunkOneBased, int totalChunks) {
+        if (context == null) return null;
         Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         try {
             NotificationManager nm = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            ensureChannel(nm);
+            if (nm != null) {
+                ensureChannel(nm);
+            }
 
             String engineLabel = TtsBridge.activeEngineBadgeLabel(appCtx);
             String title = buildTitle(engineLabel, currentChunkOneBased, totalChunks);
@@ -90,7 +91,22 @@ public final class TtsNotificationHelper {
                 builder.setAllowSystemGeneratedContextualActions(false);
             }
 
-            nm.notify(NOTIFICATION_ID, builder.build());
+            return builder.build();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static void showOrUpdate(Context context, int currentChunkOneBased, int totalChunks) {
+        if (context == null) return;
+        Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        try {
+            NotificationManager nm = (NotificationManager) appCtx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            Notification notification = buildNotification(appCtx, currentChunkOneBased, totalChunks);
+            if (notification != null) {
+                nm.notify(NOTIFICATION_ID, notification);
+            }
         } catch (Throwable ignored) {
         }
     }
