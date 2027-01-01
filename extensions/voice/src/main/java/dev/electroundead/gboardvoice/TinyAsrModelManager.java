@@ -32,6 +32,9 @@ public final class TinyAsrModelManager {
     public static final String LID_FILE_NAME = "tinylid.bin";
 
     public static final String PACK_ID_RU_IT = "en-ru-uk-it";
+    /** Latest upstream release of alesha-pro/TinyASR-RU-IT (v2, commit f485418f, 2026-12-31T15:13:59Z). */
+    public static final int TINYASR_RUIT_LATEST_VERSION = 2;
+    public static final long TINYASR_RUIT_V2_RELEASE_MS = 1798729200000L; // 2026-12-31T15:00:00Z
 
     private static final String BASE_URL_PRIMARY =
             "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/";
@@ -87,7 +90,7 @@ public final class TinyAsrModelManager {
 
     public static final LanguagePreset[] LANGUAGE_PRESETS = {
             new LanguagePreset("ru_en", "RU + EN", "~32 МБ · сток", new String[]{"ru", "en"}, "en-ru-uk"),
-            new LanguagePreset("ru_it", "RU + IT (EN/UK)", "~32 МБ · IT и англицизмы", new String[]{"ru", "en", "uk"}, PACK_ID_RU_IT),
+            new LanguagePreset("ru_it", "RU + IT v2 (EN/UK)", "~32 МБ · IT, англицизмы, числа", new String[]{"ru", "en", "uk"}, PACK_ID_RU_IT),
             new LanguagePreset("ru_en_uk", "RU + EN + UK", "~32 МБ · сток", new String[]{"ru", "en", "uk"}, "en-ru-uk"),
             new LanguagePreset("ru_kk", "RU + KK", "~68 МБ · 2 пакета", new String[]{"ru", "kk"}),
             new LanguagePreset("ru_kk_author", "RU + KK", "~36 МБ · пунктуация+", new String[]{"ru", "kk"}, "ru-kk"),
@@ -153,7 +156,7 @@ public final class TinyAsrModelManager {
             new ModelPack("en-ru-uk", "Русский / English / Українська (~36 МБ)",
                     new String[]{"ru", "en", "uk"},
                     new String[]{"Русский (ru)", "English (en)", "Українська (uk)"}),
-            new ModelPack(PACK_ID_RU_IT, "Русский + IT / EN / UK (~32 МБ · alesha-pro)",
+            new ModelPack(PACK_ID_RU_IT, "Русский + IT v2 / EN / UK (~32 МБ · alesha-pro)",
                     new String[]{"ru", "en", "uk"},
                     new String[]{"Русский (ru)", "English (en)", "Українська (uk)"},
                     RU_IT_PACK_URL),
@@ -724,9 +727,33 @@ public final class TinyAsrModelManager {
     public static String formatSelectedLanguagesBundle(Context ctx) {
         String base = formatLanguagesShort(resolveSelectedLanguages(ctx), " + ");
         if (PACK_ID_RU_IT.equals(VoiceSettings.getTinyAsrPack(ctx))) {
-            return base + " · IT";
+            return base + " · IT v2";
         }
         return base;
+    }
+
+    /** Returns true when an older TinyASR-RU-IT v1 file is installed and upstream v2 is available. */
+    public static boolean isRuItUpdateAvailable(Context ctx) {
+        if (ctx == null) return false;
+        boolean usesRuIt = PACK_ID_RU_IT.equals(VoiceSettings.getTinyAsrPack(ctx));
+        if (!usesRuIt) {
+            for (ModelPack p : listRequiredPacksForSelectedLanguages(ctx)) {
+                if (PACK_ID_RU_IT.equals(p.id)) {
+                    usesRuIt = true;
+                    break;
+                }
+            }
+        }
+        if (!usesRuIt) return false;
+        File model = resolvePackModelFile(ctx, PACK_ID_RU_IT);
+        return isRuItFileOutdated(model, VoiceSettings.getTinyAsrRuitInstalledVersion(ctx));
+    }
+
+    static boolean isRuItFileOutdated(File modelFile, int installedVersion) {
+        if (modelFile == null || !modelFile.isFile()) return false;
+        if (installedVersion >= TINYASR_RUIT_LATEST_VERSION) return false;
+        long mtime = modelFile.lastModified();
+        return mtime > 0L && mtime < TINYASR_RUIT_V2_RELEASE_MS;
     }
 
     public static ResolvedPackLang resolveModelForLanguage(Context ctx, String requested) {
@@ -1031,6 +1058,9 @@ public final class TinyAsrModelManager {
         ModelPack pack = findPack(packId);
         File modelTarget = new File(dir, pack.getFileName());
         downloadModelPack(pack, modelTarget, cancelled, listener);
+        if (PACK_ID_RU_IT.equals(pack.id)) {
+            VoiceSettings.setTinyAsrRuitInstalledVersion(ctx, TINYASR_RUIT_LATEST_VERSION);
+        }
         invalidateFileCache();
         TinyAsrNative.unload();
         return modelTarget;
@@ -1070,7 +1100,10 @@ public final class TinyAsrModelManager {
             final int idx = i;
             final ModelPack pack = packs.get(i);
             File modelTarget = new File(dir, pack.getFileName());
-            if (!isValidFile(modelTarget, MIN_MODEL_BYTES)) {
+            boolean needRefresh = !isValidFile(modelTarget, MIN_MODEL_BYTES)
+                    || (PACK_ID_RU_IT.equals(pack.id)
+                    && isRuItFileOutdated(modelTarget, VoiceSettings.getTinyAsrRuitInstalledVersion(ctx)));
+            if (needRefresh) {
                 downloadModelPack(
                         pack,
                         modelTarget,
@@ -1078,6 +1111,9 @@ public final class TinyAsrModelManager {
                         listener != null
                                 ? (done, tot) -> listener.onPackProgress(idx, total, pack.id, done, tot)
                                 : null);
+                if (PACK_ID_RU_IT.equals(pack.id)) {
+                    VoiceSettings.setTinyAsrRuitInstalledVersion(ctx, TINYASR_RUIT_LATEST_VERSION);
+                }
             }
             lastFile = modelTarget;
         }
@@ -1217,6 +1253,7 @@ public final class TinyAsrModelManager {
 
     public static void deleteAllModels(Context ctx) {
         TinyAsrNative.unload();
+        VoiceSettings.setTinyAsrRuitInstalledVersion(ctx, 0);
         deleteInDir(getPrivateDir(ctx));
         if (VoiceModelManager.hasAllFilesAccess()) {
             deleteInDir(getSharedDir());

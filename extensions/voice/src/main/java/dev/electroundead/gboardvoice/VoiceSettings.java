@@ -38,6 +38,7 @@ public final class VoiceSettings {
     public static final String KEY_TINYASR_PACK = "tinyasr_pack";
     public static final String KEY_TINYASR_LANGUAGE = "tinyasr_language";
     public static final String KEY_TINYASR_ENABLED_LANGS = "tinyasr_enabled_langs";
+    public static final String KEY_TINYASR_RUIT_VERSION = "tinyasr_ruit_installed_version";
     public static final String KEY_DICTATION_MODE = "dictation_mode";
     public static final String KEY_INSERT_TARGET = "dictation_insert_target";
     public static final String KEY_SHARED_FOLDER = "use_shared_folder";
@@ -183,6 +184,16 @@ public final class VoiceSettings {
 
     public static void setTinyAsrEnabledLangs(Context ctx, List<String> langs) {
         prefs(ctx).edit().putString(KEY_TINYASR_ENABLED_LANGS, formatEnabledLangsCsv(langs)).apply();
+    }
+
+    public static int getTinyAsrRuitInstalledVersion(Context ctx) {
+        if (ctx == null) return 0;
+        return prefs(ctx).getInt(KEY_TINYASR_RUIT_VERSION, 0);
+    }
+
+    public static void setTinyAsrRuitInstalledVersion(Context ctx, int version) {
+        if (ctx == null) return;
+        prefs(ctx).edit().putInt(KEY_TINYASR_RUIT_VERSION, version).apply();
     }
 
     public static String formatTinyAsrLangShort(String lang) {

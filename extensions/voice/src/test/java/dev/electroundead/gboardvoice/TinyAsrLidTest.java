@@ -353,4 +353,26 @@ public class TinyAsrLidTest {
             dir.delete();
         }
     }
+
+    @Test
+    public void ruItV2UpdateDetection() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory("tinyasr_ruit_v2_test").toFile();
+        try {
+            java.io.File ruit = new java.io.File(dir, "en-ru-uk-it.tzf");
+            java.nio.file.Files.write(ruit.toPath(), new byte[]{'T', 'Z', 'F', '3', 0, 1});
+
+            // Downloaded before v2 release (2026-12-31T15:00:00Z) with no recorded version -> update available
+            assertTrue(ruit.setLastModified(TinyAsrModelManager.TINYASR_RUIT_V2_RELEASE_MS - 86_400_000L));
+            assertTrue(TinyAsrModelManager.isRuItFileOutdated(ruit, 0));
+            assertTrue(TinyAsrModelManager.isRuItFileOutdated(ruit, 1));
+            assertFalse(TinyAsrModelManager.isRuItFileOutdated(ruit, TinyAsrModelManager.TINYASR_RUIT_LATEST_VERSION));
+
+            // Downloaded after v2 release -> already v2
+            assertTrue(ruit.setLastModified(TinyAsrModelManager.TINYASR_RUIT_V2_RELEASE_MS + 3_600_000L));
+            assertFalse(TinyAsrModelManager.isRuItFileOutdated(ruit, 0));
+        } finally {
+            for (java.io.File f : dir.listFiles()) f.delete();
+            dir.delete();
+        }
+    }
 }

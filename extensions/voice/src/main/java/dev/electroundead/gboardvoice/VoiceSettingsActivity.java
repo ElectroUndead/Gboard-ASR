@@ -1083,11 +1083,24 @@ public final class VoiceSettingsActivity extends Activity {
                 }
             }
             boolean needLid = !TinyAsrModelManager.isLidReady(this);
+            boolean needRuItUpgrade = false;
+            for (TinyAsrModelManager.ModelPack p : req) {
+                if (TinyAsrModelManager.PACK_ID_RU_IT.equals(p.id)
+                        && TinyAsrModelManager.isRuItFileOutdated(
+                        TinyAsrModelManager.resolvePackModelFile(this, p.id),
+                        VoiceSettings.getTinyAsrRuitInstalledVersion(this))) {
+                    needRuItUpgrade = true;
+                    break;
+                }
+            }
             StringBuilder note = new StringBuilder();
             note.append("Выбрано: ").append(TinyAsrModelManager.formatLanguagesShort(curList, " + "));
-            if (missingIds.isEmpty() && !needLid) {
+            if (missingIds.isEmpty() && !needLid && !needRuItUpgrade) {
                 note.append(" • пакеты (").append(reqNames).append(") уже скачаны");
                 summaryTv.setTextColor(colorOk);
+            } else if (missingIds.isEmpty() && needRuItUpgrade) {
+                note.append(" • доступно обновление en-ru-uk-it до v2 (~32 МБ)");
+                summaryTv.setTextColor(colorWarn);
             } else {
                 note.append(" • докачается: ");
                 if (!missingIds.isEmpty()) {
@@ -1106,7 +1119,13 @@ public final class VoiceSettingsActivity extends Activity {
             }
             summaryTv.setText(note.toString());
             if (applyBtnRef[0] != null) {
-                applyBtnRef[0].setText((!missingIds.isEmpty() || needLid) ? "Применить и скачать" : "Применить");
+                if (!missingIds.isEmpty() || needLid) {
+                    applyBtnRef[0].setText("Применить и скачать");
+                } else if (needRuItUpgrade) {
+                    applyBtnRef[0].setText("Применить и обновить");
+                } else {
+                    applyBtnRef[0].setText("Применить");
+                }
             }
             if (langFilterRef[0] != null) langFilterRef[0].run();
         };
@@ -1385,6 +1404,7 @@ public final class VoiceSettingsActivity extends Activity {
             refreshTinyLangVisibilityAndLabel();
             refreshModelStatus();
             boolean needDownload = !TinyAsrModelManager.isSelectedPackReady(this)
+                    || TinyAsrModelManager.isRuItUpdateAvailable(this)
                     || (VoiceSettings.isTinyAsrAutoVoice(this) && !TinyAsrModelManager.isLidReady(this));
             if (needDownload && !isDownloading) {
                 onDownloadClicked();
@@ -1867,7 +1887,8 @@ public final class VoiceSettingsActivity extends Activity {
             return;
         }
         final boolean tinyMode = isTinyAsrSelected();
-        if (tinyMode && TinyAsrModelManager.isSelectedPackReady(this)) {
+        final boolean ruitUpdate = tinyMode && TinyAsrModelManager.isRuItUpdateAvailable(this);
+        if (tinyMode && TinyAsrModelManager.isSelectedPackReady(this) && !ruitUpdate) {
             if (!TinyAsrModelManager.isLidReady(this)) {
                 startTinyLidDownload();
             } else {
@@ -1891,9 +1912,26 @@ public final class VoiceSettingsActivity extends Activity {
         downloadProgress.setVisibility(View.VISIBLE);
         downloadProgress.setIndeterminate(true);
         final String variant = VoiceSettings.getModelVariant(this);
-        final java.util.List<TinyAsrModelManager.ModelPack> tinyPacksToDownload = tinyMode
-                ? TinyAsrModelManager.listMissingPacksForSelectedLanguages(this)
-                : java.util.Collections.emptyList();
+        final java.util.List<TinyAsrModelManager.ModelPack> tinyPacksToDownload;
+        if (tinyMode) {
+            java.util.List<TinyAsrModelManager.ModelPack> missing =
+                    new ArrayList<>(TinyAsrModelManager.listMissingPacksForSelectedLanguages(this));
+            if (ruitUpdate) {
+                boolean hasRuIt = false;
+                for (TinyAsrModelManager.ModelPack p : missing) {
+                    if (TinyAsrModelManager.PACK_ID_RU_IT.equals(p.id)) {
+                        hasRuIt = true;
+                        break;
+                    }
+                }
+                if (!hasRuIt) {
+                    missing.add(TinyAsrModelManager.findPack(TinyAsrModelManager.PACK_ID_RU_IT));
+                }
+            }
+            tinyPacksToDownload = missing;
+        } else {
+            tinyPacksToDownload = java.util.Collections.emptyList();
+        }
         new Thread(() -> {
             try {
                 File f;
@@ -2105,6 +2143,7 @@ public final class VoiceSettingsActivity extends Activity {
                     TinyAsrModelManager.listMissingPacksForSelectedLanguages(this);
             boolean vadReady = TinyAsrModelManager.resolveVadFile(this) != null;
             boolean needLid = !TinyAsrModelManager.isLidReady(this);
+            boolean ruitUpdate = TinyAsrModelManager.isRuItUpdateAvailable(this);
             if (vadReady && missingPacks.isEmpty()) {
                 long totalBytes = 0L;
                 StringBuilder ids = new StringBuilder();
@@ -2115,20 +2154,30 @@ public final class VoiceSettingsActivity extends Activity {
                     if (i > 0) ids.append(", ");
                     ids.append(p.id);
                 }
-                String lidSuffix = needLid ? " • без TinyLID" : " • TinyLID готов";
-                String langs = TinyAsrModelManager.formatReadyLanguagesSummary(this);
-                modelStatusView.setText(String.format("Готово: %s (%.0f МБ)%s\nАктивные языки: %s",
-                        ids, totalBytes / (1024f * 1024f), lidSuffix, langs));
-                modelStatusView.setTextColor(colorOk);
-                if (downloadBtn != null) {
-                    if (needLid) {
+                if (ruitUpdate) {
+                    modelStatusView.setText("Доступно обновление TinyASR-RU-IT v2 (~32 МБ)\nУлучшен русский, IT-термины и числа");
+                    modelStatusView.setTextColor(colorWarn);
+                    if (downloadBtn != null) {
                         downloadBtn.setEnabled(true);
                         downloadBtn.setAlpha(1.0f);
-                        downloadBtn.setText("Скачать TinyLID");
-                    } else {
-                        downloadBtn.setEnabled(false);
-                        downloadBtn.setAlpha(0.5f);
-                        downloadBtn.setText("Модель скачана");
+                        downloadBtn.setText("Обновить до v2 (~32 МБ)");
+                    }
+                } else {
+                    String lidSuffix = needLid ? " • без TinyLID" : " • TinyLID готов";
+                    String langs = TinyAsrModelManager.formatReadyLanguagesSummary(this);
+                    modelStatusView.setText(String.format("Готово: %s (%.0f МБ)%s\nАктивные языки: %s",
+                            ids, totalBytes / (1024f * 1024f), lidSuffix, langs));
+                    modelStatusView.setTextColor(colorOk);
+                    if (downloadBtn != null) {
+                        if (needLid) {
+                            downloadBtn.setEnabled(true);
+                            downloadBtn.setAlpha(1.0f);
+                            downloadBtn.setText("Скачать TinyLID");
+                        } else {
+                            downloadBtn.setEnabled(false);
+                            downloadBtn.setAlpha(0.5f);
+                            downloadBtn.setText("Модель скачана");
+                        }
                     }
                 }
                 if (delBtn != null) {
