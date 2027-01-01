@@ -1273,7 +1273,7 @@ public final class VoiceDictationOverlay {
                 timerTv.setSingleLine(true);
                 timerTv.setIncludeFontPadding(false);
                 timerTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, timerDp);
-                timerTv.setTextColor(sPaused ? p.accentFill : p.recCol);
+                timerTv.setTextColor(sPaused ? p.subCol : p.waveCol);
                 timerTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
                 timerTv.setPadding(dp(ims, 3), 0, dp(ims, 3), 0);
                 topBar.addView(timerTv, new LinearLayout.LayoutParams(
@@ -2775,7 +2775,7 @@ public final class VoiceDictationOverlay {
                 View timer = modal.findViewWithTag(TAG_TIMER);
                 if (timer instanceof TextView) {
                     ((TextView) timer).setText(formatTimerClock(elapsedMs));
-                    ((TextView) timer).setTextColor(paused ? p.accentFill : p.recCol);
+                    ((TextView) timer).setTextColor(paused ? p.subCol : p.waveCol);
                 }
                 if (!sEditMode) {
                     View status = modal.findViewWithTag(TAG_STATUS);
