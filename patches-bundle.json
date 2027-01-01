@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T16:40:00",
-  "description": "## Gboard-ASR v4.28.0-voice.19 (2027-01-01)\n\n- **All 37 Official TinyASR Language Packs + Search & Region Filters:** added the complete official TelegramMessenger/TinyASR catalog (37 packs covering CIS, European, Asian, and Middle Eastern languages), plus live language search and region filter chips (`All`, `Selected`, `CIS`, `Europe`, `Asia`, `Middle East`, `Other`) in the TinyASR picker.\n- **Separated Stock vs Author Packs:** official Telegram TinyASR packs are kept by default (`RU + EN`, `RU + EN + UK`, `RU + KK`, `RU + KY`, `RU + EN + KY`, `KK + KY`, `RU + UZ`), while author/community single-file packs (`RU + IT`, `RU + KK`, `RU + KK (digits)`, `RU + KY`, `RU + UZ`) are grouped in a dedicated **Author packs** section with clear 2-line cards showing pack size and punctuation/accuracy benefits.\n- **Integrated Distilled `TinyASR RU + KK` (`v5 Hybrid` & `v3 digits`, ~36 MB):** custom single-file Russian + Kazakh models with live punctuation and capitalization.",
-  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.28.0-voice.19/patches-4.28.0-voice.19.mpp",
+  "created_at": "2027-01-01T19:05:00",
+  "description": "## Gboard-ASR v4.28.0-voice.20 (2027-01-01)\n\n- **Instant Gboard ASR Settings Startup (~25x faster):** added a short-lived directory filename index cache in `TinyAsrModelManager` and switched `VoiceModelManager` file lookups to `dir.list()` with in-memory filename filtering before `stat()` calls, eliminating the FUSE `/sdcard/Download` scan storm that caused 4-5s startup delays.\n- **Theme-Synced Dictation Modal Timer:** updated the dictation duration timer in `VoiceDictationOverlay` to follow the active panel theme accent (`waveCol`) while recording and dim to secondary text (`subCol`) while paused, instead of staying hardcoded red.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.28.0-voice.20/patches-4.28.0-voice.20.mpp",
   "signature_download_url": "",
-  "version": "4.28.0-voice.19"
+  "version": "4.28.0-voice.20"
 }
