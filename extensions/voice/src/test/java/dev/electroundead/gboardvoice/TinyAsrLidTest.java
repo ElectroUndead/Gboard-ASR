@@ -254,8 +254,13 @@ public class TinyAsrLidTest {
             if ("kk_ky".equals(p.id)) kkKy = p;
         }
         assertNotNull(kkKy);
+        assertFalse(kkKy.isAuthor());
         assertArrayEquals(new String[]{"kk", "ky"}, kkKy.languages);
-        assertEquals("kk-ky", kkKy.preferredPackId);
+        java.util.List<TinyAsrModelManager.ModelPack> kkKyResolved =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(
+                        java.util.Arrays.asList(kkKy.languages), kkKy.preferredPackId);
+        assertEquals(1, kkKyResolved.size());
+        assertEquals("kk-ky", kkKyResolved.get(0).id);
 
         // Every official TelegramMessenger pack (38 ASR packs in models.json) + custom ones are reachable
         String[] officialIds = {
