@@ -986,23 +986,24 @@ public final class VoiceSettingsActivity extends Activity {
         if (selected.isEmpty()) selected.add("ru");
         final String[] preferredPackRef = { VoiceSettings.getTinyAsrPack(this) };
 
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        ScrollView outerScroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
+        outerScroll.addView(content, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int scrollH = Math.min(dp(460), Math.round(getResources().getDisplayMetrics().heightPixels * 0.56f));
+        root.addView(outerScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, scrollH));
 
         TextView sub = new TextView(this);
         sub.setText("Выберите готовую связку или отметьте нужные языки. Клавиатура сама докачает нужные пакеты, а TinyLID будет слушать только отмеченные языки.");
         sub.setTextColor(colorTextSecondary);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        sub.setPadding(0, 0, 0, dp(10));
+        sub.setPadding(0, 0, 0, dp(8));
         content.addView(sub);
-
-        TextView presetsHdr = new TextView(this);
-        presetsHdr.setText("Быстрые связки");
-        presetsHdr.setTextColor(colorTextSecondary);
-        presetsHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        presetsHdr.setTypeface(Typeface.DEFAULT_BOLD);
-        presetsHdr.setPadding(0, 0, 0, dp(6));
-        content.addView(presetsHdr);
 
         final TinyAsrModelManager.LanguagePreset[] presets = TinyAsrModelManager.LANGUAGE_PRESETS;
         final TextView[] presetChips = new TextView[presets.length];
@@ -1120,8 +1121,17 @@ public final class VoiceSettingsActivity extends Activity {
         groupHdr.setTextColor(g == 0 ? colorTextPrimary : colorAccent);
         groupHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         groupHdr.setTypeface(Typeface.DEFAULT_BOLD);
-        groupHdr.setPadding(0, g == 0 ? 0 : dp(6), 0, dp(4));
+        groupHdr.setPadding(0, g == 0 ? 0 : dp(6), 0, dp(2));
         content.addView(groupHdr);
+
+        TextView groupHint = new TextView(this);
+        groupHint.setText(g == 0
+                ? "Официальные пакеты по умолчанию — максимально быстрые и стабильные."
+                : "1 файл (~32–36 МБ): выше точность, живая пунктуация и заглавные в обоих языках.");
+        groupHint.setTextColor(colorTextSecondary);
+        groupHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        groupHint.setPadding(0, 0, 0, dp(5));
+        content.addView(groupHint);
         for (int i = 0; i < groupIds.size(); i += 2) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1131,12 +1141,22 @@ public final class VoiceSettingsActivity extends Activity {
                     final int idx = groupIds.get(pos);
                     final TinyAsrModelManager.LanguagePreset preset = presets[idx];
                     TextView chip = new TextView(this);
-                    chip.setText(preset.label);
-                    chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-                    chip.setTypeface(Typeface.DEFAULT_BOLD);
+                    android.text.SpannableStringBuilder chipText = new android.text.SpannableStringBuilder(preset.label);
+                    chipText.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, preset.label.length(),
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    if (preset.subtitle != null && !preset.subtitle.isEmpty()) {
+                        int subStart = chipText.length();
+                        chipText.append('\n').append(preset.subtitle);
+                        chipText.setSpan(new android.text.style.RelativeSizeSpan(0.80f), subStart, chipText.length(),
+                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        chipText.setSpan(new android.text.style.ForegroundColorSpan(colorTextSecondary), subStart, chipText.length(),
+                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                    chip.setText(chipText);
+                    chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
                     chip.setGravity(Gravity.CENTER);
-                    chip.setPadding(dp(10), dp(8), dp(10), dp(8));
-                    chip.setSingleLine(true);
+                    chip.setPadding(dp(8), dp(6), dp(8), dp(6));
+                    chip.setMaxLines(2);
                     chip.setEllipsize(TextUtils.TruncateAt.END);
                     chip.setOnClickListener(v -> {
                         selected.clear();
@@ -1254,7 +1274,6 @@ public final class VoiceSettingsActivity extends Activity {
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
 
-        ScrollView scroll = new ScrollView(this);
         LinearLayout langList = new LinearLayout(this);
         langList.setOrientation(LinearLayout.VERTICAL);
         for (int i = 0; i < allLangs.size(); i++) {
@@ -1311,15 +1330,13 @@ public final class VoiceSettingsActivity extends Activity {
             langList.addView(row, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        scroll.addView(langList);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(220));
-        content.addView(scroll, slp);
+        content.addView(langList, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         langFilterRef[0].run();
 
         summaryTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summaryTv.setPadding(0, dp(8), 0, 0);
-        content.addView(summaryTv);
+        root.addView(summaryTv);
 
         LinearLayout actions = makeDialogActionsRow();
         Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
@@ -1333,7 +1350,7 @@ public final class VoiceSettingsActivity extends Activity {
 
         refreshDialogState.run();
 
-        AlertDialog dialog = createMorpheDialog("Языки и связки TinyASR", null, content, actions, true);
+        AlertDialog dialog = createMorpheDialog("Языки и связки TinyASR", null, root, actions, true);
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         applyBtn.setOnClickListener(v -> {
             java.util.List<String> chosenLangs = new ArrayList<>(selected);

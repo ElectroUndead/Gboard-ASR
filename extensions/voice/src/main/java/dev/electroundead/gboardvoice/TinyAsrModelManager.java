@@ -86,18 +86,18 @@ public final class TinyAsrModelManager {
     }
 
     public static final LanguagePreset[] LANGUAGE_PRESETS = {
-            new LanguagePreset("ru_en", "RU + EN", "~36 МБ · 1 пакет", new String[]{"ru", "en"}, "en-ru-uk"),
-            new LanguagePreset("ru_it", "RU + IT (EN/UK)", "~32 МБ · IT-термины", new String[]{"ru", "en", "uk"}, PACK_ID_RU_IT),
-            new LanguagePreset("ru_en_uk", "RU + EN + UK", "~36 МБ · 1 пакет", new String[]{"ru", "en", "uk"}, "en-ru-uk"),
+            new LanguagePreset("ru_en", "RU + EN", "~32 МБ · сток", new String[]{"ru", "en"}, "en-ru-uk"),
+            new LanguagePreset("ru_it", "RU + IT (EN/UK)", "~32 МБ · IT и англицизмы", new String[]{"ru", "en", "uk"}, PACK_ID_RU_IT),
+            new LanguagePreset("ru_en_uk", "RU + EN + UK", "~32 МБ · сток", new String[]{"ru", "en", "uk"}, "en-ru-uk"),
             new LanguagePreset("ru_kk", "RU + KK", "~68 МБ · 2 пакета", new String[]{"ru", "kk"}),
-            new LanguagePreset("ru_kk_author", "RU + KK", "~36 МБ · 1 пакет · v5", new String[]{"ru", "kk"}, "ru-kk"),
-            new LanguagePreset("ru_kk_digits", "RU + KK (цифры)", "~36 МБ · цифры цифрами", new String[]{"ru", "kk"}, "ru-kk-digits"),
+            new LanguagePreset("ru_kk_author", "RU + KK", "~36 МБ · пунктуация+", new String[]{"ru", "kk"}, "ru-kk"),
+            new LanguagePreset("ru_kk_digits", "RU + KK (цифры)", "~36 МБ · пунктуация+, цифры", new String[]{"ru", "kk"}, "ru-kk-digits"),
             new LanguagePreset("ru_ky", "RU + KY", "~68 МБ · 2 пакета", new String[]{"ru", "ky"}),
-            new LanguagePreset("ru_ky_author", "RU + KY", "~36 МБ · 1 пакет", new String[]{"ru", "ky"}, "ru-ky"),
-            new LanguagePreset("ru_en_ky", "RU + EN + KY", "RU + EN + Кыргызский (~76 МБ)", new String[]{"ru", "en", "ky"}),
+            new LanguagePreset("ru_ky_author", "RU + KY", "~36 МБ · пунктуация+", new String[]{"ru", "ky"}, "ru-ky"),
+            new LanguagePreset("ru_en_ky", "RU + EN + KY", "~68 МБ · 2 пакета", new String[]{"ru", "en", "ky"}),
             new LanguagePreset("kk_ky", "KK + KY", "~36 МБ · 1 пакет", new String[]{"kk", "ky"}),
             new LanguagePreset("ru_uz", "RU + UZ", "~65 МБ · 2 пакета", new String[]{"ru", "uz-Latn"}),
-            new LanguagePreset("ru_uz_author", "RU + UZ", "~36 МБ · 1 пакет", new String[]{"ru", "uz-Latn"}, "ru-uz")
+            new LanguagePreset("ru_uz_author", "RU + UZ", "~36 МБ · пунктуация+", new String[]{"ru", "uz-Latn"}, "ru-uz")
     };
 
     public static final class CatalogLanguage {
