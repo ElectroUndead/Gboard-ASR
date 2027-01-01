@@ -899,19 +899,78 @@ public final class TinyAsrModelManager {
         return resolveVadFile(ctx) != null && listMissingPacksForSelectedLanguages(ctx).isEmpty();
     }
 
-    private static File resolveFile(Context ctx, String name, long minBytes) {
-        if (VoiceSettings.isUseSharedFolder(ctx) && VoiceModelManager.hasAllFilesAccess()) {
-            File shared = VoiceModelManager.findFileInDirs(getSharedCandidateDirs(), name, minBytes);
-            if (shared != null) return shared;
+    private static final long FILE_INDEX_TTL_MS = 2500L;
+    private static final Object FILE_INDEX_LOCK = new Object();
+    private static volatile Map<String, File> cachedFileIndex;
+    private static volatile long cachedFileIndexTimeMs = 0L;
+    private static volatile boolean cachedFileIndexSharedPref = false;
+    private static volatile boolean cachedFileIndexAllFiles = false;
+
+    /** Clears the short-lived directory filename index (call after downloads, deletes, or folder switch). */
+    public static void invalidateFileCache() {
+        synchronized (FILE_INDEX_LOCK) {
+            cachedFileIndex = null;
+            cachedFileIndexTimeMs = 0L;
         }
-        File priv = VoiceModelManager.findFileInDirs(new File[]{getPrivateDir(ctx)}, name, minBytes);
-        if (priv != null) return priv;
-        if (VoiceModelManager.hasAllFilesAccess()) {
-            File sharedFallback = VoiceModelManager.findFileInDirs(getSharedCandidateDirs(), name, minBytes);
-            if (sharedFallback != null) return sharedFallback;
-            File dlFallback = VoiceModelManager.findFileInDirs(
-                    new File[]{VoiceModelManager.getDownloadDir()}, name, minBytes);
-            if (dlFallback != null) return dlFallback;
+    }
+
+    private static Map<String, File> getOrBuildFileIndex(Context ctx) {
+        boolean allFiles = VoiceModelManager.hasAllFilesAccess();
+        boolean preferShared = VoiceSettings.isUseSharedFolder(ctx) && allFiles;
+        long now = System.nanoTime() / 1_000_000L;
+        Map<String, File> snap = cachedFileIndex;
+        if (snap != null
+                && (now - cachedFileIndexTimeMs) < FILE_INDEX_TTL_MS
+                && cachedFileIndexSharedPref == preferShared
+                && cachedFileIndexAllFiles == allFiles) {
+            return snap;
+        }
+        synchronized (FILE_INDEX_LOCK) {
+            now = System.nanoTime() / 1_000_000L;
+            if (cachedFileIndex != null
+                    && (now - cachedFileIndexTimeMs) < FILE_INDEX_TTL_MS
+                    && cachedFileIndexSharedPref == preferShared
+                    && cachedFileIndexAllFiles == allFiles) {
+                return cachedFileIndex;
+            }
+            List<File> dirs = new ArrayList<>();
+            if (preferShared) {
+                Collections.addAll(dirs, getSharedCandidateDirs());
+            }
+            dirs.add(getPrivateDir(ctx));
+            if (allFiles) {
+                if (!preferShared) {
+                    Collections.addAll(dirs, getSharedCandidateDirs());
+                }
+                dirs.add(VoiceModelManager.getDownloadDir());
+            }
+            Map<String, File> index = new LinkedHashMap<>();
+            for (File dir : dirs) {
+                if (dir == null || !dir.isDirectory()) continue;
+                String[] names = dir.list();
+                if (names == null) continue;
+                for (String name : names) {
+                    if (name == null) continue;
+                    String low = name.toLowerCase(Locale.US);
+                    if (low.endsWith(".tzf") || low.equals(VAD_FILE_NAME) || low.equals(LID_FILE_NAME)) {
+                        index.putIfAbsent(low, new File(dir, name));
+                    }
+                }
+            }
+            cachedFileIndex = index;
+            cachedFileIndexTimeMs = now;
+            cachedFileIndexSharedPref = preferShared;
+            cachedFileIndexAllFiles = allFiles;
+            return index;
+        }
+    }
+
+    private static File resolveFile(Context ctx, String name, long minBytes) {
+        if (ctx == null || name == null || name.isEmpty()) return null;
+        Map<String, File> index = getOrBuildFileIndex(ctx);
+        File candidate = index.get(name.toLowerCase(Locale.US));
+        if (candidate != null && candidate.isFile() && candidate.length() >= minBytes) {
+            return candidate;
         }
         return null;
     }
@@ -972,6 +1031,7 @@ public final class TinyAsrModelManager {
         ModelPack pack = findPack(packId);
         File modelTarget = new File(dir, pack.getFileName());
         downloadModelPack(pack, modelTarget, cancelled, listener);
+        invalidateFileCache();
         TinyAsrNative.unload();
         return modelTarget;
     }
@@ -1021,6 +1081,7 @@ public final class TinyAsrModelManager {
             }
             lastFile = modelTarget;
         }
+        invalidateFileCache();
         TinyAsrNative.unload();
         return lastFile;
     }
@@ -1039,6 +1100,7 @@ public final class TinyAsrModelManager {
         File lidTarget = new File(dir, LID_FILE_NAME);
         downloadAndGunzipWithFallback(
                 LID_FILE_NAME + ".gz", lidTarget, MIN_LID_BYTES, cancelled, listener);
+        invalidateFileCache();
         TinyAsrNative.unload();
         return lidTarget;
     }
@@ -1160,6 +1222,7 @@ public final class TinyAsrModelManager {
             deleteInDir(getSharedDir());
             deleteTinyAsrFilesOnlyInDir(VoiceModelManager.getSharedDir());
         }
+        invalidateFileCache();
     }
 
     private static void deleteTinyAsrFilesOnlyInDir(File dir) {

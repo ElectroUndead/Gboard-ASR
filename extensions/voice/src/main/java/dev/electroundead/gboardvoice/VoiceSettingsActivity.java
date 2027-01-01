@@ -393,6 +393,7 @@ public final class VoiceSettingsActivity extends Activity {
                         VoiceSettings.isUseSharedFolder(this),
                         checked -> {
                             VoiceSettings.setUseSharedFolder(this, checked);
+                            TinyAsrModelManager.invalidateFileCache();
                             if (checked && !VoiceModelManager.hasAllFilesAccess()) {
                                 requestAllFilesAccess();
                             }
@@ -582,6 +583,7 @@ public final class VoiceSettingsActivity extends Activity {
                         VoiceSettings.isUseSharedFolder(this),
                         checked -> {
                             VoiceSettings.setUseSharedFolder(this, checked);
+                            TinyAsrModelManager.invalidateFileCache();
                             if (checked && !VoiceModelManager.hasAllFilesAccess()) {
                                 requestAllFilesAccess();
                             }
