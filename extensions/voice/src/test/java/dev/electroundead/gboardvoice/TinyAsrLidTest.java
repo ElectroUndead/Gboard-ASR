@@ -92,7 +92,7 @@ public class TinyAsrLidTest {
         assertEquals("en-ru-uk", reqRuEnKy.get(0).id);
         assertEquals("ru-ky", reqRuEnKy.get(1).id);
 
-        // Single-pack KK + KY stays on kk-ky, while RU + KK uses en-ru-uk + kk-ky
+        // Single-pack KK + KY stays on kk-ky, while RU + KK now resolves to the single custom ru-kk pack
         java.util.List<TinyAsrModelManager.ModelPack> reqKkKy =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("kk", "ky"));
         assertEquals(1, reqKkKy.size());
@@ -100,9 +100,24 @@ public class TinyAsrLidTest {
 
         java.util.List<TinyAsrModelManager.ModelPack> reqRuKk =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "kk"));
-        assertEquals(2, reqRuKk.size());
-        assertEquals("en-ru-uk", reqRuKk.get(0).id);
-        assertEquals("kk-ky", reqRuKk.get(1).id);
+        assertEquals(1, reqRuKk.size());
+        assertEquals("ru-kk", reqRuKk.get(0).id);
+        assertEquals("https://huggingface.co/ElectroUndead/TinyASR-ru-kk/resolve/main/models/ru-kk.tzf.gz",
+                reqRuKk.get(0).downloadUrl);
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuKkDigits =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(
+                        java.util.Arrays.asList("ru", "kk"), "ru-kk-digits");
+        assertEquals(1, reqRuKkDigits.size());
+        assertEquals("ru-kk-digits", reqRuKkDigits.get(0).id);
+        assertEquals("ru-kk-digits.tzf", reqRuKkDigits.get(0).getFileName());
+
+        // Three-language bundle keeps the official kk-ky for KK instead of the custom ru-kk
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuEnKk =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "en", "kk"));
+        assertEquals(2, reqRuEnKk.size());
+        assertEquals("en-ru-uk", reqRuEnKk.get(0).id);
+        assertEquals("kk-ky", reqRuEnKk.get(1).id);
 
         // Preset RU + IT (alesha-pro/TinyASR-RU-IT) resolves cleanly to en-ru-uk-it when preferred
         TinyAsrModelManager.ModelPack ruItPack = TinyAsrModelManager.findPack(TinyAsrModelManager.PACK_ID_RU_IT);
@@ -126,9 +141,8 @@ public class TinyAsrLidTest {
         java.util.List<TinyAsrModelManager.ModelPack> reqRuItPlusKk =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(
                         java.util.Arrays.asList("ru", "kk"), TinyAsrModelManager.PACK_ID_RU_IT);
-        assertEquals(2, reqRuItPlusKk.size());
-        assertEquals("en-ru-uk-it", reqRuItPlusKk.get(0).id);
-        assertEquals("kk-ky", reqRuItPlusKk.get(1).id);
+        assertEquals(1, reqRuItPlusKk.size());
+        assertEquals("ru-kk", reqRuItPlusKk.get(0).id);
 
         // Preset RU + UZ resolves cleanly to the single custom ElectroUndead/TinyASR-ru-uz pack (~36 MB)
         // while normalizing uz-Latn -> uz for tinylid.bin and preserving official uz for uz-Cyrl
@@ -223,6 +237,47 @@ public class TinyAsrLidTest {
         assertFalse(TinyAsrNative.shouldFlushLidProbe(false, TinyAsrNative.LID_SPEECH_SAMPLES, 900L));
         assertTrue(TinyAsrNative.shouldFlushLidProbe(
                 false, TinyAsrNative.LID_SPEECH_SAMPLES, TinyAsrNative.LID_MAX_WAIT_MS));
+    }
+
+    @Test
+    public void catalogCoversAllOfficialPacksAndKkKyPresetAndRegionFilters() {
+        // KK + KY quick preset resolves to the official single kk-ky pack
+        TinyAsrModelManager.LanguagePreset kkKy = null;
+        for (TinyAsrModelManager.LanguagePreset p : TinyAsrModelManager.LANGUAGE_PRESETS) {
+            if ("kk_ky".equals(p.id)) kkKy = p;
+        }
+        assertNotNull(kkKy);
+        assertArrayEquals(new String[]{"kk", "ky"}, kkKy.languages);
+        assertEquals("kk-ky", kkKy.preferredPackId);
+
+        // Every official TelegramMessenger pack (38 ASR packs in models.json) + custom ones are reachable
+        String[] officialIds = {
+                "en-ru-uk", "en-es-it-pt", "fr-de", "pl-cs-sk", "nl-sv-no-da-is-af", "ro-sq", "hu-fi-et",
+                "el", "bg-sr-hr-bs-sl-mk", "be", "lt-lv", "hi-mr-ur", "bn", "gu-bn-pa-si-or-as",
+                "ta-te-kn-ml", "zh", "ja", "yue", "ko", "ar", "fa", "am", "ku", "he", "id-ms", "vi",
+                "th-lo", "my", "en-km", "tr-az", "uz", "kk-ky", "tg", "tk", "mn", "tt-ba", "ka-hy"};
+        for (String id : officialIds) {
+            assertNotNull("Missing official pack " + id, TinyAsrModelManager.findPackExact(id));
+            assertNull("Official pack must use the default TelegramMessenger URL: " + id,
+                    TinyAsrModelManager.findPackExact(id).downloadUrl);
+        }
+        for (String id : new String[]{"ru-ky", "ru-uz", "ru-kk", "ru-kk-digits"}) {
+            assertNotNull("Missing custom pack " + id, TinyAsrModelManager.findPackExact(id));
+        }
+
+        java.util.List<TinyAsrModelManager.CatalogLanguage> langs = TinyAsrModelManager.collectAllCatalogLanguages();
+        java.util.Set<String> codes = new java.util.HashSet<>();
+        for (TinyAsrModelManager.CatalogLanguage l : langs) codes.add(l.code);
+        for (String c : new String[]{"kk", "ky", "tg", "tk", "mn", "tt", "ba", "km", "vi", "fa", "el", "hi"}) {
+            assertTrue("Catalog must list " + c, codes.contains(c));
+        }
+
+        assertEquals("cis", TinyAsrModelManager.regionForLanguage("kk"));
+        assertEquals("cis", TinyAsrModelManager.regionForLanguage("uz-Latn"));
+        assertEquals("europe", TinyAsrModelManager.regionForLanguage("no-Bokmål"));
+        assertEquals("asia", TinyAsrModelManager.regionForLanguage("zh-Hans"));
+        assertEquals("mideast", TinyAsrModelManager.regionForLanguage("ku-Kurmanji"));
+        assertEquals("other", TinyAsrModelManager.regionForLanguage(null));
     }
 
     @Test

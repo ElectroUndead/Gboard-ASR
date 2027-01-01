@@ -1011,6 +1011,7 @@ public final class VoiceSettingsActivity extends Activity {
         final TextView[] langNameViews = new TextView[allLangs.size()];
         final TextView summaryTv = new TextView(this);
         final Button[] applyBtnRef = new Button[1];
+        final Runnable[] langFilterRef = new Runnable[1];
 
         final Runnable refreshDialogState = () -> {
             java.util.List<String> curList = new ArrayList<>(selected);
@@ -1033,6 +1034,10 @@ public final class VoiceSettingsActivity extends Activity {
                         matches = TinyAsrModelManager.PACK_ID_RU_IT.equals(curPref);
                     } else if ("en-ru-uk".equals(presets[i].preferredPackId)) {
                         matches = !TinyAsrModelManager.PACK_ID_RU_IT.equals(curPref);
+                    } else if ("ru-kk".equals(presets[i].preferredPackId)) {
+                        matches = !"ru-kk-digits".equals(curPref);
+                    } else if ("ru-kk-digits".equals(presets[i].preferredPackId)) {
+                        matches = "ru-kk-digits".equals(curPref);
                     }
                 }
                 chip.setTextColor(matches ? colorAccent : colorTextPrimary);
@@ -1095,6 +1100,7 @@ public final class VoiceSettingsActivity extends Activity {
             if (applyBtnRef[0] != null) {
                 applyBtnRef[0].setText((!missingIds.isEmpty() || needLid) ? "Применить и скачать" : "Применить");
             }
+            if (langFilterRef[0] != null) langFilterRef[0].run();
         };
 
         // 2-column grid of quick preset chips
@@ -1139,12 +1145,94 @@ public final class VoiceSettingsActivity extends Activity {
         }
 
         TextView langsHdr = new TextView(this);
-        langsHdr.setText("Отдельные языки");
+        langsHdr.setText("Отдельные языки (" + allLangs.size() + ")");
         langsHdr.setTextColor(colorTextSecondary);
         langsHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         langsHdr.setTypeface(Typeface.DEFAULT_BOLD);
         langsHdr.setPadding(0, dp(6), 0, dp(4));
         content.addView(langsHdr);
+
+        final View[] langRows = new View[allLangs.size()];
+        final String[] langKeys = new String[allLangs.size()];
+        final String[] regionRef = { "all" };
+        final String[][] regionDefs = {
+                {"all", "Все"}, {"selected", "Выбрано"}, {"cis", "СНГ"}, {"europe", "Европа"},
+                {"asia", "Азия"}, {"mideast", "Бл. Восток"}, {"other", "Другие"}
+        };
+        final TextView[] regionChips = new TextView[regionDefs.length];
+
+        final EditText searchEt = new EditText(this);
+        searchEt.setHint("Поиск языка: казахский, kk, ky…");
+        searchEt.setTextColor(colorTextPrimary);
+        searchEt.setHintTextColor(colorTextSecondary);
+        searchEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        searchEt.setSingleLine(true);
+        searchEt.setPadding(dp(14), dp(8), dp(14), dp(8));
+        searchEt.setBackground(makeRippleBg(colorBtnSecondary, dp(12)));
+        LinearLayout.LayoutParams selp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        selp.bottomMargin = dp(6);
+        content.addView(searchEt, selp);
+
+        android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int ci = 0; ci < regionDefs.length; ci++) {
+            final String regionKey = regionDefs[ci][0];
+            TextView rc = new TextView(this);
+            rc.setText(regionDefs[ci][1]);
+            rc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            rc.setTypeface(Typeface.DEFAULT_BOLD);
+            rc.setGravity(Gravity.CENTER);
+            rc.setSingleLine(true);
+            rc.setPadding(dp(12), dp(6), dp(12), dp(6));
+            rc.setOnClickListener(v -> {
+                regionRef[0] = regionKey;
+                if (langFilterRef[0] != null) langFilterRef[0].run();
+            });
+            regionChips[ci] = rc;
+            LinearLayout.LayoutParams rclp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rclp.rightMargin = dp(6);
+            chipRow.addView(rc, rclp);
+        }
+        chipScroll.addView(chipRow);
+        LinearLayout.LayoutParams cslp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cslp.bottomMargin = dp(4);
+        content.addView(chipScroll, cslp);
+
+        langFilterRef[0] = () -> {
+            String q = searchEt.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String reg = regionRef[0];
+            for (int i = 0; i < allLangs.size(); i++) {
+                if (langRows[i] == null) continue;
+                TinyAsrModelManager.CatalogLanguage it = allLangs.get(i);
+                boolean ok;
+                if ("all".equals(reg)) {
+                    ok = true;
+                } else if ("selected".equals(reg)) {
+                    ok = selected.contains(it.code);
+                } else {
+                    ok = reg.equals(TinyAsrModelManager.regionForLanguage(it.code));
+                }
+                if (ok && !q.isEmpty()) ok = langKeys[i] != null && langKeys[i].contains(q);
+                langRows[i].setVisibility(ok ? View.VISIBLE : View.GONE);
+            }
+            for (int ci = 0; ci < regionDefs.length; ci++) {
+                boolean on = regionDefs[ci][0].equals(reg);
+                regionChips[ci].setTextColor(on ? colorAccent : colorTextPrimary);
+                regionChips[ci].setBackground(makeRippleBg(on ? colorBtnPrimaryBg : colorBtnSecondary, dp(14)));
+            }
+        };
+        searchEt.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                if (langFilterRef[0] != null) langFilterRef[0].run();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
 
         ScrollView scroll = new ScrollView(this);
         LinearLayout langList = new LinearLayout(this);
@@ -1198,6 +1286,8 @@ public final class VoiceSettingsActivity extends Activity {
                 }
                 refreshDialogState.run();
             });
+            langRows[idx] = row;
+            langKeys[idx] = (item.label + " " + item.code + " " + item.packId).toLowerCase(Locale.ROOT);
             langList.addView(row, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -1205,6 +1295,7 @@ public final class VoiceSettingsActivity extends Activity {
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(220));
         content.addView(scroll, slp);
+        langFilterRef[0].run();
 
         summaryTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         summaryTv.setPadding(0, dp(8), 0, 0);

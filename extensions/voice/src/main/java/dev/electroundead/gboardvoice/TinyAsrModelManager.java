@@ -41,6 +41,10 @@ public final class TinyAsrModelManager {
             "https://huggingface.co/ElectroUndead/TinyASR-ru-ky/resolve/main/models/ru-ky.tzf.gz";
     private static final String RU_UZ_PACK_URL =
             "https://huggingface.co/ElectroUndead/TinyASR-ru-uz/resolve/main/models/ru-uz.tzf.gz";
+    private static final String RU_KK_PACK_URL =
+            "https://huggingface.co/ElectroUndead/TinyASR-ru-kk/resolve/main/models/ru-kk.tzf.gz";
+    private static final String RU_KK_DIGITS_PACK_URL =
+            "https://huggingface.co/ElectroUndead/TinyASR-ru-kk/resolve/main/models/ru-kk-digits.tzf.gz";
     private static final String RU_IT_PACK_URL =
             "https://huggingface.co/alesha-pro/TinyASR-RU-IT/resolve/main/en-ru-uk.tzf.gz";
 
@@ -80,9 +84,11 @@ public final class TinyAsrModelManager {
             new LanguagePreset("ru_en", "RU + EN", "~36 МБ · 1 пакет", new String[]{"ru", "en"}, "en-ru-uk"),
             new LanguagePreset("ru_it", "RU + IT (EN/UK)", "~32 МБ · IT-термины", new String[]{"ru", "en", "uk"}, PACK_ID_RU_IT),
             new LanguagePreset("ru_en_uk", "RU + EN + UK", "~36 МБ · 1 пакет", new String[]{"ru", "en", "uk"}, "en-ru-uk"),
-            new LanguagePreset("ru_kk", "RU + KK", "Русский + Казахский (~76 МБ)", new String[]{"ru", "kk"}),
+            new LanguagePreset("ru_kk", "RU + KK", "~36 МБ · 1 пакет", new String[]{"ru", "kk"}, "ru-kk"),
+            new LanguagePreset("ru_kk_digits", "RU + KK (цифры)", "~36 МБ · цифры цифрами", new String[]{"ru", "kk"}, "ru-kk-digits"),
             new LanguagePreset("ru_ky", "RU + KY", "~36 МБ · 1 пакет", new String[]{"ru", "ky"}, "ru-ky"),
             new LanguagePreset("ru_en_ky", "RU + EN + KY", "RU + EN + Кыргызский (~76 МБ)", new String[]{"ru", "en", "ky"}),
+            new LanguagePreset("kk_ky", "KK + KY", "~36 МБ · 1 пакет", new String[]{"kk", "ky"}, "kk-ky"),
             new LanguagePreset("ru_uz", "RU + UZ", "~36 МБ · 1 пакет", new String[]{"ru", "uz-Latn"}, "ru-uz")
     };
 
@@ -161,6 +167,14 @@ public final class TinyAsrModelManager {
             new ModelPack("kk-ky", "Қазақша / Кыргызча (~36 МБ)",
                     new String[]{"kk", "ky"},
                     new String[]{"Қазақша (kk)", "Кыргызча (ky)"}),
+            new ModelPack("ru-kk", "Русский / Қазақша (~36 МБ · v5 Hybrid)",
+                    new String[]{"ru", "kk"},
+                    new String[]{"Русский (ru)", "Қазақша (kk)"},
+                    RU_KK_PACK_URL),
+            new ModelPack("ru-kk-digits", "Русский / Қазақша · цифры (~36 МБ · v3)",
+                    new String[]{"ru", "kk"},
+                    new String[]{"Русский (ru)", "Қазақша (kk)"},
+                    RU_KK_DIGITS_PACK_URL),
             new ModelPack("uz", "Oʻzbekcha (~33 МБ)",
                     new String[]{"uz-Latn", "uz-Cyrl"},
                     new String[]{"Oʻzbekcha Latin (uz-Latn)", "Ўзбекча Кирилл (uz-Cyrl)"}),
@@ -184,8 +198,105 @@ public final class TinyAsrModelManager {
                     new String[]{"العربية (ar)"}),
             new ModelPack("he", "עברית (~36 МБ)",
                     new String[]{"he"},
-                    new String[]{"עברית (he)"})
+                    new String[]{"עברית (he)"}),
+            new ModelPack("nl-sv-no-da-is-af", "Nederlands / Svenska / Norsk / Dansk / Íslenska / Afrikaans (~36 МБ)",
+                    new String[]{"nl", "sv", "no-Bokmål", "no-Nynorsk", "da", "is", "af"},
+                    new String[]{"Nederlands (nl)", "Svenska (sv)", "Norsk Bokmål (no)", "Norsk Nynorsk (nn)", "Dansk (da)", "Íslenska (is)", "Afrikaans (af)"}),
+            new ModelPack("ro-sq", "Română / Shqip (~35 МБ)",
+                    new String[]{"ro", "sq"},
+                    new String[]{"Română (ro)", "Shqip (sq)"}),
+            new ModelPack("hu-fi-et", "Magyar / Suomi / Eesti (~36 МБ)",
+                    new String[]{"hu", "fi", "et"},
+                    new String[]{"Magyar (hu)", "Suomi (fi)", "Eesti (et)"}),
+            new ModelPack("el", "Ελληνικά (~34 МБ)",
+                    new String[]{"el"},
+                    new String[]{"Ελληνικά (el)"}),
+            new ModelPack("bg-sr-hr-bs-sl-mk", "Български / Српски / Hrvatski / Bosanski / Slovenščina / Македонски (~35 МБ)",
+                    new String[]{"bg", "sr", "hr", "bs", "sl", "mk"},
+                    new String[]{"Български (bg)", "Српски (sr)", "Hrvatski (hr)", "Bosanski (bs)", "Slovenščina (sl)", "Македонски (mk)"}),
+            new ModelPack("lt-lv", "Lietuvių / Latviešu (~35 МБ)",
+                    new String[]{"lt", "lv"},
+                    new String[]{"Lietuvių (lt)", "Latviešu (lv)"}),
+            new ModelPack("hi-mr-ur", "हिन्दी / मराठी / اردو (~30 МБ)",
+                    new String[]{"hi", "mr", "ur"},
+                    new String[]{"हिन्दी (hi)", "मराठी (mr)", "اردو (ur)"}),
+            new ModelPack("bn", "বাংলা (~34 МБ)",
+                    new String[]{"bn"},
+                    new String[]{"বাংলা (bn)"}),
+            new ModelPack("gu-bn-pa-si-or-as", "ગુજરાતી / ਪੰਜਾਬੀ / සිංහල / ଓଡ଼ିଆ / অসমীয়া (~36 МБ)",
+                    new String[]{"gu", "pa", "si", "or", "as"},
+                    new String[]{"ગુજરાતી (gu)", "ਪੰਜਾਬੀ (pa)", "සිංහල (si)", "ଓଡ଼ିଆ (or)", "অসমীয়া (as)"}),
+            new ModelPack("ta-te-kn-ml", "தமிழ் / తెలుగు / ಕನ್ನಡ / മലയാളം (~37 МБ)",
+                    new String[]{"ta", "te", "kn", "ml"},
+                    new String[]{"தமிழ் (ta)", "తెలుగు (te)", "ಕನ್ನಡ (kn)", "മലയാളം (ml)"}),
+            new ModelPack("yue", "粵語 (~38 МБ)",
+                    new String[]{"yue"},
+                    new String[]{"粵語 (yue)"}),
+            new ModelPack("fa", "فارسی (~34 МБ)",
+                    new String[]{"fa"},
+                    new String[]{"فارسی (fa)"}),
+            new ModelPack("am", "አማርኛ (~35 МБ)",
+                    new String[]{"am"},
+                    new String[]{"አማርኛ (am)"}),
+            new ModelPack("ku", "Kurdî / کوردی (~35 МБ)",
+                    new String[]{"ku-Kurmanji", "ku-Sorani"},
+                    new String[]{"Kurdî Kurmanji (ku)", "کوردی Sorani (ckb)"}),
+            new ModelPack("id-ms", "Bahasa Indonesia / Melayu (~30 МБ)",
+                    new String[]{"id", "ms"},
+                    new String[]{"Bahasa Indonesia (id)", "Bahasa Melayu (ms)"}),
+            new ModelPack("vi", "Tiếng Việt (~35 МБ)",
+                    new String[]{"vi"},
+                    new String[]{"Tiếng Việt (vi)"}),
+            new ModelPack("th-lo", "ไทย / ລາວ (~35 МБ)",
+                    new String[]{"th", "lo"},
+                    new String[]{"ไทย (th)", "ລາວ (lo)"}),
+            new ModelPack("my", "မြန်မာ (~34 МБ)",
+                    new String[]{"my"},
+                    new String[]{"မြန်မာ (my)"}),
+            new ModelPack("en-km", "ខ្មែរ (~29 МБ)",
+                    new String[]{"km"},
+                    new String[]{"ខ្មែរ (km)"}),
+            new ModelPack("tg", "Тоҷикӣ (~35 МБ)",
+                    new String[]{"tg"},
+                    new String[]{"Тоҷикӣ (tg)"}),
+            new ModelPack("tk", "Türkmençe (~35 МБ)",
+                    new String[]{"tk"},
+                    new String[]{"Türkmençe (tk)"}),
+            new ModelPack("mn", "Монгол (~35 МБ)",
+                    new String[]{"mn"},
+                    new String[]{"Монгол (mn)"}),
+            new ModelPack("tt-ba", "Татарча / Башҡортса (~36 МБ)",
+                    new String[]{"tt", "ba"},
+                    new String[]{"Татарча (tt)", "Башҡортса (ba)"})
     };
+
+    /** Coarse region bucket ("cis", "europe", "asia", "mideast", "other") used by the language filter chips. */
+    public static String regionForLanguage(String code) {
+        if (code == null) return "other";
+        String low = code.trim().toLowerCase(Locale.US);
+        int dash = low.indexOf('-');
+        String base = dash > 0 ? low.substring(0, dash) : low;
+        switch (base) {
+            case "ru": case "uk": case "be": case "kk": case "ky": case "uz":
+            case "tg": case "tk": case "tt": case "ba": case "ka": case "hy": case "az":
+                return "cis";
+            case "en": case "fr": case "de": case "es": case "it": case "pt": case "pl":
+            case "cs": case "sk": case "nl": case "sv": case "no": case "da": case "is":
+            case "af": case "ro": case "sq": case "hu": case "fi": case "et": case "el":
+            case "bg": case "sr": case "hr": case "bs": case "sl": case "mk": case "lt":
+            case "lv":
+                return "europe";
+            case "zh": case "ja": case "ko": case "yue": case "hi": case "mr": case "ur":
+            case "bn": case "gu": case "pa": case "si": case "or": case "as": case "ta":
+            case "te": case "kn": case "ml": case "id": case "ms": case "vi": case "th":
+            case "lo": case "my": case "km": case "mn":
+                return "asia";
+            case "ar": case "he": case "fa": case "am": case "ku": case "tr":
+                return "mideast";
+            default:
+                return "other";
+        }
+    }
 
     private TinyAsrModelManager() {}
 
