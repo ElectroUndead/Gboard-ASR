@@ -1027,7 +1027,7 @@ public final class VoiceSettingsActivity extends Activity {
                         }
                     }
                 }
-                if (matches && presets[i].preferredPackId != null) {
+                if (matches) {
                     String curPref = (preferredPackRef[0] == null || preferredPackRef[0].isEmpty())
                             ? "en-ru-uk" : preferredPackRef[0];
                     if (TinyAsrModelManager.PACK_ID_RU_IT.equals(presets[i].preferredPackId)) {
@@ -1035,9 +1035,14 @@ public final class VoiceSettingsActivity extends Activity {
                     } else if ("en-ru-uk".equals(presets[i].preferredPackId)) {
                         matches = !TinyAsrModelManager.PACK_ID_RU_IT.equals(curPref);
                     } else if ("ru-kk".equals(presets[i].preferredPackId)) {
-                        matches = !"ru-kk-digits".equals(curPref);
+                        matches = "ru-kk".equals(curPref);
                     } else if ("ru-kk-digits".equals(presets[i].preferredPackId)) {
                         matches = "ru-kk-digits".equals(curPref);
+                    } else if (presets[i].preferredPackId == null) {
+                        // Stock preset: highlighted only while no author pack is the active preference
+                        matches = !TinyAsrModelManager.isCustomPackId(curPref);
+                    } else {
+                        matches = presets[i].preferredPackId.equals(curPref);
                     }
                 }
                 chip.setTextColor(matches ? colorAccent : colorTextPrimary);
@@ -1103,13 +1108,27 @@ public final class VoiceSettingsActivity extends Activity {
             if (langFilterRef[0] != null) langFilterRef[0].run();
         };
 
-        // 2-column grid of quick preset chips
-        for (int i = 0; i < presets.length; i += 2) {
+        // Two groups: stock Telegram packs first (default), then author/community packs
+        for (int g = 0; g < 2; g++) {
+        final java.util.List<Integer> groupIds = new ArrayList<>();
+        for (int pi = 0; pi < presets.length; pi++) {
+            if (presets[pi].isAuthor() == (g == 1)) groupIds.add(pi);
+        }
+        if (groupIds.isEmpty()) continue;
+        TextView groupHdr = new TextView(this);
+        groupHdr.setText(g == 0 ? "Стандартные (Telegram TinyASR)" : "Авторские пакеты (ElectroUndead · alesha-pro)");
+        groupHdr.setTextColor(g == 0 ? colorTextPrimary : colorAccent);
+        groupHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        groupHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        groupHdr.setPadding(0, g == 0 ? 0 : dp(6), 0, dp(4));
+        content.addView(groupHdr);
+        for (int i = 0; i < groupIds.size(); i += 2) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int c = 0; c < 2; c++) {
-                int idx = i + c;
-                if (idx < presets.length) {
+                int pos = i + c;
+                if (pos < groupIds.size()) {
+                    final int idx = groupIds.get(pos);
                     final TinyAsrModelManager.LanguagePreset preset = presets[idx];
                     TextView chip = new TextView(this);
                     chip.setText(preset.label);
@@ -1124,7 +1143,7 @@ public final class VoiceSettingsActivity extends Activity {
                         for (String code : preset.languages) selected.add(code);
                         if (preset.preferredPackId != null) {
                             preferredPackRef[0] = preset.preferredPackId;
-                        } else if (TinyAsrModelManager.PACK_ID_RU_IT.equals(preferredPackRef[0])) {
+                        } else {
                             preferredPackRef[0] = "en-ru-uk";
                         }
                         refreshDialogState.run();
@@ -1142,6 +1161,7 @@ public final class VoiceSettingsActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rlp.bottomMargin = dp(6);
             content.addView(row, rlp);
+        }
         }
 
         TextView langsHdr = new TextView(this);

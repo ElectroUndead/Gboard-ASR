@@ -75,7 +75,7 @@ public class TinyAsrLidTest {
                 ruKyPack.downloadUrl);
 
         java.util.List<TinyAsrModelManager.ModelPack> reqPacks =
-                TinyAsrModelManager.resolveRequiredPacksForLanguages(ruKy);
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(ruKy, "ru-ky");
         assertEquals(1, reqPacks.size());
         assertEquals("ru-ky", reqPacks.get(0).id);
 
@@ -90,7 +90,7 @@ public class TinyAsrLidTest {
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "en", "ky"));
         assertEquals(2, reqRuEnKy.size());
         assertEquals("en-ru-uk", reqRuEnKy.get(0).id);
-        assertEquals("ru-ky", reqRuEnKy.get(1).id);
+        assertEquals("kk-ky", reqRuEnKy.get(1).id);
 
         // Single-pack KK + KY stays on kk-ky, while RU + KK now resolves to the single custom ru-kk pack
         java.util.List<TinyAsrModelManager.ModelPack> reqKkKy =
@@ -100,10 +100,16 @@ public class TinyAsrLidTest {
 
         java.util.List<TinyAsrModelManager.ModelPack> reqRuKk =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "kk"));
-        assertEquals(1, reqRuKk.size());
-        assertEquals("ru-kk", reqRuKk.get(0).id);
+        assertEquals(2, reqRuKk.size()); // stock packs by default
+        assertEquals("en-ru-uk", reqRuKk.get(0).id);
+        assertEquals("kk-ky", reqRuKk.get(1).id);
+
+        java.util.List<TinyAsrModelManager.ModelPack> reqRuKkAuthor =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "kk"), "ru-kk");
+        assertEquals(1, reqRuKkAuthor.size());
+        assertEquals("ru-kk", reqRuKkAuthor.get(0).id);
         assertEquals("https://huggingface.co/ElectroUndead/TinyASR-ru-kk/resolve/main/models/ru-kk.tzf.gz",
-                reqRuKk.get(0).downloadUrl);
+                reqRuKkAuthor.get(0).downloadUrl);
 
         java.util.List<TinyAsrModelManager.ModelPack> reqRuKkDigits =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(
@@ -141,8 +147,9 @@ public class TinyAsrLidTest {
         java.util.List<TinyAsrModelManager.ModelPack> reqRuItPlusKk =
                 TinyAsrModelManager.resolveRequiredPacksForLanguages(
                         java.util.Arrays.asList("ru", "kk"), TinyAsrModelManager.PACK_ID_RU_IT);
-        assertEquals(1, reqRuItPlusKk.size());
-        assertEquals("ru-kk", reqRuItPlusKk.get(0).id);
+        assertEquals(2, reqRuItPlusKk.size());
+        assertEquals("en-ru-uk-it", reqRuItPlusKk.get(0).id);
+        assertEquals("kk-ky", reqRuItPlusKk.get(1).id);
 
         // Preset RU + UZ resolves cleanly to the single custom ElectroUndead/TinyASR-ru-uz pack (~36 MB)
         // while normalizing uz-Latn -> uz for tinylid.bin and preserving official uz for uz-Cyrl
@@ -155,7 +162,7 @@ public class TinyAsrLidTest {
 
         java.util.List<String> ruUz = java.util.Arrays.asList("ru", "uz-Latn");
         java.util.List<TinyAsrModelManager.ModelPack> reqUz =
-                TinyAsrModelManager.resolveRequiredPacksForLanguages(ruUz);
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(ruUz, "ru-uz");
         assertEquals(1, reqUz.size());
         assertEquals("ru-uz", reqUz.get(0).id);
         assertArrayEquals(new String[]{"ru", "uz"},
@@ -278,6 +285,35 @@ public class TinyAsrLidTest {
         assertEquals("asia", TinyAsrModelManager.regionForLanguage("zh-Hans"));
         assertEquals("mideast", TinyAsrModelManager.regionForLanguage("ku-Kurmanji"));
         assertEquals("other", TinyAsrModelManager.regionForLanguage(null));
+
+        // Stock-by-default: author packs never auto-resolve and catalog rows always point at stock packs
+        for (TinyAsrModelManager.CatalogLanguage l : langs) {
+            assertFalse("Catalog row " + l.code + " must use a stock pack", TinyAsrModelManager.isCustomPackId(l.packId));
+        }
+        for (String id : new String[]{"ru-ky", "ru-uz", "ru-kk", "ru-kk-digits", "en-ru-uk-it"}) {
+            assertTrue(id, TinyAsrModelManager.isCustomPackId(id));
+        }
+        assertFalse(TinyAsrModelManager.isCustomPackId("kk-ky"));
+        assertFalse(TinyAsrModelManager.isCustomPackId("en-ru-uk"));
+        assertFalse(TinyAsrModelManager.isCustomPackId(null));
+
+        java.util.List<TinyAsrModelManager.ModelPack> stockRuKy =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "ky"));
+        assertEquals(2, stockRuKy.size());
+        assertEquals("en-ru-uk", stockRuKy.get(0).id);
+        assertEquals("kk-ky", stockRuKy.get(1).id);
+
+        java.util.List<TinyAsrModelManager.ModelPack> stockRuUz =
+                TinyAsrModelManager.resolveRequiredPacksForLanguages(java.util.Arrays.asList("ru", "uz-Latn"));
+        assertEquals(2, stockRuUz.size());
+        assertEquals("en-ru-uk", stockRuUz.get(0).id);
+        assertEquals("uz", stockRuUz.get(1).id);
+
+        int authorPresets = 0;
+        for (TinyAsrModelManager.LanguagePreset p : TinyAsrModelManager.LANGUAGE_PRESETS) {
+            if (p.isAuthor()) authorPresets++;
+        }
+        assertEquals(5, authorPresets); // RU+IT, RU+KK, RU+KK (digits), RU+KY, RU+UZ
     }
 
     @Test
