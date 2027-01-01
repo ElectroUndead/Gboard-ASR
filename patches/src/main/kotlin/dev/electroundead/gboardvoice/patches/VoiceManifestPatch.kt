@@ -54,8 +54,8 @@ private fun ensureTtsResources(context: ResourcePatchContext) = with(context) {
     runCatching { decode(VALUES_RU_STRINGS_PATH) }
 
     document(VALUES_STRINGS_PATH).use { doc ->
-        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Read aloud")
-        upsertStringResource(doc, TTS_TILE_LABEL_RES, "Read clipboard")
+        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Read (Gboard)")
+        upsertStringResource(doc, TTS_TILE_LABEL_RES, "Read (Gboard)")
         upsertStringResource(doc, TTS_ACCESSIBILITY_LABEL_RES, "Gboard ASR — Screen Reader TTS")
         upsertStringResource(
             doc,
@@ -71,8 +71,8 @@ private fun ensureTtsResources(context: ResourcePatchContext) = with(context) {
         ruFile.writeText(EMPTY_RESOURCES_XML, Charsets.UTF_8)
     }
     document(VALUES_RU_STRINGS_PATH).use { doc ->
-        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Озвучить")
-        upsertStringResource(doc, TTS_TILE_LABEL_RES, "Озвучить буфер")
+        upsertStringResource(doc, TTS_PROCESS_TEXT_LABEL_RES, "\uD83D\uDD0A Озвучить (Gboard)")
+        upsertStringResource(doc, TTS_TILE_LABEL_RES, "Озвучить (Gboard)")
         upsertStringResource(doc, TTS_ACCESSIBILITY_LABEL_RES, "Gboard ASR — Озвучка с экрана")
         upsertStringResource(
             doc,
