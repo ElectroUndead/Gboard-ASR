@@ -390,7 +390,7 @@ final class VoicePanelIndicator {
                 float ix = boxRect.right - 15f * d;
                 drawMiniPlayPauseGlyph(canvas, ix, cy, 9.5f * d, withAlpha(fgCol, 155), pausedState);
             } else {
-                String hint = pausedState ? "старт" : "пауза";
+                String hint = pausedState ? VoiceI18n.tr("старт", "start") : VoiceI18n.tr("пауза", "pause");
                 textPaint.setTextSize(10f * d);
                 textPaint.setColor(withAlpha(pausedState ? pausedCol : fgCol, pausedState ? 225 : 135));
                 textPaint.setTextAlign(Paint.Align.RIGHT);
@@ -406,7 +406,7 @@ final class VoicePanelIndicator {
             if (showWaveform && waveRight - waveLeft >= 48f * d) {
                 drawEdgeFadedBars(canvas, waveLeft, waveRight, cy, h * 0.56f, liveCol, 16, pausedState);
             } else if (!showWaveform && waveRight - waveLeft >= 44f * d) {
-                String lbl = pausedState ? "На паузе" : "Слушаю…";
+                String lbl = pausedState ? VoiceI18n.tr("На паузе", "Paused") : VoiceI18n.tr("Слушаю…", "Listening…");
                 textPaint.setTextSize(11f * d);
                 textPaint.setColor(withAlpha(fgCol, 200));
                 textPaint.setTextAlign(Paint.Align.CENTER);
@@ -444,7 +444,7 @@ final class VoicePanelIndicator {
             boolean ultraNarrow = w < 215f * d;
             float leftEnd = dotX + 10f * d;
             if (!ultraNarrow) {
-                String tag = pausedState ? "Пауза" : "Запись";
+                String tag = pausedState ? VoiceI18n.tr("Пауза", "Pause") : VoiceI18n.tr("Запись", "Rec");
                 textPaint.setTextSize(10.8f * d);
                 textPaint.setColor(dark ? 0xFFF4F4F5 : 0xFF18181B);
                 textPaint.setTextAlign(Paint.Align.LEFT);
@@ -471,7 +471,7 @@ final class VoicePanelIndicator {
                 int barCol = dark ? 0xFFE4E4E7 : 0xFF27272A;
                 drawEdgeFadedBars(canvas, leftEnd, waveRight, cy, h * 0.52f, barCol, 12, pausedState);
             } else if (!showWaveform && waveRight - leftEnd >= 44f * d) {
-                String lbl = pausedState ? "На паузе" : "Слушаю…";
+                String lbl = pausedState ? VoiceI18n.tr("На паузе", "Paused") : VoiceI18n.tr("Слушаю…", "Listening…");
                 textPaint.setTextSize(10.5f * d);
                 textPaint.setColor(withAlpha(fgCol, 175));
                 textPaint.setTextAlign(Paint.Align.CENTER);
@@ -488,7 +488,7 @@ final class VoicePanelIndicator {
             if (showWaveform && w - 2 * pad >= 56f * d) {
                 drawEdgeFadedBars(canvas, pad, w - pad, cy, h * 0.68f, waveCol, 16, pausedState);
             } else {
-                String lbl = pausedState ? "На паузе · нажмите" : "Слушаю…";
+                String lbl = pausedState ? VoiceI18n.tr("На паузе · нажмите", "Paused · tap") : VoiceI18n.tr("Слушаю…", "Listening…");
                 textPaint.setTextSize(11.5f * d);
                 textPaint.setColor(fgCol);
                 textPaint.setTextAlign(Paint.Align.CENTER);
