@@ -4,7 +4,7 @@
 
 # Gboard ASR
 
-**Офлайн и облачный голосовой ввод (GigaAM, TinyASR, ElevenLabs, Deepgram, Groq) + словарь Яндекса (YDIC) + все патчи GboardSamsung**
+**Офлайн и облачный голосовой ввод (GigaAM, TinyASR, ElevenLabs, Deepgram, Groq) + офлайн-озвучка TTS (RuVoice/Silero v5, Piper) + словарь Яндекса (YDIC) + все патчи GboardSamsung**
 
 [English](README.md) · **Русский**
 
@@ -22,7 +22,7 @@
 
 ---
 
-**Gboard ASR** это набор Morphe патчей для Gboard (`18.8.3`, `arm64-v8a`), который добавляет быстрое офлайн и облачное распознавание речи, внешний офлайн словарь YDIC и полный набор доработок `GboardSamsung` в стиле Samsung One UI и Keys Cafe. Работает без root прав.
+**Gboard ASR** — это набор Morphe-патчей для Gboard (`18.8.3`, `arm64-v8a`), который добавляет быстрое офлайн и облачное распознавание речи (ASR), встроенную офлайн-озвучку текста (TTS), внешний офлайн-словарь YDIC и полный набор доработок `GboardSamsung` в стиле Samsung One UI и Keys Cafe. Работает без root-прав.
 
 ## Установка через Morphe Manager
 
@@ -42,13 +42,14 @@ https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.j
 
 | Режим сборки | Имя пакета | Как устанавливается |
 | :--- | :--- | :--- |
-| **Клон (с патчем Package Rename)** | `gboardasr.com.google.android.inputmethod.latin` | Ставится рядом с обычным Gboard как отдельная клавиатура **Gboard ASR**. |
-| **Standalone (без Package Rename)** | `com.google.android.inputmethod.latin` | Сохраняет штатное имя пакета (требует предварительного удаления обычного Gboard). |
+| **Клон (`Package Rename`)** | `gboardsamsung.com.google.android.inputmethod.latin` | Ставится рядом с обычным Gboard как отдельная клавиатура (по умолчанию с патчами GboardSamsung). |
+| **Standalone-клон (`Standalone Package Rename`)** | `gboardasr.com.google.android.inputmethod.latin` | Ставится рядом с обычным Gboard без патчей GboardSamsung. |
+| **Поверх стока (без патча переименования)** | `com.google.android.inputmethod.latin` | Сохраняет штатное имя пакета (требует предварительного удаления обычного Gboard). |
 
 ### Модульный конструктор патчей Gboard ASR (добавлено поверх GboardSamsung)
 
 Все патчи Gboard ASR разделены на независимые модули и не зависят от патчей GboardSamsung, поэтому их можно комбинировать как угодно или ставить прямо на чистый Gboard:
-- **`GigaAM-Dev & Cloud Voice`**: офлайн и облачный голосовой ввод; опция `offline_engines` позволяет выбрать, какие движки вшить в APK (`GigaAM + TinyASR`, только `GigaAM`, только `TinyASR` или `Cloud only` без нативных `.so`).
+- **`GigaAM-Dev & Cloud Voice`**: офлайн и облачный голосовой ввод (ASR) + встроенная офлайн-озвучка TTS (RuVoice/Silero v5 и Sherpa-ONNX Piper); опция `offline_engines` позволяет выбрать, какие ASR-движки вшить в APK (`GigaAM + TinyASR`, только `GigaAM`, только `TinyASR` или `Cloud only` без нативных ASR `.so`).
 - **`Voice Spacebar Trigger`**: диктовка удержанием правого края пробела и скрытие штатного микрофона в шапке.
 - **`External YDIC Dictionary`**: офлайн словарь `.ydic` с подсказками и автозаменой (работает независимо от голоса).
 - **`Per-app keyboard language`**: автоматическое переключение на выбранный язык клавиатуры отдельно для каждого приложения.
@@ -70,8 +71,15 @@ https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.j
   - `Q8_0` (~795 МБ): максимальная точность, подходит для телефонов с 12+ ГБ ОЗУ.
   - Языки: автоопределение, русский, английский, казахский, кыргызский, узбекский, белорусский, таджикский, туркменский, азербайджанский, армянский, грузинский, башкирский, татарский, немецкий, французский, испанский, итальянский, нидерландский, польский, португальский, румынский.
 - **GigaAM-Dev и GigaAM-Dev 10K (GGUF):** офлайн модели под русский язык на базе `transcribe.cpp`.
-- **TinyASR (~32 МБ):** очень лёгкий и быстрый офлайн движок с выводом текста прямо во время речи. Есть 14 языковых пакетов (RU/EN/UK, UZ латиница и кириллица, KK/KY, TR/AZ и другие).
+- **TinyASR (~32–36 МБ):** очень лёгкий и быстрый офлайн-движок (`dkaraush/tinyasr@82df8aa`) со стримингом текста, **41 языковым пакетом** (**36 официальных** из `TelegramMessenger/TinyASR` по умолчанию + **5 авторских** в отдельной группе: `RU + IT v2` от `alesha-pro`, `RU + KK`, `RU + KK (цифры)`, `RU + KY` и `RU + UZ` от `ElectroUndead` с улучшенной пунктуацией и заглавными), поиском, фильтрами по регионам и кэшированием каталога.
 - **Общая папка `/sdcard/GigaAM`:** скачанные модели сохраняются на телефоне и не пропадают при переустановке или обновлении клавиатуры.
+
+### Офлайн-озвучивание текста (TTS) и чтение экрана
+Встроенный синтез речи со скачиванием голосов по запросу и фоновым воспроизведением:
+- **RuVoice (Silero TTS v5, 48 кГц):** 5 естественных русских голосов (`Ксения`, `Бая`, `Ксения 2`, `Айдар`, `Евгений`) с расстановкой ударений и восстановлением «ё» на встроенном ONNX Runtime.
+- **Sherpa-ONNX (Piper VITS INT8):** 7 голосовых пакетов для русского (`Ирина`, `Дмитрий`, `Руслан`, `Денис`), украинского (`uk_multi`, 3 голоса) и английского (`Lessac`, `Amy`).
+- **Системная интеграция:** выбор в качестве системного TTS-движка Android, пункт **`Озвучить (Gboard)`** в меню выделенного текста и плитка быстрых настроек шторки, автостоп по `AudioFocus` и плитки панели инструментов (**«Озвучить»**, **«TTS Studio»**, **«Gboard Patches»**) с быстрым Material 3 меню.
+- **Чтение длинных страниц и фон:** foreground-сервис `mediaPlayback` с `WakeLock` и чтение экрана по запросу через Спецвозможности (без фонового логирования событий; до `150 000` символов / `8 000` узлов; экспорт в `.m4a` до `25 000` символов).
 
 ### Облачные провайдеры (по своим API ключам)
 - **ElevenLabs Scribe v2**, **Deepgram Nova-3** и **Groq Whisper v3 Turbo**.
@@ -79,11 +87,11 @@ https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.j
 - В любой момент можно переключиться обратно на штатный голос Google.
 
 ### Управление диктовкой и удобства
-- **Два режима диктовки:** **По кнопке «Готово»** (удобнее для крупной `Multilingual v2` и облачных сервисов) и **Стриминг** (текст печатается по ходу речи: `-> В поле` без дублирования фраз или `-> В окно` предпросмотра).
+- **Два режима диктовки:** **По кнопке «Готово»** (удобнее для крупной `Multilingual v2` и облачных сервисов) и **Стриминг** (текст печатается по ходу речи: `-> В поле` без дублирования фраз или `-> В окно` предпросмотра); таймер модалки синхронизирован с цветом активной темы.
 - **Чувствительность микрофона (`Высокая` / `Авто` / `Низкая`):** адаптивный детектор речи и безопасное усиление для тихих микрофонов (тишину не усиливает, чтобы модели не додумывали слова).
 - **Диктовка по правому краю пробела:** зажмите правую часть пробела и говорите, отпустите, и текст сразу вставится.
 - **Плитка GigaAM в панели инструментов:** короткое нажатие открывает полные настройки, удержание открывает быстрое меню смены режима и движка.
-- Можно скрыть стандартный значок микрофона в шапке, включить автокопирование каждой фразы в буфер обмена, смотреть историю диктовок и сохранять все настройки и ключи в JSON файл.
+- Можно скрыть стандартный значок микрофона в шапке, включить автокопирование каждой фразы в буфер обмена, смотреть историю диктовок, сохранять все настройки и ключи в JSON-файл и полностью сбрасывать настройки мода в один тап (скачанные модели сохраняются).
 - Вырезаны назойливые промо баннеры и телеметрия внутри Gboard.
 
 ### Внешний офлайн словарь Яндекса (YDIC)
@@ -132,5 +140,6 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-apk.ps1
 ## Благодарности и лицензия
 
 - Основано на проектах [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) и [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches).
-- Офлайн модели речи работают на базе [GigaAM](https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf), `transcribe.cpp` и [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR).
+- Офлайн-модели речи работают на базе [GigaAM](https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf), `transcribe.cpp`, [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), [alesha-pro/TinyASR-RU-IT](https://huggingface.co/alesha-pro/TinyASR-RU-IT) и пакетов [ElectroUndead TinyASR](https://huggingface.co/ElectroUndead) (`ru-kk`, `ru-ky`, `ru-uz`).
+- Офлайн-TTS работает на базе **Silero TTS v5 (RuVoice)**, [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Piper VITS INT8) и ONNX Runtime.
 - Распространяется по лицензии [GPL-3.0](LICENSE).

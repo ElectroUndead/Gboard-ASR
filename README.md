@@ -4,7 +4,7 @@
 
 # Gboard ASR
 
-**Offline & Cloud Speech Recognition (GigaAM, TinyASR, ElevenLabs, Deepgram, Groq) + Offline YDIC Dictionary + All GboardSamsung Patches**
+**Offline & Cloud ASR (GigaAM, TinyASR, ElevenLabs, Deepgram, Groq) + Offline TTS (RuVoice/Silero v5, Piper) + Offline YDIC Dictionary + All GboardSamsung Patches**
 
 **English** · [Русский](README.ru.md)
 
@@ -22,7 +22,7 @@
 
 ---
 
-**Gboard ASR** is a Morphe patch bundle for Gboard (`18.8.3`, `arm64-v8a`) that adds fast offline and cloud speech recognition, an external offline YDIC dictionary, and the full set of `GboardSamsung` patches in the style of Samsung One UI and Keys Cafe. No root required.
+**Gboard ASR** is a Morphe patch bundle for Gboard (`18.8.3`, `arm64-v8a`) that adds fast offline and cloud speech recognition (ASR), built-in offline text-to-speech (TTS), an external offline YDIC dictionary, and the full set of `GboardSamsung` patches in the style of Samsung One UI and Keys Cafe. No root required.
 
 ## Installation via Morphe Manager
 
@@ -42,13 +42,14 @@ Precompiled `.mpp` patch bundles are attached to every [GitHub Release](https://
 
 | Patch Mode | Package Name | Behavior |
 | :--- | :--- | :--- |
-| **Clone (with Package Rename)** | `gboardasr.com.google.android.inputmethod.latin` | Installs alongside stock Gboard as a separate **Gboard ASR** keyboard. |
-| **Standalone (without Package Rename)** | `com.google.android.inputmethod.latin` | Patches the original package name (requires uninstalling stock Gboard first). |
+| **Clone (`Package Rename`)** | `gboardsamsung.com.google.android.inputmethod.latin` | Installs alongside stock Gboard as a separate keyboard (default with GboardSamsung patches). |
+| **Standalone Clone (`Standalone Package Rename`)** | `gboardasr.com.google.android.inputmethod.latin` | Installs alongside stock Gboard without GboardSamsung patches. |
+| **In-place (no rename patch)** | `com.google.android.inputmethod.latin` | Patches the original package name (requires uninstalling stock Gboard first). |
 
 ### Modular Gboard ASR Patches (Added on Top of GboardSamsung)
 
 All Gboard ASR patches are independent and version-agnostic, so you can combine them with GboardSamsung patches or apply them directly onto stock Gboard:
-- **`GigaAM-Dev & Cloud Voice`**: offline and cloud speech recognition; includes the `offline_engines` option (`GigaAM + TinyASR`, `GigaAM only`, `TinyASR only`, or `Cloud only` with zero `.so` overhead).
+- **`GigaAM-Dev & Cloud Voice`**: offline/cloud speech recognition (ASR) and built-in offline TTS (RuVoice/Silero v5 + Sherpa-ONNX Piper); includes the `offline_engines` option (`GigaAM + TinyASR`, `GigaAM only`, `TinyASR only`, or `Cloud only` with zero ASR `.so` overhead).
 - **`Voice Spacebar Trigger`**: right-edge spacebar push-to-talk and option to hide the header microphone.
 - **`External YDIC Dictionary`**: offline `.ydic` suggestion strip and autocorrect (works independently of Voice).
 - **`Per-app keyboard language`**: automatically switches to your chosen keyboard language per app.
@@ -70,8 +71,15 @@ Models are downloaded on demand inside keyboard settings so the APK stays lightw
   - `Q8_0` (~795 MB): maximum accuracy for devices with 12+ GB RAM.
   - Languages: auto-detect, `ru`, `en`, `kk`, `ky`, `uz`, `be`, `tg`, `tk`, `az`, `hy`, `ka`, `ba`, `tt`, `de`, `fr`, `es`, `it`, `nl`, `pl`, `pt`, `ro`.
 - **GigaAM-Dev & GigaAM-Dev 10K (GGUF):** Russian offline models via `transcribe.cpp`.
-- **TinyASR (~32 MB):** ultra-light offline engine with live streaming and 14 language packs (`en-ru-uk`, `uz`, `kk-ky`, `tr-az`, and more).
+- **TinyASR (~32–36 MB):** ultra-light offline engine (`dkaraush/tinyasr@82df8aa`) with live streaming, **41 language packs** (**36 official** `TelegramMessenger/TinyASR` packs selected by default + **5 author packs** grouped separately: `RU + IT v2` by `alesha-pro`, `RU + KK`, `RU + KK (digits)`, `RU + KY`, and `RU + UZ` by `ElectroUndead` with improved punctuation/capitalization), live search, region filters, and instant startup caching.
 - **Shared folder `/sdcard/GigaAM`:** keep downloaded models across reinstalls and updates.
+
+### Offline Text-to-Speech (TTS) & Screen Reader
+Built-in offline speech synthesis with on-demand voice downloads and background playback:
+- **RuVoice (Silero TTS v5, 48 kHz):** 5 natural Russian voices (`Xenia`, `Baya`, `Kseniya`, `Aidar`, `Eugene`) with n-gram stress and `ё` restoration on bundled ONNX Runtime.
+- **Sherpa-ONNX (Piper VITS INT8):** 7 voice packs across Russian (`Irina`, `Dmitri`, `Ruslan`, `Denis`), Ukrainian (`uk_multi`, 3 voices), and English (`Lessac`, `Amy`).
+- **System-wide integration:** selectable Android system TTS service, `Read aloud (Gboard)` / `Озвучить (Gboard)` context-menu action and Quick Settings tile, AudioFocus auto-stop, and toolbar tiles (**Read aloud**, **TTS Studio**, **Gboard Patches**) with an inline Material 3 quick menu.
+- **Full-page & background playback:** `mediaPlayback` foreground service with wake lock and on-demand Accessibility screen reader (no background event logging; reads pages up to `150,000` chars / `8,000` nodes; `.m4a` export up to `25,000` chars).
 
 ### Cloud ASR Providers (Bring Your Own API Keys)
 - **ElevenLabs Scribe v2**, **Deepgram Nova-3**, and **Groq Whisper v3 Turbo**.
@@ -79,11 +87,11 @@ Models are downloaded on demand inside keyboard settings so the APK stays lightw
 - One-tap fallback to stock Google voice typing anytime.
 
 ### Dictation Controls & Utilities
-- **Two dictation modes:** **On "Done"** (recommended for `Multilingual v2` and cloud providers, with quick copy, edit, and provider switch) and live **Streaming** (`-> Field` direct typing without duplicates or `-> Window` preview).
+- **Two dictation modes:** **On "Done"** (recommended for `Multilingual v2` and cloud providers, with quick copy, edit, and provider switch) and live **Streaming** (`-> Field` direct typing without duplicates or `-> Window` preview), with a theme-synced modal timer.
 - **Microphone Sensitivity (`High` / `Auto` / `Low`):** adaptive speech gate with silence-safe software gain for quiet microphones without hallucinating on background noise.
 - **Right-edge spacebar push-to-talk:** hold the right side of the spacebar to dictate; release to insert text.
 - **Quick-access GigaAM tile:** tap for full settings, long-press for a quick mode/provider switcher.
-- Hide stock microphone icon in the top bar, auto-copy every recognized phrase to clipboard, browse dictation history, and export/import all voice settings and API keys to JSON.
+- Hide stock microphone icon in the top bar, auto-copy every recognized phrase to clipboard, browse dictation history, export/import all voice settings and API keys to JSON, and reset all mod settings in one tap (preserving downloaded models).
 - Stock promotional banners and telemetry inside Gboard are removed.
 
 ### External Offline Dictionary (YDIC)
@@ -132,5 +140,6 @@ Author of the GigaAM / Gboard ASR mod: **ElectroUndead**
 ## Credits & License
 
 - Built on top of [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) and [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches).
-- Offline speech models powered by [GigaAM](https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf), `transcribe.cpp`, and [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR).
+- Offline speech models powered by [GigaAM](https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf), `transcribe.cpp`, [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr), [alesha-pro/TinyASR-RU-IT](https://huggingface.co/alesha-pro/TinyASR-RU-IT), and [ElectroUndead TinyASR](https://huggingface.co/ElectroUndead) packs (`ru-kk`, `ru-ky`, `ru-uz`).
+- Offline TTS powered by **Silero TTS v5 (RuVoice)**, [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Piper VITS INT8), and ONNX Runtime.
 - Licensed under [GPL-3.0](LICENSE).
