@@ -279,10 +279,19 @@ public class VoicePanelConfigTest {
         float doneW = VoicePanelConfig.computeActionButtonWeight(VoicePanelConfig.ACTION_DONE, "Готово", false);
         assertTrue("Long label should get wider weight than short punctuation", copyW > punctW + 0.35f);
         assertEquals(1.24f, doneW, 0.001f);
-        assertEquals("Капсула", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_CAPSULE));
-        assertEquals("Строка", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_MINIMAL));
-        assertEquals("Кромка", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_AURORA));
-        assertEquals("Кнопка", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_BUTTON));
+        java.util.Locale prev = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru-RU"));
+            assertEquals("Капсула", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_CAPSULE));
+            assertEquals("Строка", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_MINIMAL));
+            assertEquals("Кромка", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_AURORA));
+            assertEquals("Кнопка", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_BUTTON));
+            java.util.Locale.setDefault(java.util.Locale.US);
+            assertEquals("Capsule", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_CAPSULE));
+            assertEquals("Bar", VoicePanelConfig.getIndicatorLabel(VoicePanelConfig.INDICATOR_MINIMAL));
+        } finally {
+            java.util.Locale.setDefault(prev);
+        }
     }
 
     @Test
@@ -298,9 +307,19 @@ public class VoicePanelConfigTest {
         VoicePanelConfig restored = VoicePanelConfig.fromJson(cfg.toJson());
         assertEquals(VoicePanelConfig.BUTTON_STYLE_ICONS, restored.buttonLabelStyle);
         assertTrue(restored.matchKeyboardHeight);
-        assertEquals("Авто", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_AUTO));
-        assertEquals("Текст", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_TEXT));
-        assertEquals("Иконки", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_ICONS));
+        java.util.Locale prev = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru-RU"));
+            assertEquals("Авто", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_AUTO));
+            assertEquals("Текст", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_TEXT));
+            assertEquals("Иконки", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_ICONS));
+            java.util.Locale.setDefault(java.util.Locale.US);
+            assertEquals("Auto", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_AUTO));
+            assertEquals("Text", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_TEXT));
+            assertEquals("Icons", VoicePanelConfig.getButtonStyleLabel(VoicePanelConfig.BUTTON_STYLE_ICONS));
+        } finally {
+            java.util.Locale.setDefault(prev);
+        }
 
         VoicePanelConfig bad = VoicePanelConfig.fromJson("{\"btnStyle\":\"emoji_only\",\"matchKbdH\":true}");
         assertEquals(VoicePanelConfig.BUTTON_STYLE_AUTO, bad.buttonLabelStyle);
