@@ -778,11 +778,11 @@ public final class VoicePanelConfig {
     }
 
     public static String getPresetLabel(String presetId) {
-        if (PRESET_MINIMAL.equals(presetId)) return "Минимализм";
-        if (PRESET_EDITOR.equals(presetId)) return "Редактор";
-        if (PRESET_ONE_HAND.equals(presetId)) return "Одна рука";
-        if (PRESET_CUSTOM.equals(presetId)) return "Своя";
-        return "Стандарт";
+        if (PRESET_MINIMAL.equals(presetId)) return VoiceI18n.tr("Минимализм", "Minimal");
+        if (PRESET_EDITOR.equals(presetId)) return VoiceI18n.tr("Редактор", "Editor");
+        if (PRESET_ONE_HAND.equals(presetId)) return VoiceI18n.tr("Одна рука", "One-handed");
+        if (PRESET_CUSTOM.equals(presetId)) return VoiceI18n.tr("Своя", "Custom");
+        return VoiceI18n.tr("Стандарт", "Standard");
     }
 
     public static String getHandModeLabel(String mode) {
@@ -834,9 +834,9 @@ public final class VoicePanelConfig {
     }
 
     public static String getSurfaceLabel(String surfaceStyle) {
-        if (SURFACE_GLASS.equals(surfaceStyle)) return "Жидкое стекло";
-        if (SURFACE_CAPSULE.equals(surfaceStyle)) return "Капсула";
-        return "Карточка";
+        if (SURFACE_GLASS.equals(surfaceStyle)) return VoiceI18n.tr("Жидкое стекло", "Liquid glass");
+        if (SURFACE_CAPSULE.equals(surfaceStyle)) return VoiceI18n.tr("Капсула", "Capsule");
+        return VoiceI18n.tr("Карточка", "Card");
     }
 
     public static String getButtonStyleLabel(String style) {
@@ -846,12 +846,12 @@ public final class VoicePanelConfig {
     }
 
     public static String getAccentLabel(String accentColor) {
-        if (ACCENT_RED.equals(accentColor)) return "Красный";
-        if (ACCENT_BLUE.equals(accentColor)) return "Синий";
-        if (ACCENT_EMERALD.equals(accentColor)) return "Изумруд";
-        if (ACCENT_VIOLET.equals(accentColor)) return "Фиолетовый";
-        if (ACCENT_AMBER.equals(accentColor)) return "Янтарный";
-        return "В тон темы";
+        if (ACCENT_RED.equals(accentColor)) return VoiceI18n.tr("Красный", "Red");
+        if (ACCENT_BLUE.equals(accentColor)) return VoiceI18n.tr("Синий", "Blue");
+        if (ACCENT_EMERALD.equals(accentColor)) return VoiceI18n.tr("Изумруд", "Emerald");
+        if (ACCENT_VIOLET.equals(accentColor)) return VoiceI18n.tr("Фиолетовый", "Violet");
+        if (ACCENT_AMBER.equals(accentColor)) return VoiceI18n.tr("Янтарный", "Amber");
+        return VoiceI18n.tr("В тон темы", "Theme accent");
     }
 
     public static String getGestureActionLabel(String actionId) {

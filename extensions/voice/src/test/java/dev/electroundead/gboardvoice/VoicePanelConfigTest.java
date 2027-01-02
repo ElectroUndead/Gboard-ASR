@@ -223,11 +223,19 @@ public class VoicePanelConfigTest {
 
     @Test
     public void copyIsDeepAndSummaryIncludesLabels() {
-        VoicePanelConfig a = VoicePanelConfig.fromPreset(VoicePanelConfig.PRESET_ONE_HAND);
-        VoicePanelConfig b = a.copy();
-        b.removeAction(0, 0);
-        assertNotEquals(a.row1, b.row1);
-        assertEquals("Одна рука · Жидкое стекло · Изумруд", a.describeSummary());
+        java.util.Locale prev = java.util.Locale.getDefault();
+        try {
+            VoicePanelConfig a = VoicePanelConfig.fromPreset(VoicePanelConfig.PRESET_ONE_HAND);
+            VoicePanelConfig b = a.copy();
+            b.removeAction(0, 0);
+            assertNotEquals(a.row1, b.row1);
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru-RU"));
+            assertEquals("Одна рука · Жидкое стекло · Изумруд", a.describeSummary());
+            java.util.Locale.setDefault(java.util.Locale.US);
+            assertEquals("One-handed · Liquid glass · Emerald", a.describeSummary());
+        } finally {
+            java.util.Locale.setDefault(prev);
+        }
         assertEquals("\u2191 В поле", VoicePanelConfig.formatInsertTargetLabel(true));
         assertEquals("\u2193 В окно", VoicePanelConfig.formatInsertTargetLabel(false));
         assertEquals("\u2191 В поле", VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_INSERT_TARGET).shortLabel);

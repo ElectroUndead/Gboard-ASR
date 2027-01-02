@@ -86,6 +86,26 @@ public final class TinyAsrModelManager {
         public boolean isAuthor() {
             return preferredPackId != null && isCustomPackId(preferredPackId);
         }
+
+        public String displayLabel() {
+            if ("ru_kk_digits".equals(id)) {
+                return VoiceI18n.tr(label, "RU + KK (digits)");
+            }
+            return label;
+        }
+
+        public String displaySubtitle() {
+            if (VoiceI18n.isRussian() || subtitle == null) return subtitle;
+            return subtitle
+                    .replace("МБ", "MB")
+                    .replace("сток", "stock")
+                    .replace("англицизмы", "anglicisms")
+                    .replace("числа", "numbers")
+                    .replace("пунктуация+", "punctuation+")
+                    .replace("цифры", "digits")
+                    .replace("пакета", "packs")
+                    .replace("пакет", "pack");
+        }
     }
 
     public static final LanguagePreset[] LANGUAGE_PRESETS = {
@@ -833,7 +853,9 @@ public final class TinyAsrModelManager {
         String layoutShort = normalizeBaseCodeUpper(layoutLang);
         String fallbackShort = normalizeBaseCodeUpper(enabled.get(0));
         String bundle = formatReadyLanguagesSummary(ctx);
-        return "Раскладка " + layoutShort + " не в связке (" + bundle + ") \u2192 " + fallbackShort;
+        return VoiceI18n.tr(
+                "Раскладка " + layoutShort + " не в связке (" + bundle + ") \u2192 " + fallbackShort,
+                "Layout " + layoutShort + " not in bundle (" + bundle + ") \u2192 " + fallbackShort);
     }
 
     public static String formatCurrentLayoutShort(Context ctx) {

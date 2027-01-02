@@ -71,13 +71,26 @@ public final class VoiceSettingsActivity extends Activity {
     private static final String WALLET_USDT_SOL = "AQXhSWY4brvFqY4Hv2xwLdGdkWAJBD8f1J6XiPLfyafH";
 
     private static final String[][] PROVIDERS = {
-            {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM (офлайн, GGUF)"},
-            {VoiceSettings.PROVIDER_TINYASR, "TinyASR (офлайн, ~36 МБ)"},
+            {VoiceSettings.PROVIDER_GIGAAM_DEV, "GigaAM"},
+            {VoiceSettings.PROVIDER_TINYASR, "TinyASR"},
             {VoiceSettings.PROVIDER_ELEVENLABS, "ElevenLabs Scribe v2"},
             {VoiceSettings.PROVIDER_DEEPGRAM, "Deepgram Nova-3"},
             {VoiceSettings.PROVIDER_GROQ, "Groq Whisper v3 Turbo"},
-            {VoiceSettings.PROVIDER_STOCK, "Штатный Gboard"}
+            {VoiceSettings.PROVIDER_STOCK, "Stock Gboard"}
     };
+
+    private static String providerLabel(String id, String fallback) {
+        if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(id)) {
+            return VoiceI18n.tr("GigaAM (офлайн, GGUF)", "GigaAM (offline, GGUF)");
+        }
+        if (VoiceSettings.PROVIDER_TINYASR.equals(id)) {
+            return VoiceI18n.tr("TinyASR (офлайн, ~36 МБ)", "TinyASR (offline, ~36 MB)");
+        }
+        if (VoiceSettings.PROVIDER_STOCK.equals(id)) {
+            return VoiceI18n.tr("Штатный Gboard", "Stock Gboard");
+        }
+        return fallback;
+    }
 
     // Adaptive Material 3 Expressive DayNight palette (Dynamic Color on Android 12+)
     private boolean isDark;
@@ -325,24 +338,24 @@ public final class VoiceSettingsActivity extends Activity {
                 quickStartCardView = buildQuickStartCard();
                 root.addView(quickStartCardView);
             }
-            root.addView(makeGroupLabel("Движок и модели"));
+            root.addView(makeGroupLabel(VoiceI18n.tr("Движок и модели", "Engine & models")));
             LinearLayout engineCard = makeGroupCard();
             engineGroupView = engineCard;
 
             providerValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_ENGINE, TONE_PRIMARY,
-                    "Активный движок", "", this::showProviderDialog);
+                    VoiceI18n.tr("Активный движок", "Active engine"), "", this::showProviderDialog);
             if (hasOffline) {
                 variantValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_MODEL, TONE_PRIMARY,
-                        "Вариант офлайн-модели", "", this::showVariantDialog);
+                        VoiceI18n.tr("Вариант офлайн-модели", "Offline model variant"), "", this::showVariantDialog);
                 variantRowView = engineCard.getChildAt(engineCard.getChildCount() - 1);
                 if (VoiceFeatures.hasGigaAmEngine(this)) {
                     multiLangValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_LANGUAGE, TONE_TERTIARY,
-                            "Язык GigaAM Multilingual v2", "", this::showMultiLangDialog);
+                            VoiceI18n.tr("Язык GigaAM Multilingual v2", "GigaAM Multilingual v2 language"), "", this::showMultiLangDialog);
                     multiLangRowView = engineCard.getChildAt(engineCard.getChildCount() - 1);
                 }
                 if (VoiceFeatures.hasTinyAsrEngine(this)) {
                     tinyLangValueView = addMenuRow(engineCard, VoiceSettingsIcons.ICON_LANGUAGE, TONE_TERTIARY,
-                            "Язык TinyASR", "", this::showTinyAsrLangDialog);
+                            VoiceI18n.tr("Язык TinyASR", "TinyASR language"), "", this::showTinyAsrLangDialog);
                     tinyLangRowView = engineCard.getChildAt(engineCard.getChildCount() - 1);
                 }
 
@@ -365,9 +378,9 @@ public final class VoiceSettingsActivity extends Activity {
 
                 LinearLayout btnRow = new LinearLayout(this);
                 btnRow.setOrientation(LinearLayout.HORIZONTAL);
-                downloadBtn = makePillButton("Скачать модель", true);
+                downloadBtn = makePillButton(VoiceI18n.tr("Скачать модель", "Download model"), true);
                 downloadBtn.setOnClickListener(v -> onDownloadClicked());
-                delBtn = makePillButton("Удалить", false);
+                delBtn = makePillButton(VoiceI18n.tr("Удалить", "Delete"), false);
                 delBtn.setOnClickListener(v -> {
                     if (isTinyAsrSelected()) {
                         TinyAsrModelManager.deleteAllModels(this);
@@ -375,7 +388,7 @@ public final class VoiceSettingsActivity extends Activity {
                         VoiceModelManager.deleteAllModels(this);
                     }
                     refreshModelStatus();
-                    Toast.makeText(this, "Модели удалены", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, VoiceI18n.tr("Модели удалены", "Models deleted"), Toast.LENGTH_SHORT).show();
                 });
                 btnRow.addView(downloadBtn, new LinearLayout.LayoutParams(0, dp(42), 1f));
                 btnRow.addView(new View(this), new LinearLayout.LayoutParams(dp(8), 1));
@@ -388,8 +401,8 @@ public final class VoiceSettingsActivity extends Activity {
                         engineCard,
                         VoiceSettingsIcons.ICON_FOLDER,
                         TONE_SECONDARY,
-                        "Общая папка /sdcard/GigaAM",
-                        "Модели и словарь YDIC сохраняются при переустановке Gboard",
+                        VoiceI18n.tr("Общая папка /sdcard/GigaAM", "Shared folder /sdcard/GigaAM"),
+                        VoiceI18n.tr("Модели и словарь YDIC сохраняются при переустановке Gboard", "Keep models and YDIC dictionary across reinstalls"),
                         VoiceSettings.isUseSharedFolder(this),
                         checked -> {
                             VoiceSettings.setUseSharedFolder(this, checked);
@@ -407,35 +420,35 @@ public final class VoiceSettingsActivity extends Activity {
             root.addView(engineCard);
 
             // === SECTION 2: ДИКТОВКА И ПАНЕЛЬ ===
-            root.addView(makeGroupLabel("Диктовка и панель"));
+            root.addView(makeGroupLabel(VoiceI18n.tr("Диктовка и панель", "Dictation & panel")));
             LinearLayout dictationCard = makeGroupCard();
             modeValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_STREAM, TONE_SECONDARY,
-                    "Режим диктовки", "", this::showDictationModeDialog);
+                    VoiceI18n.tr("Режим диктовки", "Dictation mode"), "", this::showDictationModeDialog);
             insertTargetValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_TARGET, TONE_SECONDARY,
-                    "Куда писать в стриме", "", this::showInsertTargetDialog);
+                    VoiceI18n.tr("Куда писать в стриме", "Stream output target"), "", this::showInsertTargetDialog);
             micSensitivityValueView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_MIC, TONE_PRIMARY,
-                    "Чувствительность микрофона", "", this::showMicSensitivityDialog);
+                    VoiceI18n.tr("Чувствительность микрофона", "Microphone sensitivity"), "", this::showMicSensitivityDialog);
             addSwitchRow(
                     dictationCard,
                     VoiceSettingsIcons.ICON_COPY,
                     TONE_SECONDARY,
-                    "Копировать надиктованное в буфер",
-                    "Автоматически копировать каждую распознанную фразу",
+                    VoiceI18n.tr("Копировать надиктованное в буфер", "Copy dictation to clipboard"),
+                    VoiceI18n.tr("Автоматически копировать каждую распознанную фразу", "Automatically copy every recognized phrase"),
                     VoiceSettings.isCopyToClipboard(this),
                     c -> VoiceSettings.setCopyToClipboard(this, c));
             historySummaryView = addMenuRow(dictationCard, VoiceSettingsIcons.ICON_HISTORY, TONE_SECONDARY,
-                    "История диктовок", "", this::showHistoryDialog);
+                    VoiceI18n.tr("История диктовок", "Dictation history"), "", this::showHistoryDialog);
             ttsSummaryView = addMenuRow(
                     dictationCard,
                     VoiceSettingsIcons.ICON_VOLUME,
                     TONE_PRIMARY,
-                    "Студия озвучки (TTS)",
+                    VoiceI18n.tr("Студия озвучки (TTS)", "TTS Voice Studio"),
                     "",
                     () -> {
                         try {
                             startActivity(new Intent(this, TtsSettingsActivity.class));
                         } catch (Throwable t) {
-                            Toast.makeText(this, "Не удалось открыть Студию TTS", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, VoiceI18n.tr("Не удалось открыть Студию TTS", "Failed to open TTS Studio"), Toast.LENGTH_SHORT).show();
                         }
                     });
             applyExpressiveGroupCorners(dictationCard);
@@ -443,41 +456,41 @@ public final class VoiceSettingsActivity extends Activity {
 
             LinearLayout panelStyleCard = makeGroupCard();
             panelPresetValueView = addMenuRow(panelStyleCard, VoiceSettingsIcons.ICON_PANEL, TONE_TERTIARY,
-                    "Пресет панели", "", this::showPanelPresetDialog);
+                    VoiceI18n.tr("Пресет панели", "Panel preset"), "", this::showPanelPresetDialog);
             panelButtonStyleValueView = addMenuRow(panelStyleCard, VoiceSettingsIcons.ICON_SPARKLE, TONE_PRIMARY,
-                    "Вид кнопок панели", "", this::showPanelButtonStyleDialog);
+                    VoiceI18n.tr("Вид кнопок панели", "Panel button style"), "", this::showPanelButtonStyleDialog);
             addMenuRow(
                     panelStyleCard,
                     VoiceSettingsIcons.ICON_RESET,
                     TONE_SECONDARY,
-                    "Сбросить панель к стандарту",
-                    "Вернуть блоки, кнопки и оформление по умолчанию",
+                    VoiceI18n.tr("Сбросить панель к стандарту", "Reset panel to default"),
+                    VoiceI18n.tr("Вернуть блоки, кнопки и оформление по умолчанию", "Restore default layout, buttons, and theme"),
                     () -> {
                         VoiceSettings.resetPanelConfig(this);
                         refreshPanelPresetLabel();
-                        Toast.makeText(this, "Панель диктовки сброшена к стандарту", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, VoiceI18n.tr("Панель диктовки сброшена к стандарту", "Dictation panel reset to default"), Toast.LENGTH_SHORT).show();
                     });
             applyExpressiveGroupCorners(panelStyleCard);
             panelSpoilerSummaryView = addCollapsibleSection(
                     root,
                     VoiceSettingsIcons.ICON_PANEL,
                     TONE_TERTIARY,
-                    "Оформление панели диктовки",
+                    VoiceI18n.tr("Оформление панели диктовки", "Dictation panel appearance"),
                     "",
                     panelStyleCard);
         }
 
         // === SECTION 3: КЛАВИАТУРА И ЯЗЫКИ ===
         if (hasSpacebar || hasPerAppLang) {
-            root.addView(makeGroupLabel("Клавиатура и управление"));
+            root.addView(makeGroupLabel(VoiceI18n.tr("Клавиатура и управление", "Keyboard & controls")));
             LinearLayout spaceCard = makeGroupCard();
             if (hasSpacebar) {
                 addSwitchRow(
                         spaceCard,
                         VoiceSettingsIcons.ICON_SPACEBAR,
                         TONE_PRIMARY,
-                        "Голос по правой части пробела",
-                        "Удерживайте правый край пробела, пока говорите",
+                        VoiceI18n.tr("Голос по правой части пробела", "Hold right side of spacebar to dictate"),
+                        VoiceI18n.tr("Удерживайте правый край пробела, пока говорите", "Hold the right edge of the spacebar while speaking"),
                         VoiceSettings.isSpacebarVoiceEnabled(this),
                         c -> {
                             VoiceSettings.setSpacebarVoiceEnabled(this, c);
@@ -487,8 +500,8 @@ public final class VoiceSettingsActivity extends Activity {
                         spaceCard,
                         VoiceSettingsIcons.ICON_MIC_OFF,
                         TONE_SECONDARY,
-                        "Скрыть микрофон в шапке",
-                        "Убирает штатную кнопку микрофона с верхней панели Gboard",
+                        VoiceI18n.tr("Скрыть микрофон в шапке", "Hide header microphone button"),
+                        VoiceI18n.tr("Убирает штатную кнопку микрофона с верхней панели Gboard", "Removes the stock mic button from Gboard's top strip"),
                         VoiceSettings.isHideHeaderMic(this),
                         c -> VoiceSettings.setHideHeaderMic(this, c));
             }
@@ -497,8 +510,8 @@ public final class VoiceSettingsActivity extends Activity {
                         spaceCard,
                         VoiceSettingsIcons.ICON_APPS,
                         TONE_TERTIARY,
-                        "Язык клавиатуры по приложениям",
-                        "Автовыбор раскладки Gboard для каждого приложения",
+                        VoiceI18n.tr("Язык клавиатуры по приложениям", "Per-app keyboard language"),
+                        VoiceI18n.tr("Автовыбор раскладки Gboard для каждого приложения", "Auto-switch Gboard layout per app"),
                         () -> {
                             try {
                                 Intent i = new Intent();
@@ -506,7 +519,7 @@ public final class VoiceSettingsActivity extends Activity {
                                         "dev.electroundead.gboardvoice.applanguage.AppLanguageActivity");
                                 startActivity(i);
                             } catch (Throwable t) {
-                                Toast.makeText(this, "Не удалось открыть экран языков приложений",
+                                Toast.makeText(this, VoiceI18n.tr("Не удалось открыть экран языков приложений", "Failed to open per-app languages"),
                                         Toast.LENGTH_SHORT).show();
                             }
                         });
@@ -522,22 +535,22 @@ public final class VoiceSettingsActivity extends Activity {
                     cloudCard,
                     VoiceSettingsIcons.ICON_CLOUD,
                     TONE_PRIMARY,
-                    "API-ключи (ElevenLabs, Deepgram, Groq)",
+                    VoiceI18n.tr("API-ключи (ElevenLabs, Deepgram, Groq)", "API keys (ElevenLabs, Deepgram, Groq)"),
                     "",
                     this::showCloudKeysDialog);
             addMenuRow(
                     cloudCard,
                     VoiceSettingsIcons.ICON_PING,
                     TONE_TERTIARY,
-                    "Проверить соединение (пинг)",
-                    "Тест ключей ElevenLabs, Deepgram и Groq",
+                    VoiceI18n.tr("Проверить соединение (пинг)", "Test connection (ping)"),
+                    VoiceI18n.tr("Тест ключей ElevenLabs, Deepgram и Groq", "Verify ElevenLabs, Deepgram, and Groq keys"),
                     this::testCloudConnections);
             applyExpressiveGroupCorners(cloudCard);
             cloudSpoilerSummaryView = addCollapsibleSection(
                     root,
                     VoiceSettingsIcons.ICON_CLOUD,
                     TONE_PRIMARY,
-                    "Облачные провайдеры",
+                    VoiceI18n.tr("Облачные провайдеры", "Cloud providers"),
                     "",
                     cloudCard);
         }
@@ -550,8 +563,8 @@ public final class VoiceSettingsActivity extends Activity {
                     extrasCard,
                     VoiceSettingsIcons.ICON_BOOK,
                     TONE_TERTIARY,
-                    "Внешний офлайн-словарь (YDIC)",
-                    "Подсказки префиксов и следующего слова из файла .ydic",
+                    VoiceI18n.tr("Внешний офлайн-словарь (YDIC)", "External offline dictionary (YDIC)"),
+                    VoiceI18n.tr("Подсказки префиксов и следующего слова из файла .ydic", "Prefix and next-word predictions from a .ydic file"),
                     dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isEnabled(this),
                     c -> {
                         dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setEnabled(this, c);
@@ -561,16 +574,16 @@ public final class VoiceSettingsActivity extends Activity {
                     extrasCard,
                     VoiceSettingsIcons.ICON_EYE_OFF,
                     TONE_SECONDARY,
-                    "Скрывать штатные подсказки Gboard",
-                    "Убирает стандартную полосу подсказок, пока активен YDIC",
+                    VoiceI18n.tr("Скрывать штатные подсказки Gboard", "Hide stock Gboard suggestions"),
+                    VoiceI18n.tr("Убирает стандартную полосу подсказок, пока активен YDIC", "Hides the default suggestion strip while YDIC is active"),
                     dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isHideStockSuggestions(this),
                     c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setHideStockSuggestions(this, c));
             addSwitchRow(
                     extrasCard,
                     VoiceSettingsIcons.ICON_SPARKLE,
                     TONE_PRIMARY,
-                    "Автозамена по пробелу (YDIC)",
-                    "Исправлять опечатки по словарю; отмена — клавишей удаления",
+                    VoiceI18n.tr("Автозамена по пробелу (YDIC)", "Autocorrect on space (YDIC)"),
+                    VoiceI18n.tr("Исправлять опечатки по словарю; отмена — клавишей удаления", "Fix typos from dictionary; undo with backspace"),
                     dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isAutocorrectEnabled(this),
                     c -> dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setAutocorrectEnabled(this, c));
             if (!hasOffline) {
@@ -578,8 +591,8 @@ public final class VoiceSettingsActivity extends Activity {
                         extrasCard,
                         VoiceSettingsIcons.ICON_FOLDER,
                         TONE_SECONDARY,
-                        "Общая папка /sdcard/GigaAM",
-                        "Искать и сохранять файл .ydic в /sdcard/GigaAM",
+                        VoiceI18n.tr("Общая папка /sdcard/GigaAM", "Shared folder /sdcard/GigaAM"),
+                        VoiceI18n.tr("Искать и сохранять файл .ydic в /sdcard/GigaAM", "Load and save .ydic files in /sdcard/GigaAM"),
                         VoiceSettings.isUseSharedFolder(this),
                         checked -> {
                             VoiceSettings.setUseSharedFolder(this, checked);
@@ -602,18 +615,20 @@ public final class VoiceSettingsActivity extends Activity {
 
             LinearLayout dRow = new LinearLayout(this);
             dRow.setOrientation(LinearLayout.HORIZONTAL);
-            Button pickDictBtn = makePillButton("Выбрать .ydic", true);
+            Button pickDictBtn = makePillButton(VoiceI18n.tr("Выбрать .ydic", "Select .ydic"), true);
             pickDictBtn.setOnClickListener(v -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 startActivityForResult(i, REQ_IMPORT_YDIC);
             });
-            Button delDictBtn = makePillButton("Удалить", false);
+            Button delDictBtn = makePillButton(VoiceI18n.tr("Удалить", "Delete"), false);
             delDictBtn.setOnClickListener(v -> {
                 boolean ok = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.deleteDict(this);
                 refreshDictStatus();
-                Toast.makeText(this, ok ? "Словарь удалён" : "Не удалось удалить файл словаря",
+                Toast.makeText(this, ok
+                                ? VoiceI18n.tr("Словарь удалён", "Dictionary deleted")
+                                : VoiceI18n.tr("Не удалось удалить файл словаря", "Failed to delete dictionary file"),
                         Toast.LENGTH_SHORT).show();
             });
             dRow.addView(pickDictBtn, new LinearLayout.LayoutParams(0, dp(40), 1f));
@@ -626,7 +641,7 @@ public final class VoiceSettingsActivity extends Activity {
                     root,
                     VoiceSettingsIcons.ICON_BOOK,
                     TONE_TERTIARY,
-                    "Внешний словарь YDIC",
+                    VoiceI18n.tr("Внешний словарь YDIC", "External YDIC dictionary"),
                     "",
                     extrasCard);
         }
@@ -639,8 +654,8 @@ public final class VoiceSettingsActivity extends Activity {
                         iosCard,
                         VoiceSettingsIcons.ICON_EMOJI,
                         TONE_WARM,
-                        "Эмодзи iOS (Apple Color Emoji)",
-                        "Заменяет системные эмодзи на шрифт Apple Color Emoji",
+                        VoiceI18n.tr("Эмодзи iOS (Apple Color Emoji)", "iOS Emoji (Apple Color Emoji)"),
+                        VoiceI18n.tr("Заменяет системные эмодзи на шрифт Apple Color Emoji", "Replaces system emoji with Apple Color Emoji"),
                         VoiceSettings.isIosEmojiEnabled(this),
                         c -> {
                             VoiceSettings.setIosEmojiEnabled(this, c);
@@ -654,18 +669,19 @@ public final class VoiceSettingsActivity extends Activity {
                             iosCard,
                             VoiceSettingsIcons.ICON_SOUND,
                             TONE_WARM,
-                            "Звуки клавиш iOS",
-                            "Набор iOS добавлен в раздел «Кастомные звуки клавиш» GboardSamsung",
+                            VoiceI18n.tr("Звуки клавиш iOS", "iOS key sounds"),
+                            VoiceI18n.tr("Набор iOS добавлен в раздел «Кастомные звуки клавиш» GboardSamsung", "iOS pack added to GboardSamsung Custom Key Sounds"),
                             () -> Toast.makeText(this,
-                                    "Выбирайте набор iOS в настройках GboardSamsung -> Кастомные звуки",
+                                    VoiceI18n.tr("Выбирайте набор iOS в настройках GboardSamsung -> Кастомные звуки",
+                                            "Select the iOS pack in Patches → Custom Key Sounds"),
                                     Toast.LENGTH_SHORT).show());
                 } else {
                     addSwitchRow(
                             iosCard,
                             VoiceSettingsIcons.ICON_SOUND,
                             TONE_WARM,
-                            "Звуки клавиш iOS (автономный режим)",
-                            "Воспроизводить звуки клавиш iOS без патчей GboardSamsung",
+                            VoiceI18n.tr("Звуки клавиш iOS (автономный режим)", "iOS key sounds (standalone)"),
+                            VoiceI18n.tr("Воспроизводить звуки клавиш iOS без патчей GboardSamsung", "Play iOS key sounds without GboardSamsung patches"),
                             VoiceSettings.isIosSoundsEnabled(this),
                             c -> {
                                 VoiceSettings.setIosSoundsEnabled(this, c);
@@ -675,15 +691,15 @@ public final class VoiceSettingsActivity extends Activity {
                             iosCard,
                             VoiceSettingsIcons.ICON_VOLUME,
                             TONE_SECONDARY,
-                            "Громкость звуков iOS",
+                            VoiceI18n.tr("Громкость звуков iOS", "iOS sound volume"),
                             "",
                             this::showIosSoundsVolumeDialog);
                     addMenuRow(
                             iosCard,
                             VoiceSettingsIcons.ICON_PLAY,
                             TONE_PRIMARY,
-                            "Проверить звуки iOS",
-                            "Проиграть клавишу, спецклавишу и удаление",
+                            VoiceI18n.tr("Проверить звуки iOS", "Preview iOS sounds"),
+                            VoiceI18n.tr("Проиграть клавишу, спецклавишу и удаление", "Play regular key, modifier, and delete clicks"),
                             () -> dev.electroundead.gboardvoice.iossounds.GboardIosSoundsRuntime.preview(this));
                 }
             }
@@ -692,7 +708,7 @@ public final class VoiceSettingsActivity extends Activity {
                     root,
                     VoiceSettingsIcons.ICON_EMOJI,
                     TONE_WARM,
-                    "Оформление и звуки (iOS)",
+                    VoiceI18n.tr("Оформление и звуки (iOS)", "iOS emoji & sounds"),
                     "",
                     iosCard);
         }
@@ -704,8 +720,8 @@ public final class VoiceSettingsActivity extends Activity {
                     backupCard,
                     VoiceSettingsIcons.ICON_EXPORT,
                     TONE_PRIMARY,
-                    "Экспорт настроек (JSON)",
-                    "Сохранить конфигурацию голоса, языков и ключей в файл",
+                    VoiceI18n.tr("Экспорт настроек (JSON)", "Export settings (JSON)"),
+                    VoiceI18n.tr("Сохранить конфигурацию голоса, языков и ключей в файл", "Save voice, language, and key settings to a file"),
                     () -> {
                         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -717,8 +733,8 @@ public final class VoiceSettingsActivity extends Activity {
                     backupCard,
                     VoiceSettingsIcons.ICON_IMPORT,
                     TONE_TERTIARY,
-                    "Импорт настроек (JSON)",
-                    "Восстановить сохранённую конфигурацию",
+                    VoiceI18n.tr("Импорт настроек (JSON)", "Import settings (JSON)"),
+                    VoiceI18n.tr("Восстановить сохранённую конфигурацию", "Restore a saved configuration"),
                     () -> {
                         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -729,21 +745,21 @@ public final class VoiceSettingsActivity extends Activity {
                     backupCard,
                     VoiceSettingsIcons.ICON_RESET,
                     TONE_SECONDARY,
-                    "Сбросить все настройки мода",
-                    "Вернуть голос, TTS, панель, YDIC и Gboard Patches к стандарту",
+                    VoiceI18n.tr("Сбросить все настройки мода", "Reset all mod settings"),
+                    VoiceI18n.tr("Вернуть голос, TTS, панель, YDIC и Gboard Patches к стандарту", "Reset voice, TTS, panel, YDIC, and Gboard Patches to default"),
                     this::showResetAllModSettingsDialog);
             applyExpressiveGroupCorners(backupCard);
             addCollapsibleSection(
                     root,
                     VoiceSettingsIcons.ICON_EXPORT,
                     TONE_PRIMARY,
-                    "Резервная копия и сброс",
-                    "Экспорт/импорт (JSON) и полный сброс настроек мода",
+                    VoiceI18n.tr("Резервная копия и сброс", "Backup & reset"),
+                    VoiceI18n.tr("Экспорт/импорт (JSON) и полный сброс настроек мода", "Export/import JSON & full mod settings reset"),
                     backupCard);
         }
 
         // === SECTION 8: ОБ АВТОРЕ И ПРОЕКТЕ ===
-        root.addView(makeGroupLabel("О проекте и поддержка"));
+        root.addView(makeGroupLabel(VoiceI18n.tr("О проекте и поддержка", "About & support")));
         root.addView(buildSupportBannerCard());
 
         LinearLayout authorCard = makeGroupCard();
@@ -751,28 +767,28 @@ public final class VoiceSettingsActivity extends Activity {
                 authorCard,
                 VoiceSettingsIcons.ICON_CODE,
                 TONE_SECONDARY,
-                "Автор мода GigaAM / Gboard ASR",
+                VoiceI18n.tr("Автор мода GigaAM / Gboard ASR", "Author of GigaAM / Gboard ASR"),
                 AUTHOR_NAME + " \u00b7 github.com/ElectroUndead",
                 () -> openExternalUrl(URL_GITHUB_PROFILE));
         addMenuRow(
                 authorCard,
                 VoiceSettingsIcons.ICON_CODE,
                 TONE_PRIMARY,
-                "Репозиторий Gboard ASR",
+                VoiceI18n.tr("Репозиторий Gboard ASR", "Gboard ASR repository"),
                 "github.com/ElectroUndead/Gboard-ASR",
                 () -> openExternalUrl(URL_GITHUB_REPO));
         addMenuRow(
                 authorCard,
                 VoiceSettingsIcons.ICON_COPY,
                 TONE_TERTIARY,
-                "Источник патчей Morphe",
-                "Нажмите, чтобы скопировать patches-bundle.json",
-                () -> copyToClipboard("Morphe source", URL_MORPHE_SOURCE, "Ссылка для Morphe скопирована"));
+                VoiceI18n.tr("Источник патчей Morphe", "Morphe patch source"),
+                VoiceI18n.tr("Нажмите, чтобы скопировать patches-bundle.json", "Tap to copy patches-bundle.json URL"),
+                () -> copyToClipboard("Morphe source", URL_MORPHE_SOURCE, VoiceI18n.tr("Ссылка для Morphe скопирована", "Morphe source URL copied")));
         addMenuRow(
                 authorCard,
                 VoiceSettingsIcons.ICON_DOWNLOAD,
                 TONE_PRIMARY,
-                "Актуальные APK (Яндекс.Диск)",
+                VoiceI18n.tr("Актуальные APK (Яндекс.Диск)", "Latest APKs (Yandex Disk)"),
                 "yadi.sk/d/F2cf7L8TA9C_Pg",
                 () -> openExternalUrl(URL_YANDEX_DISK));
         addMenuRow(
@@ -786,16 +802,16 @@ public final class VoiceSettingsActivity extends Activity {
                 authorCard,
                 VoiceSettingsIcons.ICON_LINK,
                 TONE_SECONDARY,
-                "Профиль на 4PDA",
-                AUTHOR_NAME + " \u00b7 + в репутацию",
+                VoiceI18n.tr("Профиль на 4PDA", "4PDA profile"),
+                AUTHOR_NAME + VoiceI18n.tr(" \u00b7 + в репутацию", " \u00b7 +rep"),
                 () -> openExternalUrl(URL_4PDA_PROFILE));
         applyExpressiveGroupCorners(authorCard);
         addCollapsibleSection(
                 root,
                 VoiceSettingsIcons.ICON_CODE,
                 TONE_SECONDARY,
-                "Ссылки и о проекте",
-                "GitHub, Morphe, Яндекс.Диск, Boosty, 4PDA",
+                VoiceI18n.tr("Ссылки и о проекте", "Links & about"),
+                VoiceI18n.tr("GitHub, Morphe, Яндекс.Диск, Boosty, 4PDA", "GitHub, Morphe, Yandex Disk, Boosty, 4PDA"),
                 authorCard);
 
         setContentView(outer);
@@ -850,13 +866,18 @@ public final class VoiceSettingsActivity extends Activity {
 
     private void showIosSoundsVolumeDialog() {
         final int[] presets = {25, 50, 75, 100};
-        final String[] labels = {"25% (тихо)", "50% (по умолчанию)", "75% (громко)", "100% (максимум)"};
+        final String[] labels = {
+                VoiceI18n.tr("25% (тихо)", "25% (quiet)"),
+                VoiceI18n.tr("50% (по умолчанию)", "50% (default)"),
+                VoiceI18n.tr("75% (громко)", "75% (loud)"),
+                VoiceI18n.tr("100% (максимум)", "100% (max)")
+        };
         int cur = VoiceSettings.getIosSoundsVolume(this);
         int checked = 1;
         for (int i = 0; i < presets.length; i++) {
             if (presets[i] == cur) { checked = i; break; }
         }
-        showMorpheChoiceDialog("Громкость звуков iOS", null, labels, checked, which -> {
+        showMorpheChoiceDialog(VoiceI18n.tr("Громкость звуков iOS", "iOS sound volume"), null, labels, checked, which -> {
             VoiceSettings.setIosSoundsVolume(this, presets[which]);
             refreshIosSoundsVolumeLabel();
             dev.electroundead.gboardvoice.iossounds.GboardIosSoundsRuntime.preview(this);
@@ -875,14 +896,16 @@ public final class VoiceSettingsActivity extends Activity {
         boolean hasSamsungSounds = VoiceFeatures.hasSamsungCustomKeySounds(this);
         StringBuilder sb = new StringBuilder();
         if (hasEmoji) {
-            sb.append("Эмодзи: ").append(VoiceSettings.isIosEmojiEnabled(this) ? "вкл" : "выкл");
+            sb.append(VoiceI18n.tr("Эмодзи: ", "Emoji: "))
+                    .append(VoiceSettings.isIosEmojiEnabled(this) ? VoiceI18n.tr("вкл", "on") : VoiceI18n.tr("выкл", "off"));
         }
         if (hasSounds) {
             if (sb.length() > 0) sb.append(" \u00b7 ");
             if (hasSamsungSounds) {
-                sb.append("Звуки iOS в GboardSamsung");
+                sb.append(VoiceI18n.tr("Звуки iOS в GboardSamsung", "iOS sounds in GboardSamsung"));
             } else {
-                sb.append("Звуки: ").append(VoiceSettings.isIosSoundsEnabled(this) ? "вкл" : "выкл");
+                sb.append(VoiceI18n.tr("Звуки: ", "Sounds: "))
+                        .append(VoiceSettings.isIosSoundsEnabled(this) ? VoiceI18n.tr("вкл", "on") : VoiceI18n.tr("выкл", "off"));
             }
         }
         iosSpoilerSummaryView.setText(sb.toString());
@@ -903,10 +926,10 @@ public final class VoiceSettingsActivity extends Activity {
         String[] labels = new String[available.size()];
         int checked = 0;
         for (int i = 0; i < available.size(); i++) {
-            labels[i] = available.get(i)[1];
+            labels[i] = providerLabel(available.get(i)[0], available.get(i)[1]);
             if (available.get(i)[0].equals(current)) checked = i;
         }
-        showMorpheChoiceDialog("Активный движок", null, labels, checked, which -> {
+        showMorpheChoiceDialog(VoiceI18n.tr("Активный движок", "Active engine"), null, labels, checked, which -> {
             VoiceSettings.setProvider(this, available.get(which)[0]);
             refreshProviderLabel();
             refreshOfflineControlsVisibility();
@@ -930,10 +953,10 @@ public final class VoiceSettingsActivity extends Activity {
                 VoiceSettings.VARIANT_MULTI_V2_Q8
         };
         String[] labels = {
-                "GigaAM-Dev Q8_0 (RU, рекомендуемая, 255 МБ)",
-                "GigaAM-Dev 10K Q8_0 (RU, больше IT-терминов, 255 МБ)",
-                "GigaAM Multilingual v2 Q4_K_M (21 язык, ~445 МБ)",
-                "GigaAM Multilingual v2 Q8_0 (21 язык, макс. точность, ~795 МБ)"
+                VoiceI18n.tr("GigaAM-Dev Q8_0 (RU, рекомендуемая, 255 МБ)", "GigaAM-Dev Q8_0 (RU, recommended, 255 MB)"),
+                VoiceI18n.tr("GigaAM-Dev 10K Q8_0 (RU, больше IT-терминов, 255 МБ)", "GigaAM-Dev 10K Q8_0 (RU, more IT terms, 255 MB)"),
+                VoiceI18n.tr("GigaAM Multilingual v2 Q4_K_M (21 язык, ~445 МБ)", "GigaAM Multilingual v2 Q4_K_M (21 languages, ~445 MB)"),
+                VoiceI18n.tr("GigaAM Multilingual v2 Q8_0 (21 язык, макс. точность, ~795 МБ)", "GigaAM Multilingual v2 Q8_0 (21 languages, max accuracy, ~795 MB)")
         };
         String current = VoiceSettings.getModelVariant(this);
         int checked = 0;
@@ -943,9 +966,12 @@ public final class VoiceSettingsActivity extends Activity {
                 break;
             }
         }
-        String variantSubtitle = "GigaAM-Dev быстрее для русского и живого стриминга. "
-                + "Multilingual v2 знает 21 язык, но тяжелее: для неё удобнее диктовка по «Готово».";
-        showMorpheChoiceDialog("Вариант модели GigaAM", variantSubtitle, labels, checked, which -> {
+        String variantSubtitle = VoiceI18n.tr(
+                "GigaAM-Dev быстрее для русского и живого стриминга. "
+                        + "Multilingual v2 знает 21 язык, но тяжелее: для неё удобнее диктовка по «Готово».",
+                "GigaAM-Dev is faster for Russian and live streaming. "
+                        + "Multilingual v2 supports 21 languages but is heavier: best used with \"Done\" mode.");
+        showMorpheChoiceDialog(VoiceI18n.tr("Вариант модели GigaAM", "GigaAM model variant"), variantSubtitle, labels, checked, which -> {
             VoiceSettings.setModelVariant(this, variantIds[which]);
             TranscribeNative.unload();
             refreshVariantLabel();
@@ -964,7 +990,7 @@ public final class VoiceSettingsActivity extends Activity {
             labels[i] = langs[i][1];
             if (langs[i][0].equalsIgnoreCase(current)) checked = i;
         }
-        showMorpheChoiceDialog("Язык GigaAM Multilingual v2", null, labels, checked, which -> {
+        showMorpheChoiceDialog(VoiceI18n.tr("Язык GigaAM Multilingual v2", "GigaAM Multilingual v2 language"), null, labels, checked, which -> {
             VoiceSettings.setGigaAmMultiLanguage(this, langs[which][0]);
             refreshMultiLangVisibilityAndLabel();
         });
@@ -1001,7 +1027,9 @@ public final class VoiceSettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, scrollH));
 
         TextView sub = new TextView(this);
-        sub.setText("Выберите готовую связку или отметьте нужные языки. Клавиатура сама докачает нужные пакеты, а TinyLID будет слушать только отмеченные языки.");
+        sub.setText(VoiceI18n.tr(
+                "Выберите готовую связку или отметьте нужные языки. Клавиатура сама докачает нужные пакеты, а TinyLID будет слушать только отмеченные языки.",
+                "Pick a preset bundle or check individual languages. Required packs download automatically and TinyLID listens only for selected languages."));
         sub.setTextColor(colorTextSecondary);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sub.setPadding(0, 0, 0, dp(8));
@@ -1094,37 +1122,39 @@ public final class VoiceSettingsActivity extends Activity {
                 }
             }
             StringBuilder note = new StringBuilder();
-            note.append("Выбрано: ").append(TinyAsrModelManager.formatLanguagesShort(curList, " + "));
+            note.append(VoiceI18n.tr("Выбрано: ", "Selected: ")).append(TinyAsrModelManager.formatLanguagesShort(curList, " + "));
             if (missingIds.isEmpty() && !needLid && !needRuItUpgrade) {
-                note.append(" • пакеты (").append(reqNames).append(") уже скачаны");
+                note.append(VoiceI18n.tr(" • пакеты (", " • packs (")).append(reqNames).append(VoiceI18n.tr(") уже скачаны", ") already downloaded"));
                 summaryTv.setTextColor(colorOk);
             } else if (missingIds.isEmpty() && needRuItUpgrade) {
-                note.append(" • доступно обновление en-ru-uk-it до v2 (~32 МБ)");
+                note.append(VoiceI18n.tr(" • доступно обновление en-ru-uk-it до v2 (~32 МБ)", " • update available for en-ru-uk-it v2 (~32 MB)"));
                 summaryTv.setTextColor(colorWarn);
             } else {
-                note.append(" • докачается: ");
+                note.append(VoiceI18n.tr(" • докачается: ", " • will download: "));
                 if (!missingIds.isEmpty()) {
                     for (int i = 0; i < missingIds.size(); i++) {
                         if (i > 0) note.append(", ");
                         note.append(missingIds.get(i));
                     }
-                    note.append(" (~").append(missingIds.size() * 36).append(" МБ)");
+                    note.append(" (~").append(missingIds.size() * 36).append(VoiceI18n.tr(" МБ)", " MB)"));
                 } else {
-                    note.append("TinyLID (~4 МБ)");
+                    note.append(VoiceI18n.tr("TinyLID (~4 МБ)", "TinyLID (~4 MB)"));
                 }
                 summaryTv.setTextColor(colorWarn);
             }
             if (req.size() > TinyAsrNative.MAX_CACHED_MODELS) {
-                note.append("\nВ ОЗУ держатся 2 последних пакета, остальные подгружаются за ~1 с.");
+                note.append(VoiceI18n.tr(
+                        "\nВ ОЗУ держатся 2 последних пакета, остальные подгружаются за ~1 с.",
+                        "\n2 recent packs stay cached in RAM; others load in ~1 s."));
             }
             summaryTv.setText(note.toString());
             if (applyBtnRef[0] != null) {
                 if (!missingIds.isEmpty() || needLid) {
-                    applyBtnRef[0].setText("Применить и скачать");
+                    applyBtnRef[0].setText(VoiceI18n.tr("Применить и скачать", "Apply & download"));
                 } else if (needRuItUpgrade) {
-                    applyBtnRef[0].setText("Применить и обновить");
+                    applyBtnRef[0].setText(VoiceI18n.tr("Применить и обновить", "Apply & update"));
                 } else {
-                    applyBtnRef[0].setText("Применить");
+                    applyBtnRef[0].setText(VoiceI18n.tr("Применить", "Apply"));
                 }
             }
             if (langFilterRef[0] != null) langFilterRef[0].run();
@@ -1138,7 +1168,9 @@ public final class VoiceSettingsActivity extends Activity {
         }
         if (groupIds.isEmpty()) continue;
         TextView groupHdr = new TextView(this);
-        groupHdr.setText(g == 0 ? "Стандартные (Telegram TinyASR)" : "Авторские пакеты (ElectroUndead · alesha-pro)");
+        groupHdr.setText(g == 0
+                ? VoiceI18n.tr("Стандартные (Telegram TinyASR)", "Official (Telegram TinyASR)")
+                : VoiceI18n.tr("Авторские пакеты (ElectroUndead · alesha-pro)", "Author packs (ElectroUndead · alesha-pro)"));
         groupHdr.setTextColor(g == 0 ? colorTextPrimary : colorAccent);
         groupHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         groupHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1147,8 +1179,12 @@ public final class VoiceSettingsActivity extends Activity {
 
         TextView groupHint = new TextView(this);
         groupHint.setText(g == 0
-                ? "Официальные пакеты по умолчанию — максимально быстрые и стабильные."
-                : "1 файл (~32–36 МБ): выше точность, живая пунктуация и заглавные в обоих языках.");
+                ? VoiceI18n.tr(
+                        "Официальные пакеты по умолчанию — максимально быстрые и стабильные.",
+                        "Default official packs — fastest and most stable.")
+                : VoiceI18n.tr(
+                        "1 файл (~32–36 МБ): выше точность, живая пунктуация и заглавные в обоих языках.",
+                        "1 file (~32–36 MB): higher accuracy, punctuation & capitalization in both languages."));
         groupHint.setTextColor(colorTextSecondary);
         groupHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         groupHint.setPadding(0, 0, 0, dp(5));
@@ -1162,12 +1198,14 @@ public final class VoiceSettingsActivity extends Activity {
                     final int idx = groupIds.get(pos);
                     final TinyAsrModelManager.LanguagePreset preset = presets[idx];
                     TextView chip = new TextView(this);
-                    android.text.SpannableStringBuilder chipText = new android.text.SpannableStringBuilder(preset.label);
-                    chipText.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, preset.label.length(),
+                    String dispLabel = preset.displayLabel();
+                    String dispSub = preset.displaySubtitle();
+                    android.text.SpannableStringBuilder chipText = new android.text.SpannableStringBuilder(dispLabel);
+                    chipText.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, dispLabel.length(),
                             android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    if (preset.subtitle != null && !preset.subtitle.isEmpty()) {
+                    if (dispSub != null && !dispSub.isEmpty()) {
                         int subStart = chipText.length();
-                        chipText.append('\n').append(preset.subtitle);
+                        chipText.append('\n').append(dispSub);
                         chipText.setSpan(new android.text.style.RelativeSizeSpan(0.80f), subStart, chipText.length(),
                                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                         chipText.setSpan(new android.text.style.ForegroundColorSpan(colorTextSecondary), subStart, chipText.length(),
@@ -1206,7 +1244,7 @@ public final class VoiceSettingsActivity extends Activity {
         }
 
         TextView langsHdr = new TextView(this);
-        langsHdr.setText("Отдельные языки (" + allLangs.size() + ")");
+        langsHdr.setText(VoiceI18n.tr("Отдельные языки (", "Individual languages (") + allLangs.size() + ")");
         langsHdr.setTextColor(colorTextSecondary);
         langsHdr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         langsHdr.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1217,13 +1255,18 @@ public final class VoiceSettingsActivity extends Activity {
         final String[] langKeys = new String[allLangs.size()];
         final String[] regionRef = { "all" };
         final String[][] regionDefs = {
-                {"all", "Все"}, {"selected", "Выбрано"}, {"cis", "СНГ"}, {"europe", "Европа"},
-                {"asia", "Азия"}, {"mideast", "Бл. Восток"}, {"other", "Другие"}
+                {"all", VoiceI18n.tr("Все", "All")},
+                {"selected", VoiceI18n.tr("Выбрано", "Selected")},
+                {"cis", VoiceI18n.tr("СНГ", "CIS")},
+                {"europe", VoiceI18n.tr("Европа", "Europe")},
+                {"asia", VoiceI18n.tr("Азия", "Asia")},
+                {"mideast", VoiceI18n.tr("Бл. Восток", "Middle East")},
+                {"other", VoiceI18n.tr("Другие", "Other")}
         };
         final TextView[] regionChips = new TextView[regionDefs.length];
 
         final EditText searchEt = new EditText(this);
-        searchEt.setHint("Поиск языка: казахский, kk, ky…");
+        searchEt.setHint(VoiceI18n.tr("Поиск языка: казахский, kk, ky…", "Search language: Kazakh, kk, ky…"));
         searchEt.setTextColor(colorTextPrimary);
         searchEt.setHintTextColor(colorTextSecondary);
         searchEt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
@@ -1327,7 +1370,7 @@ public final class VoiceSettingsActivity extends Activity {
             langNameViews[idx] = nameTv;
 
             TextView statusTag = new TextView(this);
-            statusTag.setText(packReady ? "скачан" : item.packId);
+            statusTag.setText(packReady ? VoiceI18n.tr("скачан", "ready") : item.packId);
             statusTag.setTextColor(packReady ? colorOk : colorTextSecondary);
             statusTag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             statusTag.setPadding(dp(6), 0, 0, 0);
@@ -1338,7 +1381,7 @@ public final class VoiceSettingsActivity extends Activity {
                     if (selected.size() > 1) {
                         selected.remove(item.code);
                     } else {
-                        Toast.makeText(this, "Оставьте хотя бы один язык", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, VoiceI18n.tr("Оставьте хотя бы один язык", "Keep at least one language"), Toast.LENGTH_SHORT).show();
                         return;
                     }
                 } else {
@@ -1360,8 +1403,8 @@ public final class VoiceSettingsActivity extends Activity {
         root.addView(summaryTv);
 
         LinearLayout actions = makeDialogActionsRow();
-        Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
-        Button applyBtn = makeStyledPill("Применить", colorBtnPrimaryBg, colorAccent);
+        Button cancelBtn = makeStyledPill(VoiceI18n.tr("Отмена", "Cancel"), colorBtnSecondary, colorTextPrimary);
+        Button applyBtn = makeStyledPill(VoiceI18n.tr("Применить", "Apply"), colorBtnPrimaryBg, colorAccent);
         applyBtnRef[0] = applyBtn;
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -1371,7 +1414,7 @@ public final class VoiceSettingsActivity extends Activity {
 
         refreshDialogState.run();
 
-        AlertDialog dialog = createMorpheDialog("Языки и связки TinyASR", null, root, actions, true);
+        AlertDialog dialog = createMorpheDialog(VoiceI18n.tr("Языки и связки TinyASR", "TinyASR languages & packs"), null, root, actions, true);
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         applyBtn.setOnClickListener(v -> {
             java.util.List<String> chosenLangs = new ArrayList<>(selected);
@@ -1422,10 +1465,10 @@ public final class VoiceSettingsActivity extends Activity {
         String[] labels = new String[langOpts.length + 2];
         codes[0] = VoiceSettings.TINYASR_LANG_AUTO_VOICE;
         labels[0] = lidReady
-                ? ("Авто (по голосу · " + readySummary + ")")
-                : "Авто (по голосу · скачать TinyLID ~3.7 МБ)";
+                ? (VoiceI18n.tr("Авто (по голосу · ", "Auto (by voice · ") + readySummary + ")")
+                : VoiceI18n.tr("Авто (по голосу · скачать TinyLID ~3.7 МБ)", "Auto (by voice · download TinyLID ~3.7 MB)");
         codes[1] = VoiceSettings.TINYASR_LANG_AUTO_LAYOUT;
-        labels[1] = "Авто (по раскладке)";
+        labels[1] = VoiceI18n.tr("Авто (по раскладке)", "Auto (by layout)");
         int checked = 0;
         if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(current)) {
             checked = 1;
@@ -1436,8 +1479,10 @@ public final class VoiceSettingsActivity extends Activity {
             if (langOpts[i][0].equalsIgnoreCase(current)) checked = i + 2;
         }
         showMorpheChoiceDialog(
-                "Язык распознавания TinyASR",
-                "В режиме «по голосу» TinyLID определяет язык среди выбранных языков; «по раскладке» следует за языком клавиатуры.",
+                VoiceI18n.tr("Язык распознавания TinyASR", "TinyASR recognition language"),
+                VoiceI18n.tr(
+                        "В режиме «по голосу» TinyLID определяет язык среди выбранных языков; «по раскладке» следует за языком клавиатуры.",
+                        "\"By voice\" uses TinyLID to detect among selected languages; \"by layout\" follows the active keyboard layout."),
                 labels, checked, which -> {
                     String picked = codes[which];
                     VoiceSettings.setTinyAsrLanguage(this, picked);
@@ -1461,17 +1506,17 @@ public final class VoiceSettingsActivity extends Activity {
             String mismatchHint = TinyAsrModelManager.buildLayoutMismatchHint(this);
             if (VoiceSettings.TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(configured)) {
                 String base = TinyAsrModelManager.isLidReady(this)
-                        ? "Авто (по голосу · " + TinyAsrModelManager.formatReadyLanguagesSummary(this) + ")"
-                        : "Авто (по голосу · без TinyLID)";
+                        ? VoiceI18n.tr("Авто (по голосу · ", "Auto (by voice · ") + TinyAsrModelManager.formatReadyLanguagesSummary(this) + ")"
+                        : VoiceI18n.tr("Авто (по голосу · без TinyLID)", "Auto (by voice · no TinyLID)");
                 tinyLangValueView.setText(mismatchHint != null ? (base + "\n" + mismatchHint) : base);
             } else if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(configured)) {
                 String curLayout = TinyAsrModelManager.formatCurrentLayoutShort(this);
                 if (mismatchHint != null) {
-                    tinyLangValueView.setText("Авто (по раскладке)\n" + mismatchHint);
+                    tinyLangValueView.setText(VoiceI18n.tr("Авто (по раскладке)\n", "Auto (by layout)\n") + mismatchHint);
                 } else if (!curLayout.isEmpty()) {
-                    tinyLangValueView.setText("Авто (по раскладке · сейчас " + curLayout + ")");
+                    tinyLangValueView.setText(VoiceI18n.tr("Авто (по раскладке · сейчас ", "Auto (by layout · current ") + curLayout + ")");
                 } else {
-                    tinyLangValueView.setText("Авто (по раскладке)");
+                    tinyLangValueView.setText(VoiceI18n.tr("Авто (по раскладке)", "Auto (by layout)"));
                 }
             } else {
                 String current = TinyAsrModelManager.resolveEffectiveLanguage(this);
@@ -1505,22 +1550,22 @@ public final class VoiceSettingsActivity extends Activity {
         box.addView(gqKey);
 
         LinearLayout actions = makeDialogActionsRow();
-        Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
-        Button saveBtn = makeStyledPill("Сохранить", colorBtnPrimaryBg, colorAccent);
+        Button cancelBtn = makeStyledPill(VoiceI18n.tr("Отмена", "Cancel"), colorBtnSecondary, colorTextPrimary);
+        Button saveBtn = makeStyledPill(VoiceI18n.tr("Сохранить", "Save"), colorBtnPrimaryBg, colorAccent);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         slp.leftMargin = dp(8);
         actions.addView(cancelBtn);
         actions.addView(saveBtn, slp);
 
-        AlertDialog dialog = createMorpheDialog("Облачные API-ключи", null, box, actions, true);
+        AlertDialog dialog = createMorpheDialog(VoiceI18n.tr("Облачные API-ключи", "Cloud API keys"), null, box, actions, true);
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         saveBtn.setOnClickListener(v -> {
             VoiceSettings.setElevenLabsKey(this, elKey.getText().toString().trim());
             VoiceSettings.setDeepgramKey(this, dgKey.getText().toString().trim());
             VoiceSettings.setGroqKey(this, gqKey.getText().toString().trim());
             refreshCloudSummary();
-            Toast.makeText(this, "Ключи сохранены", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, VoiceI18n.tr("Ключи сохранены", "API keys saved"), Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
         dialog.show();
@@ -1532,7 +1577,7 @@ public final class VoiceSettingsActivity extends Activity {
             boolean matched = false;
             for (String[] p : PROVIDERS) {
                 if (p[0].equals(current)) {
-                    providerValueView.setText(p[1]);
+                    providerValueView.setText(providerLabel(p[0], p[1]));
                     matched = true;
                     break;
                 }
@@ -1567,11 +1612,11 @@ public final class VoiceSettingsActivity extends Activity {
         if (VoiceSettings.VARIANT_10K.equals(variant)) {
             variantValueView.setText("GigaAM-Dev 10K Q8_0 (RU)");
         } else if (VoiceSettings.VARIANT_MULTI_V2_Q4.equals(variant)) {
-            variantValueView.setText("GigaAM Multilingual v2 Q4_K_M (~445 МБ)");
+            variantValueView.setText(VoiceI18n.tr("GigaAM Multilingual v2 Q4_K_M (~445 МБ)", "GigaAM Multilingual v2 Q4_K_M (~445 MB)"));
         } else if (VoiceSettings.VARIANT_MULTI_V2_Q8.equals(variant)) {
-            variantValueView.setText("GigaAM Multilingual v2 Q8_0 (~795 МБ)");
+            variantValueView.setText(VoiceI18n.tr("GigaAM Multilingual v2 Q8_0 (~795 МБ)", "GigaAM Multilingual v2 Q8_0 (~795 MB)"));
         } else {
-            variantValueView.setText("GigaAM-Dev Q8_0 (RU, рекомендуемая)");
+            variantValueView.setText(VoiceI18n.tr("GigaAM-Dev Q8_0 (RU, рекомендуемая)", "GigaAM-Dev Q8_0 (RU, recommended)"));
         }
     }
 
@@ -1580,23 +1625,34 @@ public final class VoiceSettingsActivity extends Activity {
         String provider = VoiceSettings.getProvider(this);
         String subtitle;
         if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
-            subtitle = "TinyASR быстрее всех в стриминге: текст появляется сразу по ходу речи. "
-                    + "По кнопке «Готово» фраза распознаётся целиком после остановки.";
+            subtitle = VoiceI18n.tr(
+                    "TinyASR быстрее всех в стриминге: текст появляется сразу по ходу речи. "
+                            + "По кнопке «Готово» фраза распознаётся целиком после остановки.",
+                    "TinyASR is fastest in streaming mode: text appears live as you speak. "
+                            + "In \"Done\" mode, the whole phrase is transcribed when you stop.");
         } else if (isGigaAmMultilingualSelected()) {
-            subtitle = "Модель Multilingual v2 крупная, поэтому в стриминге текст обновляется с задержкой. "
-                    + "Для неё удобнее режим «По кнопке «Готово»», а для быстрого стриминга лучше TinyASR или GigaAM-Dev.";
+            subtitle = VoiceI18n.tr(
+                    "Модель Multilingual v2 крупная, поэтому в стриминге текст обновляется с задержкой. "
+                            + "Для неё удобнее режим «По кнопке «Готово»», а для быстрого стриминга лучше TinyASR или GigaAM-Dev.",
+                    "Multilingual v2 is large, so streaming updates lag. "
+                            + "\"Done\" mode is more comfortable here; use TinyASR or GigaAM-Dev for fast streaming.");
         } else if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)) {
-            subtitle = "В стриминге текст появляется по ходу речи. По кнопке «Готово» вся фраза "
-                    + "распознаётся целиком после остановки. Для самого быстрого стриминга лучше TinyASR.";
+            subtitle = VoiceI18n.tr(
+                    "В стриминге текст появляется по ходу речи. По кнопке «Готово» вся фраза "
+                            + "распознаётся целиком после остановки. Для самого быстрого стриминга лучше TinyASR.",
+                    "Streaming shows text as you speak. \"Done\" mode transcribes the full phrase after stopping. "
+                            + "TinyASR offers the lowest latency for streaming.");
         } else {
-            subtitle = "Облачные движки распознают запись после нажатия «Пауза» или «Готово». "
-                    + "Живой стриминг работает с офлайн-движками (TinyASR и GigaAM).";
+            subtitle = VoiceI18n.tr(
+                    "Облачные движки распознают запись после нажатия «Пауза» или «Готово». "
+                            + "Живой стриминг работает с офлайн-движками (TinyASR и GigaAM).",
+                    "Cloud engines transcribe after Pause or Done. Live streaming works with offline engines (TinyASR & GigaAM).");
         }
         String[] labels = {
-                "По кнопке «Готово» (рекомендуется)",
-                "Стриминг (текст по ходу речи)"
+                VoiceI18n.tr("По кнопке «Готово» (рекомендуется)", "On \"Done\" tap (recommended)"),
+                VoiceI18n.tr("Стриминг (текст по ходу речи)", "Streaming (live text as you speak)")
         };
-        showMorpheChoiceDialog("Режим диктовки", subtitle, labels, stream ? 1 : 0, which -> {
+        showMorpheChoiceDialog(VoiceI18n.tr("Режим диктовки", "Dictation mode"), subtitle, labels, stream ? 1 : 0, which -> {
             VoiceSettings.setDictationMode(this, which == 1 ? VoiceSettings.DICTATION_MODE_STREAM : VoiceSettings.DICTATION_MODE_MODAL);
             refreshModeLabel();
         });
@@ -1609,26 +1665,38 @@ public final class VoiceSettingsActivity extends Activity {
                 || VoiceSettings.PROVIDER_TINYASR.equals(provider);
         boolean stream = VoiceSettings.isStreamMode(this);
         if (!isOffline) {
-            modeValueView.setText("По кнопке «Готово» • облако распознаёт после остановки");
+            modeValueView.setText(VoiceI18n.tr(
+                    "По кнопке «Готово» • облако распознаёт после остановки",
+                    "On \"Done\" tap • cloud transcribes after stopping"));
         } else if (!stream) {
-            modeValueView.setText("По кнопке «Готово» • распознавание после остановки");
+            modeValueView.setText(VoiceI18n.tr(
+                    "По кнопке «Готово» • распознавание после остановки",
+                    "On \"Done\" tap • transcribes after stopping"));
         } else if (isGigaAmMultilingualSelected()) {
-            modeValueView.setText("Стриминг • Multilingual v2 крупная, обновления с задержкой");
+            modeValueView.setText(VoiceI18n.tr(
+                    "Стриминг • Multilingual v2 крупная, обновления с задержкой",
+                    "Streaming • Multilingual v2 is large, updates lag"));
         } else if (isTinyAsrSelected()) {
-            modeValueView.setText("Стриминг • быстрый живой набор по ходу речи");
+            modeValueView.setText(VoiceI18n.tr(
+                    "Стриминг • быстрый живой набор по ходу речи",
+                    "Streaming • fast live text as you speak"));
         } else {
-            modeValueView.setText("Стриминг • живое распознавание по ходу речи");
+            modeValueView.setText(VoiceI18n.tr(
+                    "Стриминг • живое распознавание по ходу речи",
+                    "Streaming • live recognition as you speak"));
         }
     }
 
     private void showInsertTargetDialog() {
         boolean direct = VoiceSettings.isDirectEditorInsert(this);
-        String subtitle = "Действует в режиме «Стрим». По кнопке «Готово» текст всегда вставляется в поле после остановки.";
+        String subtitle = VoiceI18n.tr(
+                "Действует в режиме «Стрим». По кнопке «Готово» текст всегда вставляется в поле после остановки.",
+                "Applies in Streaming mode. In \"Done\" mode, text is always inserted after stopping.");
         String[] labels = {
-                "Сразу в поле набора",
-                "Сначала в модальное окно (вставка по «Готово»)"
+                VoiceI18n.tr("Сразу в поле набора", "Directly into text field"),
+                VoiceI18n.tr("Сначала в модальное окно (вставка по «Готово»)", "Into modal card first (insert on Done)")
         };
-        showMorpheChoiceDialog("Куда писать в стриме", subtitle, labels, direct ? 0 : 1, which -> {
+        showMorpheChoiceDialog(VoiceI18n.tr("Куда писать в стриме", "Stream output target"), subtitle, labels, direct ? 0 : 1, which -> {
             VoiceSettings.setInsertTarget(this,
                     which == 0 ? VoiceSettings.INSERT_TARGET_EDITOR : VoiceSettings.INSERT_TARGET_MODAL);
             refreshInsertTargetLabel();
@@ -1639,8 +1707,8 @@ public final class VoiceSettingsActivity extends Activity {
         if (insertTargetValueView == null) return;
         boolean direct = VoiceSettings.isDirectEditorInsert(this);
         insertTargetValueView.setText(direct
-                ? "Сразу в поле набора • живой ввод и правка на лету"
-                : "Сначала в модальное окно • вставка в поле по «Готово»");
+                ? VoiceI18n.tr("Сразу в поле набора • живой ввод и правка на лету", "Directly into text field • live editing")
+                : VoiceI18n.tr("Сначала в модальное окно • вставка в поле по «Готово»", "Modal card first • insert on Done"));
     }
 
     private void showMicSensitivityDialog() {
@@ -1650,11 +1718,13 @@ public final class VoiceSettingsActivity extends Activity {
                 StreamSpeechGate.SENSITIVITY_LOW
         };
         String[] labels = {
-                "Высокая (тихий микрофон или шёпот)",
-                "Авто (рекомендуется)",
-                "Низкая (для шумных мест)"
+                VoiceI18n.tr("Высокая (тихий микрофон или шёпот)", "High (quiet mic or whisper)"),
+                VoiceI18n.tr("Авто (рекомендуется)", "Auto (recommended)"),
+                VoiceI18n.tr("Низкая (для шумных мест)", "Low (noisy environments)")
         };
-        String subtitle = "Регулирует порог запуска стрима и безопасное усиление тихих микрофонов (полезно для TinyASR и GigaAM).";
+        String subtitle = VoiceI18n.tr(
+                "Регулирует порог запуска стрима и безопасное усиление тихих микрофонов (полезно для TinyASR и GigaAM).",
+                "Adjusts stream trigger threshold and safe gain boost for quiet microphones (TinyASR & GigaAM).");
         String cur = VoiceSettings.getMicSensitivity(this);
         int checked = 1;
         for (int i = 0; i < ids.length; i++) {
@@ -1663,7 +1733,7 @@ public final class VoiceSettingsActivity extends Activity {
                 break;
             }
         }
-        showMorpheChoiceDialog("Чувствительность микрофона", subtitle, labels, checked, which -> {
+        showMorpheChoiceDialog(VoiceI18n.tr("Чувствительность микрофона", "Microphone sensitivity"), subtitle, labels, checked, which -> {
             VoiceSettings.setMicSensitivity(this, ids[which]);
             refreshMicSensitivityLabel();
         });
@@ -1673,23 +1743,25 @@ public final class VoiceSettingsActivity extends Activity {
         if (micSensitivityValueView == null) return;
         String cur = VoiceSettings.getMicSensitivity(this);
         if (StreamSpeechGate.SENSITIVITY_HIGH.equals(cur)) {
-            micSensitivityValueView.setText("Высокая • усиление для тихих микрофонов и шёпота");
+            micSensitivityValueView.setText(VoiceI18n.tr("Высокая • усиление для тихих микрофонов и шёпота", "High • boost for quiet mics & whisper"));
         } else if (StreamSpeechGate.SENSITIVITY_LOW.equals(cur)) {
-            micSensitivityValueView.setText("Низкая • отсекает фоновый шум");
+            micSensitivityValueView.setText(VoiceI18n.tr("Низкая • отсекает фоновый шум", "Low • rejects background noise"));
         } else {
-            micSensitivityValueView.setText("Авто • баланс для большинства телефонов");
+            micSensitivityValueView.setText(VoiceI18n.tr("Авто • баланс для большинства телефонов", "Auto • balanced for most phones"));
         }
     }
 
     private void showPanelPresetDialog() {
         final String[] ids = VoicePanelConfig.PRESET_IDS;
         String[] labels = {
-                "Стандарт (классическая раскладка Gboard ASR)",
-                "Минимализм (компактная капсула без лишних кнопок)",
-                "Редактор (высокая панель: вставка, пунктуация, язык)",
-                "Одна рука (крупная пауза справа, жидкое стекло)"
+                VoiceI18n.tr("Стандарт (классическая раскладка Gboard ASR)", "Standard (classic Gboard ASR layout)"),
+                VoiceI18n.tr("Минимализм (компактная капсула без лишних кнопок)", "Minimal (compact capsule)"),
+                VoiceI18n.tr("Редактор (высокая панель: вставка, пунктуация, язык)", "Editor (tall panel: paste, punctuation, language)"),
+                VoiceI18n.tr("Одна рука (крупная пауза справа, жидкое стекло)", "One-handed (large pause button, liquid glass)")
         };
-        String subtitle = "Тонкая настройка кнопок, блоков и цветов доступна прямо на панели диктовки по кнопке карандаша или удержанию фона.";
+        String subtitle = VoiceI18n.tr(
+                "Тонкая настройка кнопок, блоков и цветов доступна прямо на панели диктовки по кнопке карандаша или удержанию фона.",
+                "Fine-tune buttons, blocks, and colors right on the dictation panel via the pencil icon or long-pressing the background.");
         String cur = VoiceSettings.getPanelConfig(this).presetId;
         int checked = -1;
         for (int i = 0; i < ids.length; i++) {
@@ -1698,10 +1770,10 @@ public final class VoiceSettingsActivity extends Activity {
                 break;
             }
         }
-        showMorpheChoiceDialog("Пресет панели диктовки", subtitle, labels, checked, which -> {
+        showMorpheChoiceDialog(VoiceI18n.tr("Пресет панели диктовки", "Dictation panel preset"), subtitle, labels, checked, which -> {
             VoiceSettings.setPanelConfig(this, VoicePanelConfig.fromPreset(ids[which]));
             refreshPanelPresetLabel();
-            Toast.makeText(this, "Выбран пресет: " + VoicePanelConfig.getPresetLabel(ids[which]),
+            Toast.makeText(this, VoiceI18n.tr("Выбран пресет: ", "Preset selected: ") + VoicePanelConfig.getPresetLabel(ids[which]),
                     Toast.LENGTH_SHORT).show();
         });
     }
@@ -1718,11 +1790,11 @@ public final class VoiceSettingsActivity extends Activity {
         if (panelButtonStyleValueView != null) {
             String style = cfg != null ? cfg.buttonLabelStyle : VoicePanelConfig.BUTTON_STYLE_AUTO;
             if (VoicePanelConfig.BUTTON_STYLE_ICONS.equals(style)) {
-                panelButtonStyleValueView.setText("Только иконки • максимум места на клавиатуре");
+                panelButtonStyleValueView.setText(VoiceI18n.tr("Только иконки • максимум места на клавиатуре", "Icons only • maximum space"));
             } else if (VoicePanelConfig.BUTTON_STYLE_TEXT.equals(style)) {
-                panelButtonStyleValueView.setText("Всегда текст");
+                panelButtonStyleValueView.setText(VoiceI18n.tr("Всегда текст", "Always text"));
             } else {
-                panelButtonStyleValueView.setText("Авто (иконки в компактном и одноручном режиме)");
+                panelButtonStyleValueView.setText(VoiceI18n.tr("Авто (иконки в компактном и одноручном режиме)", "Auto (icons in compact & one-handed modes)"));
             }
         }
     }
@@ -1731,9 +1803,9 @@ public final class VoiceSettingsActivity extends Activity {
         VoicePanelConfig cfg = VoiceSettings.getPanelConfig(this);
         String cur = cfg != null ? cfg.buttonLabelStyle : VoicePanelConfig.BUTTON_STYLE_AUTO;
         String[] labels = {
-                "Авто (иконки в узком/одноручном режиме)",
-                "Всегда текст",
-                "Только иконки (компактно)"
+                VoiceI18n.tr("Авто (иконки в узком/одноручном режиме)", "Auto (icons in narrow/one-handed mode)"),
+                VoiceI18n.tr("Всегда текст", "Always text"),
+                VoiceI18n.tr("Только иконки (компактно)", "Icons only (compact)")
         };
         int checked = 0;
         for (int i = 0; i < VoicePanelConfig.BUTTON_STYLE_IDS.length; i++) {
@@ -1743,8 +1815,9 @@ public final class VoiceSettingsActivity extends Activity {
             }
         }
         showMorpheChoiceDialog(
-                "Вид кнопок панели",
-                "Режим «Только иконки» уменьшает высоту и ширину кнопок — идеально для одной руки",
+                VoiceI18n.tr("Вид кнопок панели", "Panel button style"),
+                VoiceI18n.tr("Режим «Только иконки» уменьшает высоту и ширину кнопок — идеально для одной руки",
+                        "\"Icons only\" keeps buttons compact — ideal for one-handed use"),
                 labels,
                 checked,
                 which -> {
@@ -1760,8 +1833,9 @@ public final class VoiceSettingsActivity extends Activity {
         if (historySummaryView == null) return;
         int count = VoiceSettings.getHistory(this).size();
         historySummaryView.setText(count == 0
-                ? "Пока пусто, нажмите, чтобы посмотреть"
-                : ("Сохранено фраз: " + count + " (нажмите, чтобы скопировать)"));
+                ? VoiceI18n.tr("Пока пусто, нажмите, чтобы посмотреть", "Empty — tap to view")
+                : VoiceI18n.tr("Сохранено фраз: " + count + " (нажмите, чтобы скопировать)",
+                        "Saved phrases: " + count + " (tap to copy)"));
     }
 
     private void refreshTtsSummary() {
@@ -1769,16 +1843,18 @@ public final class VoiceSettingsActivity extends Activity {
         String engLabel = TtsBridge.activeEngineBadgeLabel(this);
         String speedLabel = TtsMiniPlayer.formatSpeedLabel(VoiceSettings.getTtsSpeechRatePercent(this));
         boolean clean = VoiceSettings.isTtsSmartClean(this);
-        ttsSummaryView.setText(engLabel + " \u00b7 " + speedLabel + (clean ? " \u00b7 очистка" : ""));
+        ttsSummaryView.setText(engLabel + " \u00b7 " + speedLabel + (clean ? VoiceI18n.tr(" \u00b7 очистка", " \u00b7 cleanup") : ""));
     }
 
     private void showHistoryDialog() {
         List<VoiceSettings.HistoryEntry> items = VoiceSettings.getHistory(this);
         if (items.isEmpty()) {
             showMorpheMessageDialog(
-                    "История диктовок",
-                    "Здесь будут сохраняться последние надиктованные фразы (до 100 шт.), чтобы любую можно было скопировать повторно.",
-                    "ОК", true);
+                    VoiceI18n.tr("История диктовок", "Dictation history"),
+                    VoiceI18n.tr(
+                            "Здесь будут сохраняться последние надиктованные фразы (до 100 шт.), чтобы любую можно было скопировать повторно.",
+                            "Recent dictated phrases (up to 100) are stored here so you can copy them again."),
+                    VoiceI18n.tr("ОК", "OK"), true);
             return;
         }
         SimpleDateFormat fmt = new SimpleDateFormat("dd.MM HH:mm", Locale.getDefault());
@@ -1816,10 +1892,10 @@ public final class VoiceSettingsActivity extends Activity {
                     ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("GigaAM", entry.text));
-                        Toast.makeText(this, "Скопировано в буфер", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, VoiceI18n.tr("Скопировано в буфер", "Copied to clipboard"), Toast.LENGTH_SHORT).show();
                     }
                 } catch (Throwable t) {
-                    Toast.makeText(this, "Ошибка копирования: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, VoiceI18n.tr("Ошибка копирования: ", "Copy failed: ") + t.getMessage(), Toast.LENGTH_SHORT).show();
                 }
                 if (holder[0] != null) holder[0].dismiss();
             });
@@ -1841,16 +1917,16 @@ public final class VoiceSettingsActivity extends Activity {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
 
-        Button clearBtn = makeStyledPill("Очистить", colorBtnDangerBg, colorWarn);
+        Button clearBtn = makeStyledPill(VoiceI18n.tr("Очистить", "Clear"), colorBtnDangerBg, colorWarn);
         View spacer = new View(this);
-        Button closeBtn = makeStyledPill("Закрыть", colorBtnPrimaryBg, colorAccent);
+        Button closeBtn = makeStyledPill(VoiceI18n.tr("Закрыть", "Close"), colorBtnPrimaryBg, colorAccent);
 
         actions.addView(clearBtn);
         actions.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         actions.addView(closeBtn);
 
         AlertDialog dialog = createMorpheDialog(
-                "История диктовок",
+                VoiceI18n.tr("История диктовок", "Dictation history"),
                 String.valueOf(items.size()),
                 scrollWrap,
                 actions,
@@ -1859,7 +1935,7 @@ public final class VoiceSettingsActivity extends Activity {
         clearBtn.setOnClickListener(v -> {
             VoiceSettings.clearHistory(this);
             refreshHistorySummary();
-            Toast.makeText(this, "История очищена", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, VoiceI18n.tr("История очищена", "History cleared"), Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
         closeBtn.setOnClickListener(v -> dialog.dismiss());
@@ -1871,7 +1947,9 @@ public final class VoiceSettingsActivity extends Activity {
         if (!VoiceSettings.getElevenLabsKey(this).isEmpty()) count++;
         if (!VoiceSettings.getDeepgramKey(this).isEmpty()) count++;
         if (!VoiceSettings.getGroqKey(this).isEmpty()) count++;
-        String text = count == 0 ? "Ключи не заданы" : ("Настроено ключей: " + count + " из 3");
+        String text = count == 0
+                ? VoiceI18n.tr("Ключи не заданы", "No API keys configured")
+                : VoiceI18n.tr("Настроено ключей: " + count + " из 3", count + " of 3 keys configured");
         if (cloudSummaryView != null) {
             cloudSummaryView.setText(text);
         }
@@ -1904,7 +1982,7 @@ public final class VoiceSettingsActivity extends Activity {
         downloadCancelled.set(false);
         downloadBtn.setEnabled(true);
         downloadBtn.setAlpha(1.0f);
-        downloadBtn.setText("Отменить");
+        downloadBtn.setText(VoiceI18n.tr("Отменить", "Cancel"));
         if (delBtn != null) {
             delBtn.setEnabled(false);
             delBtn.setAlpha(0.45f);
@@ -1945,9 +2023,9 @@ public final class VoiceSettingsActivity extends Activity {
                                     downloadProgress.setIndeterminate(false);
                                     downloadProgress.setProgress((int) ((done * 100L) / total));
                                     String prefix = totalPacks > 1
-                                            ? String.format("Пакет %d/%d (%s): ", idx + 1, totalPacks, packId)
-                                            : String.format("Загрузка %s: ", packId);
-                                    modelStatusView.setText(String.format("%s%.1f / %.1f МБ",
+                                            ? String.format(VoiceI18n.tr("Пакет %d/%d (%s): ", "Pack %d/%d (%s): "), idx + 1, totalPacks, packId)
+                                            : String.format(VoiceI18n.tr("Загрузка %s: ", "Downloading %s: "), packId);
+                                    modelStatusView.setText(String.format(VoiceI18n.tr("%s%.1f / %.1f МБ", "%s%.1f / %.1f MB"),
                                             prefix, done / (1024f * 1024f), total / (1024f * 1024f)));
                                 }
                             }));
@@ -1957,19 +2035,19 @@ public final class VoiceSettingsActivity extends Activity {
                                 if (total > 0) {
                                     downloadProgress.setIndeterminate(false);
                                     downloadProgress.setProgress((int) ((done * 100L) / total));
-                                    modelStatusView.setText(String.format("Загрузка: %.1f / %.1f МБ",
+                                    modelStatusView.setText(String.format(VoiceI18n.tr("Загрузка: %.1f / %.1f МБ", "Downloading: %.1f / %.1f MB"),
                                             done / (1024f * 1024f), total / (1024f * 1024f)));
                                 }
                             });
                     f = VoiceModelManager.downloadModel(this, variant, downloadCancelled, listener);
                 }
-                runOnUiThread(() -> Toast.makeText(this, "Готово: " + f.getName(), Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Toast.makeText(this, VoiceI18n.tr("Готово: ", "Done: ") + f.getName(), Toast.LENGTH_SHORT).show());
             } catch (Throwable t) {
-                runOnUiThread(() -> Toast.makeText(this, "Ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, VoiceI18n.tr("Ошибка: ", "Error: ") + t.getMessage(), Toast.LENGTH_LONG).show());
             } finally {
                 isDownloading = false;
                 runOnUiThread(() -> {
-                    downloadBtn.setText("Скачать модель");
+                    downloadBtn.setText(VoiceI18n.tr("Скачать модель", "Download model"));
                     downloadProgress.setVisibility(View.GONE);
                     refreshVariantLabel();
                     refreshTinyLangVisibilityAndLabel();
@@ -1986,7 +2064,7 @@ public final class VoiceSettingsActivity extends Activity {
         if (downloadBtn != null) {
             downloadBtn.setEnabled(true);
             downloadBtn.setAlpha(1.0f);
-            downloadBtn.setText("Отменить");
+            downloadBtn.setText(VoiceI18n.tr("Отменить", "Cancel"));
         }
         if (delBtn != null) {
             delBtn.setEnabled(false);
@@ -2005,14 +2083,14 @@ public final class VoiceSettingsActivity extends Activity {
                                 downloadProgress.setProgress((int) ((done * 100L) / total));
                             }
                             if (modelStatusView != null && total > 0) {
-                                modelStatusView.setText(String.format("Загрузка TinyLID: %.1f / %.1f МБ",
+                                modelStatusView.setText(String.format(VoiceI18n.tr("Загрузка TinyLID: %.1f / %.1f МБ", "Downloading TinyLID: %.1f / %.1f MB"),
                                         done / (1024f * 1024f), total / (1024f * 1024f)));
                             }
                         });
                 File f = TinyAsrModelManager.downloadLid(this, downloadCancelled, listener);
-                runOnUiThread(() -> Toast.makeText(this, "TinyLID готов: " + f.getName(), Toast.LENGTH_SHORT).show());
+                runOnUiThread(() -> Toast.makeText(this, VoiceI18n.tr("TinyLID готов: ", "TinyLID ready: ") + f.getName(), Toast.LENGTH_SHORT).show());
             } catch (Throwable t) {
-                runOnUiThread(() -> Toast.makeText(this, "Ошибка TinyLID: " + t.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> Toast.makeText(this, VoiceI18n.tr("Ошибка TinyLID: ", "TinyLID error: ") + t.getMessage(), Toast.LENGTH_LONG).show());
             } finally {
                 isDownloading = false;
                 runOnUiThread(() -> {
@@ -2028,7 +2106,7 @@ public final class VoiceSettingsActivity extends Activity {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
 
-        wrap.addView(makeGroupLabel("Быстрый старт"));
+        wrap.addView(makeGroupLabel(VoiceI18n.tr("Быстрый старт", "Quick start")));
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(16), dp(14), dp(16), dp(16));
@@ -2047,7 +2125,9 @@ public final class VoiceSettingsActivity extends Activity {
         header.addView(boltIcon, boltLp);
 
         TextView desc = new TextView(this);
-        desc.setText("Настройка в одно нажатие — нужные модели скачаются автоматически");
+        desc.setText(VoiceI18n.tr(
+                "Настройка в одно нажатие — нужные модели скачаются автоматически",
+                "One-tap setup — required models download automatically"));
         desc.setTextColor(colorOnPrimaryContainer);
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         header.addView(desc, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -2057,7 +2137,9 @@ public final class VoiceSettingsActivity extends Activity {
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
 
         if (VoiceFeatures.hasTinyAsrEngine(this)) {
-            Button tinyQuick = makeStyledPill("Лёгкий · ~42 МБ\nTinyASR (RU/EN/UK)", colorCard, colorTextPrimary);
+            Button tinyQuick = makeStyledPill(
+                    VoiceI18n.tr("Лёгкий · ~42 МБ\nTinyASR (RU/EN/UK)", "Light · ~42 MB\nTinyASR (RU/EN/UK)"),
+                    colorCard, colorTextPrimary);
             tinyQuick.setAllCaps(false);
             tinyQuick.setSingleLine(false);
             tinyQuick.setMaxLines(2);
@@ -2084,7 +2166,9 @@ public final class VoiceSettingsActivity extends Activity {
         }
 
         if (VoiceFeatures.hasGigaAmEngine(this)) {
-            Button gigaQuick = makeStyledPill("Точный RU · ~255 МБ\nGigaAM (офлайн)", colorCard, colorTextPrimary);
+            Button gigaQuick = makeStyledPill(
+                    VoiceI18n.tr("Точный RU · ~255 МБ\nGigaAM (офлайн)", "Accurate RU · ~255 MB\nGigaAM (offline)"),
+                    colorCard, colorTextPrimary);
             gigaQuick.setAllCaps(false);
             gigaQuick.setSingleLine(false);
             gigaQuick.setMaxLines(2);
@@ -2127,7 +2211,7 @@ public final class VoiceSettingsActivity extends Activity {
             if (downloadBtn != null) {
                 downloadBtn.setEnabled(true);
                 downloadBtn.setAlpha(1.0f);
-                downloadBtn.setText("Отменить");
+                downloadBtn.setText(VoiceI18n.tr("Отменить", "Cancel"));
             }
             if (delBtn != null) {
                 delBtn.setEnabled(false);
@@ -2155,28 +2239,34 @@ public final class VoiceSettingsActivity extends Activity {
                     ids.append(p.id);
                 }
                 if (ruitUpdate) {
-                    modelStatusView.setText("Доступно обновление TinyASR-RU-IT v2 (~32 МБ)\nУлучшен русский, IT-термины и числа");
+                    modelStatusView.setText(VoiceI18n.tr(
+                            "Доступно обновление TinyASR-RU-IT v2 (~32 МБ)\nУлучшен русский, IT-термины и числа",
+                            "TinyASR-RU-IT v2 update available (~32 MB)\nImproved Russian, IT terms, and numbers"));
                     modelStatusView.setTextColor(colorWarn);
                     if (downloadBtn != null) {
                         downloadBtn.setEnabled(true);
                         downloadBtn.setAlpha(1.0f);
-                        downloadBtn.setText("Обновить до v2 (~32 МБ)");
+                        downloadBtn.setText(VoiceI18n.tr("Обновить до v2 (~32 МБ)", "Update to v2 (~32 MB)"));
                     }
                 } else {
-                    String lidSuffix = needLid ? " • без TinyLID" : " • TinyLID готов";
+                    String lidSuffix = needLid
+                            ? VoiceI18n.tr(" • без TinyLID", " • no TinyLID")
+                            : VoiceI18n.tr(" • TinyLID готов", " • TinyLID ready");
                     String langs = TinyAsrModelManager.formatReadyLanguagesSummary(this);
-                    modelStatusView.setText(String.format("Готово: %s (%.0f МБ)%s\nАктивные языки: %s",
+                    modelStatusView.setText(String.format(
+                            VoiceI18n.tr("Готово: %s (%.0f МБ)%s\nАктивные языки: %s",
+                                    "Ready: %s (%.0f MB)%s\nActive languages: %s"),
                             ids, totalBytes / (1024f * 1024f), lidSuffix, langs));
                     modelStatusView.setTextColor(colorOk);
                     if (downloadBtn != null) {
                         if (needLid) {
                             downloadBtn.setEnabled(true);
                             downloadBtn.setAlpha(1.0f);
-                            downloadBtn.setText("Скачать TinyLID");
+                            downloadBtn.setText(VoiceI18n.tr("Скачать TinyLID", "Download TinyLID"));
                         } else {
                             downloadBtn.setEnabled(false);
                             downloadBtn.setAlpha(0.5f);
-                            downloadBtn.setText("Модель скачана");
+                            downloadBtn.setText(VoiceI18n.tr("Модель скачана", "Model downloaded"));
                         }
                     }
                 }
@@ -2192,12 +2282,12 @@ public final class VoiceSettingsActivity extends Activity {
                     missIds.append(missingPacks.get(i).id);
                 }
                 if (!ready.isEmpty() && !missingPacks.isEmpty()) {
-                    modelStatusView.setText("Нужно докачать: " + missIds
-                            + "\nУже активны: " + TinyAsrModelManager.formatReadyLanguagesSummary(this));
+                    modelStatusView.setText(VoiceI18n.tr("Нужно докачать: ", "Missing packs: ") + missIds
+                            + VoiceI18n.tr("\nУже активны: ", "\nAlready active: ") + TinyAsrModelManager.formatReadyLanguagesSummary(this));
                     if (downloadBtn != null) {
                         downloadBtn.setText(missingPacks.size() == 1
-                                ? ("Скачать " + missingPacks.get(0).id)
-                                : ("Скачать пакеты (" + missingPacks.size() + ")"));
+                                ? (VoiceI18n.tr("Скачать ", "Download ") + missingPacks.get(0).id)
+                                : VoiceI18n.tr("Скачать пакеты (" + missingPacks.size() + ")", "Download packs (" + missingPacks.size() + ")"));
                     }
                     if (delBtn != null) {
                         delBtn.setEnabled(true);
@@ -2205,11 +2295,11 @@ public final class VoiceSettingsActivity extends Activity {
                     }
                 } else {
                     String dir = TinyAsrModelManager.resolveTargetDir(this).getAbsolutePath();
-                    modelStatusView.setText("Не скачана • папка: " + dir);
+                    modelStatusView.setText(VoiceI18n.tr("Не скачана • папка: ", "Not downloaded • folder: ") + dir);
                     if (downloadBtn != null) {
                         downloadBtn.setText(missingPacks.size() > 1
-                                ? ("Скачать пакеты (" + missingPacks.size() + ")")
-                                : "Скачать модель");
+                                ? VoiceI18n.tr("Скачать пакеты (" + missingPacks.size() + ")", "Download packs (" + missingPacks.size() + ")")
+                                : VoiceI18n.tr("Скачать модель", "Download model"));
                     }
                     if (delBtn != null) {
                         delBtn.setEnabled(false);
@@ -2227,13 +2317,13 @@ public final class VoiceSettingsActivity extends Activity {
         File active = VoiceModelManager.resolveActiveModelFile(this);
         if (active != null) {
             float mb = active.length() / (1024f * 1024f);
-            modelStatusView.setText(String.format("Установлена: %s (%.0f МБ)\n%s",
+            modelStatusView.setText(String.format(VoiceI18n.tr("Установлена: %s (%.0f МБ)\n%s", "Installed: %s (%.0f MB)\n%s"),
                     active.getName(), mb, active.getParent()));
             modelStatusView.setTextColor(colorOk);
             if (downloadBtn != null) {
                 downloadBtn.setEnabled(false);
                 downloadBtn.setAlpha(0.5f);
-                downloadBtn.setText("Модель скачана");
+                downloadBtn.setText(VoiceI18n.tr("Модель скачана", "Model downloaded"));
             }
             if (delBtn != null) {
                 delBtn.setEnabled(true);
@@ -2241,12 +2331,12 @@ public final class VoiceSettingsActivity extends Activity {
             }
         } else {
             String dir = VoiceModelManager.resolveTargetDir(this).getAbsolutePath();
-            modelStatusView.setText("Не скачана • папка: " + dir);
+            modelStatusView.setText(VoiceI18n.tr("Не скачана • папка: ", "Not downloaded • folder: ") + dir);
             modelStatusView.setTextColor(colorWarn);
             if (downloadBtn != null) {
                 downloadBtn.setEnabled(true);
                 downloadBtn.setAlpha(1.0f);
-                downloadBtn.setText("Скачать модель");
+                downloadBtn.setText(VoiceI18n.tr("Скачать модель", "Download model"));
             }
             if (delBtn != null) {
                 delBtn.setEnabled(false);
@@ -2278,7 +2368,7 @@ public final class VoiceSettingsActivity extends Activity {
                 try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                     os.write(json.getBytes(StandardCharsets.UTF_8));
                 }
-                Toast.makeText(this, "Настройки экспортированы", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, VoiceI18n.tr("Настройки экспортированы", "Settings exported"), Toast.LENGTH_SHORT).show();
             } else if (requestCode == REQ_IMPORT_JSON) {
                 ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 try (InputStream is = getContentResolver().openInputStream(uri)) {
@@ -2287,7 +2377,7 @@ public final class VoiceSettingsActivity extends Activity {
                     while ((r = is.read(buf)) > 0) bos.write(buf, 0, r);
                 }
                 VoiceSettingsBackup.importJson(this, new String(bos.toByteArray(), StandardCharsets.UTF_8));
-                Toast.makeText(this, "Настройки импортированы", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, VoiceI18n.tr("Настройки импортированы", "Settings imported"), Toast.LENGTH_SHORT).show();
                 recreate();
             } else if (requestCode == REQ_IMPORT_YDIC) {
                 File target = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.resolveImportTargetFile(this);
@@ -2301,10 +2391,11 @@ public final class VoiceSettingsActivity extends Activity {
                 }
                 dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.setCustomFilePath(this, target.getAbsolutePath());
                 refreshDictStatus();
-                Toast.makeText(this, "Словарь загружен (" + (target.length() / (1024 * 1024)) + " МБ)", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, VoiceI18n.tr("Словарь загружен (" + (target.length() / (1024 * 1024)) + " МБ)",
+                        "Dictionary loaded (" + (target.length() / (1024 * 1024)) + " MB)"), Toast.LENGTH_SHORT).show();
             }
         } catch (Throwable t) {
-            Toast.makeText(this, "Ошибка: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, VoiceI18n.tr("Ошибка: ", "Error: ") + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2313,23 +2404,27 @@ public final class VoiceSettingsActivity extends Activity {
         boolean enabled = dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isEnabled(this);
         if (ydicSpoilerSummaryView != null) {
             if (!enabled) {
-                ydicSpoilerSummaryView.setText("Выключен");
+                ydicSpoilerSummaryView.setText(VoiceI18n.tr("Выключен", "Disabled"));
             } else if (active != null && active.isFile()) {
-                ydicSpoilerSummaryView.setText("Активен \u00b7 " + active.getName());
+                ydicSpoilerSummaryView.setText(VoiceI18n.tr("Активен \u00b7 ", "Active \u00b7 ") + active.getName());
             } else {
-                ydicSpoilerSummaryView.setText("Активен \u00b7 файл .ydic не выбран");
+                ydicSpoilerSummaryView.setText(VoiceI18n.tr("Активен \u00b7 файл .ydic не выбран", "Active \u00b7 no .ydic file selected"));
             }
         }
         if (dictStatusView == null) return;
         if (active != null && active.isFile()) {
-            dictStatusView.setText(String.format("Файл: %s (%.1f МБ)\n%s",
+            dictStatusView.setText(String.format(VoiceI18n.tr("Файл: %s (%.1f МБ)\n%s", "File: %s (%.1f MB)\n%s"),
                     active.getName(), active.length() / (1024f * 1024f), active.getParent()));
             dictStatusView.setTextColor(colorOk);
         } else if (dev.electroundead.gboardvoice.yandexdict.GboardYandexDictSettings.isDownloadSuppressed(this)) {
-            dictStatusView.setText("Словарь удалён. Чтобы вернуть, выберите файл .ydic кнопкой ниже.");
+            dictStatusView.setText(VoiceI18n.tr(
+                    "Словарь удалён. Чтобы вернуть, выберите файл .ydic кнопкой ниже.",
+                    "Dictionary removed. Select a .ydic file below to restore."));
             dictStatusView.setTextColor(colorWarn);
         } else {
-            dictStatusView.setText("Файл .ydic не найден (выберите файл или положите в /sdcard/GigaAM/ или /sdcard/Download/)");
+            dictStatusView.setText(VoiceI18n.tr(
+                    "Файл .ydic не найден (выберите файл или положите в /sdcard/GigaAM/ или /sdcard/Download/)",
+                    ".ydic file not found (pick a file or place it in /sdcard/GigaAM/ or /sdcard/Download/)"));
             dictStatusView.setTextColor(colorWarn);
         }
     }
@@ -2782,7 +2877,7 @@ public final class VoiceSettingsActivity extends Activity {
         }
 
         LinearLayout actions = makeDialogActionsRow();
-        Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
+        Button cancelBtn = makeStyledPill(VoiceI18n.tr("Отмена", "Cancel"), colorBtnSecondary, colorTextPrimary);
         actions.addView(cancelBtn);
 
         AlertDialog dialog = createMorpheDialog(title, null, content, actions, true);
@@ -2892,14 +2987,14 @@ public final class VoiceSettingsActivity extends Activity {
         textCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(this);
-        title.setText("Поддержать автора");
+        title.setText(VoiceI18n.tr("Поддержать автора", "Support the author"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(colorOnWarmContainer);
         textCol.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Boosty, 4PDA и реквизиты USDT");
+        sub.setText(VoiceI18n.tr("Boosty, 4PDA и реквизиты USDT", "Boosty, 4PDA & USDT wallets"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         sub.setTextColor(colorOnWarmContainer);
         sub.setAlpha(0.82f);
@@ -2922,7 +3017,8 @@ public final class VoiceSettingsActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
 
         TextView sub = new TextView(this);
-        sub.setText("Угостить автора (" + AUTHOR_NAME + ") чашечкой кофе");
+        sub.setText(VoiceI18n.tr("Угостить автора (" + AUTHOR_NAME + ") чашечкой кофе",
+                "Buy " + AUTHOR_NAME + " a cup of coffee"));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         sub.setTextColor(colorTextSecondary);
         sub.setPadding(0, 0, 0, dp(14));
@@ -2931,7 +3027,7 @@ public final class VoiceSettingsActivity extends Activity {
         // Boosty card
         LinearLayout boostyBtn = makeColoredLinkCard(
                 "Boosty (Visa / Mastercard)",
-                "Visa / Mastercard / СБП \u00b7 Разовый донат",
+                VoiceI18n.tr("Visa / Mastercard / СБП \u00b7 Разовый донат", "Visa / Mastercard / SBP \u00b7 One-time donation"),
                 isDark ? 0xFF28180F : 0xFFFFF3E8,
                 0xFFE87B24,
                 0xFFF58B33,
@@ -2942,8 +3038,8 @@ public final class VoiceSettingsActivity extends Activity {
 
         // 4PDA card
         LinearLayout pdaBtn = makeColoredLinkCard(
-                "4PDA (+ в репутацию)",
-                "Отблагодарить плюсом в репутацию на 4PDA",
+                VoiceI18n.tr("4PDA (+ в репутацию)", "4PDA (+rep)"),
+                VoiceI18n.tr("Отблагодарить плюсом в репутацию на 4PDA", "Leave a reputation upvote on 4PDA"),
                 isDark ? 0xFF122134 : 0xFFEBF4FF,
                 0xFF3B82F6,
                 isDark ? 0xFF60A5FA : 0xFF1D4ED8,
@@ -2956,7 +3052,7 @@ public final class VoiceSettingsActivity extends Activity {
 
         // USDT header
         TextView cryptoHeader = new TextView(this);
-        cryptoHeader.setText("USDT (нажмите на сеть, чтобы скопировать адрес)");
+        cryptoHeader.setText(VoiceI18n.tr("USDT (нажмите на сеть, чтобы скопировать адрес)", "USDT (tap a network to copy address)"));
         cryptoHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         cryptoHeader.setTypeface(Typeface.DEFAULT_BOLD);
         cryptoHeader.setTextColor(colorTextSecondary);
@@ -2986,7 +3082,7 @@ public final class VoiceSettingsActivity extends Activity {
             wRow.setBackground(wBg);
             wRow.setClickable(true);
             wRow.setFocusable(true);
-            wRow.setOnClickListener(v -> copyToClipboard(netName, addr, "Скопировано: " + netName));
+            wRow.setOnClickListener(v -> copyToClipboard(netName, addr, VoiceI18n.tr("Скопировано: ", "Copied: ") + netName));
 
             LinearLayout wText = new LinearLayout(this);
             wText.setOrientation(LinearLayout.VERTICAL);
@@ -3014,7 +3110,7 @@ public final class VoiceSettingsActivity extends Activity {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView copyIcon = new TextView(this);
-            copyIcon.setText("Копия");
+            copyIcon.setText(VoiceI18n.tr("Копия", "Copy"));
             copyIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             copyIcon.setTypeface(Typeface.DEFAULT_BOLD);
             copyIcon.setTextColor(isDark ? 0xFF4ADEB0 : 0xFF0F766E);
@@ -3032,11 +3128,11 @@ public final class VoiceSettingsActivity extends Activity {
         scroll.addView(content);
 
         LinearLayout actions = makeDialogActionsRow();
-        Button closeBtn = makeStyledPill("Закрыть", colorBtnSecondary, colorTextPrimary);
+        Button closeBtn = makeStyledPill(VoiceI18n.tr("Закрыть", "Close"), colorBtnSecondary, colorTextPrimary);
         actions.addView(closeBtn);
 
         AlertDialog dialog = createMorpheDialog(
-                "Поддержать автора \u2615", AUTHOR_NAME, scroll, actions, true);
+                VoiceI18n.tr("Поддержать автора \u2615", "Support the author \u2615"), AUTHOR_NAME, scroll, actions, true);
         closeBtn.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
     }
@@ -3100,7 +3196,7 @@ public final class VoiceSettingsActivity extends Activity {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Throwable e) {
-            Toast.makeText(this, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, VoiceI18n.tr("Не удалось открыть ссылку", "Failed to open link"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -3117,20 +3213,22 @@ public final class VoiceSettingsActivity extends Activity {
 
     private void showResetAllModSettingsDialog() {
         TextView body = new TextView(this);
-        body.setText("Будут сброшены все настройки Gboard ASR (голос, TTS, панель диктовки, жесты, API-ключи, YDIC, iOS-опции) и настройки Gboard Patches.\n\nСкачанные офлайн-модели (GigaAM, TinyASR, RuVoice, Piper) и словарь YDIC останутся на устройстве.");
+        body.setText(VoiceI18n.tr(
+                "Будут сброшены все настройки Gboard ASR (голос, TTS, панель диктовки, жесты, API-ключи, YDIC, iOS-опции) и настройки Gboard Patches.\n\nСкачанные офлайн-модели (GigaAM, TinyASR, RuVoice, Piper) и словарь YDIC останутся на устройстве.",
+                "All Gboard ASR settings (voice, TTS, panel, gestures, API keys, YDIC, iOS options) and Gboard Patches settings will be reset.\n\nDownloaded offline models (GigaAM, TinyASR, RuVoice, Piper) and YDIC dictionaries will be kept."));
         body.setTextColor(colorTextSecondary);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
 
         LinearLayout actions = makeDialogActionsRow();
-        Button cancelBtn = makeStyledPill("Отмена", colorBtnSecondary, colorTextPrimary);
-        Button resetBtn = makeStyledPill("Сбросить всё", colorBtnDangerBg, colorWarn);
+        Button cancelBtn = makeStyledPill(VoiceI18n.tr("Отмена", "Cancel"), colorBtnSecondary, colorTextPrimary);
+        Button resetBtn = makeStyledPill(VoiceI18n.tr("Сбросить всё", "Reset all"), colorBtnDangerBg, colorWarn);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rlp.leftMargin = dp(8);
         actions.addView(cancelBtn);
         actions.addView(resetBtn, rlp);
 
-        AlertDialog dlg = createMorpheDialog("Сбросить все настройки мода?", null, body, actions, true);
+        AlertDialog dlg = createMorpheDialog(VoiceI18n.tr("Сбросить все настройки мода?", "Reset all mod settings?"), null, body, actions, true);
         cancelBtn.setOnClickListener(v -> dlg.dismiss());
         resetBtn.setOnClickListener(v -> {
             dlg.dismiss();
@@ -3142,7 +3240,7 @@ public final class VoiceSettingsActivity extends Activity {
                 mgr.getMethod("resetAllPatchSettings", Context.class).invoke(null, this);
             } catch (Throwable ignored) {
             }
-            Toast.makeText(this, "Все настройки мода сброшены к стандарту", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, VoiceI18n.tr("Все настройки мода сброшены к стандарту", "All mod settings reset to default"), Toast.LENGTH_LONG).show();
             recreate();
         });
         dlg.show();
@@ -3155,7 +3253,7 @@ public final class VoiceSettingsActivity extends Activity {
         root.setPadding(pad, dp(12), pad, dp(8));
 
         TextView modeHeader = new TextView(this);
-        modeHeader.setText("\u0420\u0435\u0436\u0438\u043c \u0434\u0438\u043a\u0442\u043e\u0432\u043a\u0438");
+        modeHeader.setText(VoiceI18n.tr("\u0420\u0435\u0436\u0438\u043c \u0434\u0438\u043a\u0442\u043e\u0432\u043a\u0438", "Dictation mode"));
         modeHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         modeHeader.setTypeface(null, Typeface.BOLD);
         modeHeader.setTextColor(colorTextSecondary);
@@ -3171,8 +3269,8 @@ public final class VoiceSettingsActivity extends Activity {
 
         Button btnModal = new Button(this);
         Button btnStream = new Button(this);
-        btnModal.setText("\u041e\u0431\u044b\u0447\u043d\u0430\u044f");
-        btnStream.setText("\u0421\u0442\u0440\u0438\u043c\u0438\u043d\u0433");
+        btnModal.setText(VoiceI18n.tr("\u041e\u0431\u044b\u0447\u043d\u0430\u044f", "Standard"));
+        btnStream.setText(VoiceI18n.tr("\u0421\u0442\u0440\u0438\u043c\u0438\u043d\u0433", "Streaming"));
         btnModal.setAllCaps(false);
         btnStream.setAllCaps(false);
         LinearLayout.LayoutParams bp1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -3205,19 +3303,19 @@ public final class VoiceSettingsActivity extends Activity {
         btnModal.setOnClickListener(v -> {
             VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_MODAL);
             styleModes.run();
-            Toast.makeText(this, "\u0420\u0435\u0436\u0438\u043c: \u043e\u0431\u044b\u0447\u043d\u0430\u044f \u0434\u0438\u043a\u0442\u043e\u0432\u043a\u0430", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, VoiceI18n.tr("\u0420\u0435\u0436\u0438\u043c: \u043e\u0431\u044b\u0447\u043d\u0430\u044f \u0434\u0438\u043a\u0442\u043e\u0432\u043a\u0430", "Mode: standard"), Toast.LENGTH_SHORT).show();
         });
         btnStream.setOnClickListener(v -> {
             VoiceSettings.setDictationMode(this, VoiceSettings.DICTATION_MODE_STREAM);
             styleModes.run();
-            Toast.makeText(this, "\u0420\u0435\u0436\u0438\u043c: \u0441\u0442\u0440\u0438\u043c\u0438\u043d\u0433", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, VoiceI18n.tr("\u0420\u0435\u0436\u0438\u043c: \u0441\u0442\u0440\u0438\u043c\u0438\u043d\u0433", "Mode: streaming"), Toast.LENGTH_SHORT).show();
         });
         modeRow.addView(btnModal);
         modeRow.addView(btnStream);
         root.addView(modeRow);
 
         TextView provHeader = new TextView(this);
-        provHeader.setText("\u041f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440 \u0434\u0438\u043a\u0442\u043e\u0432\u043a\u0438");
+        provHeader.setText(VoiceI18n.tr("\u041f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440 \u0434\u0438\u043a\u0442\u043e\u0432\u043a\u0438", "Dictation provider"));
         provHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         provHeader.setTypeface(null, Typeface.BOLD);
         provHeader.setTextColor(colorTextSecondary);
@@ -3228,7 +3326,7 @@ public final class VoiceSettingsActivity extends Activity {
         final String[] provNames = new String[avail.size()];
         for (int i = 0; i < avail.size(); i++) {
             provIds[i] = avail.get(i)[0];
-            provNames[i] = avail.get(i)[1];
+            provNames[i] = providerLabel(avail.get(i)[0], avail.get(i)[1]);
         }
         final TextView[] provViews = new TextView[provIds.length];
         Runnable styleProviders = () -> {
@@ -3248,7 +3346,7 @@ public final class VoiceSettingsActivity extends Activity {
             tv.setOnClickListener(v -> {
                 VoiceSettings.setProvider(this, provIds[idx]);
                 styleProviders.run();
-                Toast.makeText(this, "\u041f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440: " + provNames[idx], Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, VoiceI18n.tr("\u041f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440: ", "Provider: ") + provNames[idx], Toast.LENGTH_SHORT).show();
             });
             provViews[i] = tv;
             root.addView(tv);
@@ -3256,14 +3354,14 @@ public final class VoiceSettingsActivity extends Activity {
         styleProviders.run();
 
         TextView ttsQuickRow = new TextView(this);
-        ttsQuickRow.setText("    Студия озвучки (TTS)  \u2192");
+        ttsQuickRow.setText(VoiceI18n.tr("    Студия озвучки (TTS)  \u2192", "    TTS Voice Studio  \u2192"));
         ttsQuickRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         ttsQuickRow.setTextColor(colorAccent);
         ttsQuickRow.setTypeface(null, Typeface.BOLD);
         ttsQuickRow.setPadding(dp(8), dp(10), dp(8), dp(10));
 
         TextView patchesQuickRow = new TextView(this);
-        patchesQuickRow.setText("    Настройки клавиатуры (Gboard Patches)  \u2192");
+        patchesQuickRow.setText(VoiceI18n.tr("    Настройки клавиатуры (Gboard Patches)  \u2192", "    Keyboard settings (Gboard Patches)  \u2192"));
         patchesQuickRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         patchesQuickRow.setTextColor(colorAccent);
         patchesQuickRow.setTypeface(null, Typeface.BOLD);
@@ -3272,9 +3370,9 @@ public final class VoiceSettingsActivity extends Activity {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        Button allBtn = makeStyledPill("\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438", colorBtnSecondary, colorTextPrimary);
+        Button allBtn = makeStyledPill(VoiceI18n.tr("\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438", "All settings"), colorBtnSecondary, colorTextPrimary);
         View spacer = new View(this);
-        Button doneBtn = makeStyledPill("\u0413\u043e\u0442\u043e\u0432\u043e", colorBtnPrimaryBg, colorAccent);
+        Button doneBtn = makeStyledPill(VoiceI18n.tr("\u0413\u043e\u0442\u043e\u0432\u043e", "Done"), colorBtnPrimaryBg, colorAccent);
         actions.addView(allBtn);
         actions.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         actions.addView(doneBtn);
@@ -3294,7 +3392,7 @@ public final class VoiceSettingsActivity extends Activity {
                         "dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity");
                 startActivity(pIntent);
             } catch (Throwable ignored) {
-                Toast.makeText(this, "Gboard Patches недоступны", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, VoiceI18n.tr("Gboard Patches недоступны", "Gboard Patches unavailable"), Toast.LENGTH_SHORT).show();
             }
             finish();
         });
@@ -3318,12 +3416,16 @@ public final class VoiceSettingsActivity extends Activity {
         final String dgKey = VoiceSettings.getDeepgramKey(this);
         final String gqKey = VoiceSettings.getGroqKey(this);
         if (elKey.isEmpty() && dgKey.isEmpty() && gqKey.isEmpty()) {
-            Toast.makeText(this, "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0443\u043a\u0430\u0436\u0438\u0442\u0435 \u0445\u043e\u0442\u044f \u0431\u044b \u043e\u0434\u0438\u043d API-\u043a\u043b\u044e\u0447", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, VoiceI18n.tr(
+                    "\u0421\u043d\u0430\u0447\u0430\u043b\u0430 \u0443\u043a\u0430\u0436\u0438\u0442\u0435 \u0445\u043e\u0442\u044f \u0431\u044b \u043e\u0434\u0438\u043d API-\u043a\u043b\u044e\u0447",
+                    "Enter at least one API key first"), Toast.LENGTH_SHORT).show();
             return;
         }
         AlertDialog progress = showMorpheMessageDialog(
-                "\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f...",
-                "\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u043c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0440\u043e\u0441 \u043a \u043e\u0431\u043b\u0430\u0447\u043d\u044b\u043c \u043f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440\u0430\u043c...",
+                VoiceI18n.tr("\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u044f...", "Testing connection..."),
+                VoiceI18n.tr(
+                        "\u041e\u0442\u043f\u0440\u0430\u0432\u043b\u044f\u0435\u043c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0440\u043e\u0441 \u043a \u043e\u0431\u043b\u0430\u0447\u043d\u044b\u043c \u043f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440\u0430\u043c...",
+                        "Sending test request to cloud providers..."),
                 null, false);
         new Thread(() -> {
             float[] pcm = new float[8000];
@@ -3333,34 +3435,34 @@ public final class VoiceSettingsActivity extends Activity {
             String lang = VoiceSettings.getLanguage(this);
             StringBuilder sb = new StringBuilder();
             if (elKey.isEmpty()) {
-                sb.append("- ElevenLabs: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n");
+                sb.append(VoiceI18n.tr("- ElevenLabs: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n", "- ElevenLabs: no key\n"));
             } else {
                 long t0 = System.currentTimeMillis();
                 try {
                     CloudAsrClient.transcribeElevenLabs(elKey, pcm, lang);
-                    sb.append("\u2713 ElevenLabs: OK (").append(System.currentTimeMillis() - t0).append(" \u043c\u0441)\n");
+                    sb.append("\u2713 ElevenLabs: OK (").append(System.currentTimeMillis() - t0).append(VoiceI18n.tr(" \u043c\u0441)\n", " ms)\n"));
                 } catch (Throwable e) {
                     sb.append("\u2717 ElevenLabs: ").append(e.getMessage()).append("\n");
                 }
             }
             if (dgKey.isEmpty()) {
-                sb.append("- Deepgram: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n");
+                sb.append(VoiceI18n.tr("- Deepgram: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n", "- Deepgram: no key\n"));
             } else {
                 long t0 = System.currentTimeMillis();
                 try {
                     CloudAsrClient.transcribeDeepgram(dgKey, pcm, lang);
-                    sb.append("\u2713 Deepgram: OK (").append(System.currentTimeMillis() - t0).append(" \u043c\u0441)\n");
+                    sb.append("\u2713 Deepgram: OK (").append(System.currentTimeMillis() - t0).append(VoiceI18n.tr(" \u043c\u0441)\n", " ms)\n"));
                 } catch (Throwable e) {
                     sb.append("\u2717 Deepgram: ").append(e.getMessage()).append("\n");
                 }
             }
             if (gqKey.isEmpty()) {
-                sb.append("- Groq Whisper: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n");
+                sb.append(VoiceI18n.tr("- Groq Whisper: \u043a\u043b\u044e\u0447 \u043d\u0435 \u0437\u0430\u0434\u0430\u043d\n", "- Groq Whisper: no key\n"));
             } else {
                 long t0 = System.currentTimeMillis();
                 try {
                     CloudAsrClient.transcribeGroq(gqKey, pcm, lang);
-                    sb.append("\u2713 Groq Whisper: OK (").append(System.currentTimeMillis() - t0).append(" \u043c\u0441)\n");
+                    sb.append("\u2713 Groq Whisper: OK (").append(System.currentTimeMillis() - t0).append(VoiceI18n.tr(" \u043c\u0441)\n", " ms)\n"));
                 } catch (Throwable e) {
                     sb.append("\u2717 Groq Whisper: ").append(e.getMessage()).append("\n");
                 }
@@ -3368,7 +3470,7 @@ public final class VoiceSettingsActivity extends Activity {
             String result = sb.toString().trim();
             runOnUiThread(() -> {
                 try { progress.dismiss(); } catch (Throwable ignored) {}
-                showMorpheMessageDialog("\u0420\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438", result, "OK", true);
+                showMorpheMessageDialog(VoiceI18n.tr("\u0420\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438", "Connection test result"), result, "OK", true);
             });
         }, "cloud-asr-ping").start();
     }

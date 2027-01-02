@@ -197,22 +197,22 @@ public final class VoiceFeatures {
             boolean giga = hasGigaAmEngine(ctx);
             boolean tiny = hasTinyAsrEngine(ctx);
             if (giga && tiny) {
-                parts.add("GigaAM + TinyASR + облака");
+                parts.add(VoiceI18n.tr("GigaAM + TinyASR + облака", "GigaAM + TinyASR + cloud"));
             } else if (giga) {
-                parts.add("GigaAM + облака");
+                parts.add(VoiceI18n.tr("GigaAM + облака", "GigaAM + cloud"));
             } else if (tiny) {
-                parts.add("TinyASR + облака");
+                parts.add(VoiceI18n.tr("TinyASR + облака", "TinyASR + cloud"));
             } else {
-                parts.add("облачный голос");
+                parts.add(VoiceI18n.tr("облачный голос", "cloud voice"));
             }
         }
-        if (hasSpacebarVoice(ctx)) parts.add("пробел");
+        if (hasSpacebarVoice(ctx)) parts.add(VoiceI18n.tr("пробел", "spacebar"));
         if (hasYandexDict(ctx)) parts.add("YDIC");
-        if (hasPerAppLanguage(ctx)) parts.add("языки приложений");
+        if (hasPerAppLanguage(ctx)) parts.add(VoiceI18n.tr("языки приложений", "per-app languages"));
         if (hasIosEmoji(ctx)) parts.add("iOS Emoji");
-        if (hasIosSounds(ctx)) parts.add("звуки iOS");
+        if (hasIosSounds(ctx)) parts.add(VoiceI18n.tr("звуки iOS", "iOS sounds"));
         if (parts.isEmpty()) {
-            return "Модули Gboard ASR";
+            return VoiceI18n.tr("Модули Gboard ASR", "Gboard ASR modules");
         }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.size(); i++) {
