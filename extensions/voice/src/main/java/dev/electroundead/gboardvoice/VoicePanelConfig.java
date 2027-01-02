@@ -190,6 +190,45 @@ public final class VoicePanelConfig {
             this.compactIcon = compactIcon;
             this.primaryAccent = primaryAccent;
         }
+
+        public String displayLabel() {
+            if (ACTION_SELECT.equals(id)) return VoiceI18n.tr(label, "Select");
+            if (ACTION_COPY.equals(id)) return VoiceI18n.tr(label, "Copy");
+            if (ACTION_PASTE.equals(id)) return VoiceI18n.tr(label, "Paste");
+            if (ACTION_CLEAR.equals(id)) return VoiceI18n.tr(label, "Clear");
+            if (ACTION_CLEAR_ALL.equals(id)) return VoiceI18n.tr(label, "Clear all");
+            if (ACTION_LANGUAGE.equals(id)) return VoiceI18n.tr(label, "Language");
+            if (ACTION_ENGINE.equals(id)) return VoiceI18n.tr(label, "Engine");
+            if (ACTION_INSERT_TARGET.equals(id)) return VoiceI18n.tr(label, "Field / Window");
+            if (ACTION_NEWLINE.equals(id)) return VoiceI18n.tr(label, "Newline");
+            if (ACTION_SEND.equals(id)) return VoiceI18n.tr(label, "Send");
+            if (ACTION_PUNCTUATION.equals(id)) return VoiceI18n.tr(label, "Period / Comma");
+            if (ACTION_BACKSPACE_WORD.equals(id)) return VoiceI18n.tr(label, "Delete word");
+            if (ACTION_ONE_HAND.equals(id)) return VoiceI18n.tr(label, "One-hand");
+            if (ACTION_CANCEL.equals(id)) return VoiceI18n.tr(label, "Cancel");
+            if (ACTION_DONE.equals(id)) return VoiceI18n.tr(label, "Done");
+            if (ACTION_SETTINGS.equals(id)) return VoiceI18n.tr(label, "Settings");
+            if (ACTION_TTS_SPEAK.equals(id)) return VoiceI18n.tr(label, "Read aloud");
+            return label;
+        }
+
+        public String displayShortLabel() {
+            if (ACTION_SELECT.equals(id)) return VoiceI18n.tr(shortLabel, "Select");
+            if (ACTION_COPY.equals(id)) return VoiceI18n.tr(shortLabel, "Copy");
+            if (ACTION_PASTE.equals(id)) return VoiceI18n.tr(shortLabel, "Paste");
+            if (ACTION_CLEAR.equals(id)) return VoiceI18n.tr(shortLabel, "Clear");
+            if (ACTION_CLEAR_ALL.equals(id)) return VoiceI18n.tr(shortLabel, "Clear");
+            if (ACTION_LANGUAGE.equals(id)) return VoiceI18n.tr(shortLabel, "Lang");
+            if (ACTION_ENGINE.equals(id)) return VoiceI18n.tr(shortLabel, "Engine");
+            if (ACTION_INSERT_TARGET.equals(id)) return VoiceI18n.tr(shortLabel, "\u2191 Field");
+            if (ACTION_SEND.equals(id)) return VoiceI18n.tr(shortLabel, "Send");
+            if (ACTION_ONE_HAND.equals(id)) return VoiceI18n.tr(shortLabel, "1-hand");
+            if (ACTION_CANCEL.equals(id)) return VoiceI18n.tr(shortLabel, "Cancel");
+            if (ACTION_DONE.equals(id)) return VoiceI18n.tr(shortLabel, "Done");
+            if (ACTION_SETTINGS.equals(id)) return VoiceI18n.tr(shortLabel, "Settings");
+            if (ACTION_TTS_SPEAK.equals(id)) return VoiceI18n.tr(shortLabel, "Speak");
+            return shortLabel;
+        }
     }
 
     public static final ActionMeta[] ALL_ACTIONS = {
@@ -213,7 +252,9 @@ public final class VoicePanelConfig {
     };
 
     public static String formatInsertTargetLabel(boolean directEditorInsert) {
-        return directEditorInsert ? "\u2191 В поле" : "\u2193 В окно";
+        return directEditorInsert
+                ? VoiceI18n.tr("\u2191 В поле", "\u2191 Field")
+                : VoiceI18n.tr("\u2193 В окно", "\u2193 Window");
     }
 
     private static final Map<String, ActionMeta> ACTION_MAP = new LinkedHashMap<>();
@@ -786,21 +827,21 @@ public final class VoicePanelConfig {
     }
 
     public static String getHandModeLabel(String mode) {
-        if (HAND_LEFT.equals(mode)) return "Левая";
-        if (HAND_RIGHT.equals(mode)) return "Правая";
-        return "Полная";
+        if (HAND_LEFT.equals(mode)) return VoiceI18n.tr("Левая", "Left");
+        if (HAND_RIGHT.equals(mode)) return VoiceI18n.tr("Правая", "Right");
+        return VoiceI18n.tr("Полная", "Full");
     }
 
     public static String getHeightLabel(String heightPreset) {
-        if (HEIGHT_COMPACT.equals(heightPreset)) return "Компактная";
-        if (HEIGHT_TALL.equals(heightPreset)) return "Высокая";
-        return "Стандартная";
+        if (HEIGHT_COMPACT.equals(heightPreset)) return VoiceI18n.tr("Компактная", "Compact");
+        if (HEIGHT_TALL.equals(heightPreset)) return VoiceI18n.tr("Высокая", "Tall");
+        return VoiceI18n.tr("Стандартная", "Standard");
     }
 
     public static String getPausePosLabel(String pos) {
-        if (PAUSE_POS_LEFT.equals(pos)) return "Слева";
-        if (PAUSE_POS_CENTER.equals(pos)) return "По центру";
-        return "Справа";
+        if (PAUSE_POS_LEFT.equals(pos)) return VoiceI18n.tr("Слева", "Left");
+        if (PAUSE_POS_CENTER.equals(pos)) return VoiceI18n.tr("По центру", "Center");
+        return VoiceI18n.tr("Справа", "Right");
     }
 
     public static String getPauseSizeLabel(String size) {
@@ -810,10 +851,10 @@ public final class VoicePanelConfig {
     }
 
     public static String getIndicatorLabel(String style) {
-        if (INDICATOR_MINIMAL.equals(style)) return "Строка";
-        if (INDICATOR_AURORA.equals(style)) return "Кромка";
-        if (INDICATOR_BUTTON.equals(style)) return "Кнопка";
-        return "Капсула";
+        if (INDICATOR_MINIMAL.equals(style)) return VoiceI18n.tr("Строка", "Bar");
+        if (INDICATOR_AURORA.equals(style)) return VoiceI18n.tr("Кромка", "Aurora");
+        if (INDICATOR_BUTTON.equals(style)) return VoiceI18n.tr("Кнопка", "Button");
+        return VoiceI18n.tr("Капсула", "Capsule");
     }
 
     /**
@@ -840,9 +881,9 @@ public final class VoicePanelConfig {
     }
 
     public static String getButtonStyleLabel(String style) {
-        if (BUTTON_STYLE_TEXT.equals(style)) return "Текст";
-        if (BUTTON_STYLE_ICONS.equals(style)) return "Иконки";
-        return "Авто";
+        if (BUTTON_STYLE_TEXT.equals(style)) return VoiceI18n.tr("Текст", "Text");
+        if (BUTTON_STYLE_ICONS.equals(style)) return VoiceI18n.tr("Иконки", "Icons");
+        return VoiceI18n.tr("Авто", "Auto");
     }
 
     public static String getAccentLabel(String accentColor) {
@@ -855,19 +896,19 @@ public final class VoicePanelConfig {
     }
 
     public static String getGestureActionLabel(String actionId) {
-        if (GEST_NONE.equals(actionId)) return "Выкл";
-        if (GEST_PAUSE.equals(actionId)) return "Пауза / Продолжить";
-        if (GEST_SWITCH_ENGINE.equals(actionId)) return "Сменить движок";
-        if (GEST_TTS_SPEAK.equals(actionId)) return "Озвучить (TTS)";
-        if (ACTION_SEND.equals(actionId)) return "Готово + Отправить";
-        if (ACTION_BACKSPACE_WORD.equals(actionId)) return "Стереть слово";
-        if (GEST_UNDO.equals(actionId)) return "Отменить очистку";
-        if (ACTION_CLEAR.equals(actionId)) return "Стереть диктовку";
-        if (ACTION_CLEAR_ALL.equals(actionId)) return "Очистить всё поле";
-        if (ACTION_CANCEL.equals(actionId)) return "Отмена (закрыть)";
-        if (ACTION_LANGUAGE.equals(actionId)) return "Сменить язык";
-        if (ACTION_INSERT_TARGET.equals(actionId)) return "В поле / В окно";
-        return getActionMeta(actionId).label;
+        if (GEST_NONE.equals(actionId)) return VoiceI18n.tr("Выкл", "Off");
+        if (GEST_PAUSE.equals(actionId)) return VoiceI18n.tr("Пауза / Продолжить", "Pause / Resume");
+        if (GEST_SWITCH_ENGINE.equals(actionId)) return VoiceI18n.tr("Сменить движок", "Switch engine");
+        if (GEST_TTS_SPEAK.equals(actionId)) return VoiceI18n.tr("Озвучить (TTS)", "Read aloud (TTS)");
+        if (ACTION_SEND.equals(actionId)) return VoiceI18n.tr("Готово + Отправить", "Done + Send");
+        if (ACTION_BACKSPACE_WORD.equals(actionId)) return VoiceI18n.tr("Стереть слово", "Delete word");
+        if (GEST_UNDO.equals(actionId)) return VoiceI18n.tr("Отменить очистку", "Undo clear");
+        if (ACTION_CLEAR.equals(actionId)) return VoiceI18n.tr("Стереть диктовку", "Clear dictation");
+        if (ACTION_CLEAR_ALL.equals(actionId)) return VoiceI18n.tr("Очистить всё поле", "Clear all");
+        if (ACTION_CANCEL.equals(actionId)) return VoiceI18n.tr("Отмена (закрыть)", "Cancel (close)");
+        if (ACTION_LANGUAGE.equals(actionId)) return VoiceI18n.tr("Сменить язык", "Switch language");
+        if (ACTION_INSERT_TARGET.equals(actionId)) return VoiceI18n.tr("В поле / В окно", "Field / Window");
+        return getActionMeta(actionId).displayLabel();
     }
 
     public String describeSummary() {

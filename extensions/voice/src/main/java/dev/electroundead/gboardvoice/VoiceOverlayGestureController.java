@@ -790,7 +790,7 @@ final class VoiceOverlayGestureController {
                 canvas.drawCircle(cx, cy, gripR, handleFillPaint);
 
                 textPaint.setColor(pal.fgCol);
-                String lbl = "Зона жестов \u00b7 тяни";
+                String lbl = VoiceI18n.tr("Зона жестов \u00b7 тяни", "Gesture zone \u00b7 drag");
                 float tx = drawRect.centerX();
                 float ty = drawRect.centerY() - ((textPaint.descent() + textPaint.ascent()) / 2f);
                 canvas.drawText(lbl, tx, ty, textPaint);

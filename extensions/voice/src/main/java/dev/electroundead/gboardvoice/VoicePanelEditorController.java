@@ -256,12 +256,17 @@ final class VoicePanelEditorController {
         dockBg.setStroke(dp, p.editorStrokeCol);
         dock.setBackground(dockBg);
 
-        // 1. Tab bar: [Кнопки] [Блоки] [Стиль] [Жесты]
+        // 1. Tab bar: [Buttons] [Blocks] [Style] [Gestures]
         liveCtx = ctx;
         LinearLayout tabRow = new LinearLayout(ctx);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
         tabRow.setGravity(Gravity.CENTER_VERTICAL);
-        String[] tabLabels = {"Кнопки", "Блоки", "Стиль", "Жесты"};
+        String[] tabLabels = {
+                VoiceI18n.tr("Кнопки", "Buttons"),
+                VoiceI18n.tr("Блоки", "Layout"),
+                VoiceI18n.tr("Стиль", "Style"),
+                VoiceI18n.tr("Жесты", "Gestures")
+        };
         liveTabs = new TextView[tabLabels.length];
         for (int i = 0; i < tabLabels.length; i++) {
             final int tabIdx = i;
@@ -269,7 +274,7 @@ final class VoicePanelEditorController {
             TextView tab = new TextView(ctx);
             liveTabs[i] = tab;
             tab.setText(tabLabels[i]);
-            tab.setContentDescription("Вкладка " + tabLabels[i]);
+            tab.setContentDescription(VoiceI18n.tr("Вкладка ", "Tab ") + tabLabels[i]);
             tab.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             tab.setTextColor(active ? Color.WHITE : p.fgCol);
             tab.setGravity(Gravity.CENTER);
@@ -374,12 +379,12 @@ final class VoicePanelEditorController {
         bodyLp.bottomMargin = VoicePanelTheme.dp(ctx, 8);
         dock.addView(scrollHost, bodyLp);
 
-        // 3. Footer: [Сброс] [Отмена] [Сохранить]
+        // 3. Footer: [Reset] [Cancel] [Save]
         LinearLayout footer = new LinearLayout(ctx);
         footer.setOrientation(LinearLayout.HORIZONTAL);
         footer.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView resetBtn = makeFooterBtn(ctx, "Сброс", p.editorCardCol, p.editorStrokeCol, p.fgCol, p.rippleCol);
+        TextView resetBtn = makeFooterBtn(ctx, VoiceI18n.tr("Сброс", "Reset"), p.editorCardCol, p.editorStrokeCol, p.fgCol, p.rippleCol);
         resetBtn.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             draft = VoicePanelConfig.defaultConfig();
@@ -394,7 +399,7 @@ final class VoicePanelEditorController {
         f1.rightMargin = VoicePanelTheme.dp(ctx, 6);
         footer.addView(resetBtn, f1);
 
-        TextView cancelBtn = makeFooterBtn(ctx, "Отмена", p.editorCardCol, p.editorStrokeCol, p.fgCol, p.rippleCol);
+        TextView cancelBtn = makeFooterBtn(ctx, VoiceI18n.tr("Отмена", "Cancel"), p.editorCardCol, p.editorStrokeCol, p.fgCol, p.rippleCol);
         cancelBtn.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             callbacks.onCancel();
@@ -403,7 +408,7 @@ final class VoicePanelEditorController {
         f2.rightMargin = VoicePanelTheme.dp(ctx, 6);
         footer.addView(cancelBtn, f2);
 
-        TextView saveBtn = makeFooterBtn(ctx, "\u2713 Сохранить", p.accentFill, p.accentFill, Color.WHITE, p.rippleCol);
+        TextView saveBtn = makeFooterBtn(ctx, VoiceI18n.tr("\u2713 Сохранить", "\u2713 Save"), p.accentFill, p.accentFill, Color.WHITE, p.rippleCol);
         saveBtn.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             callbacks.onSave(draft.copy());
@@ -523,7 +528,7 @@ final class VoicePanelEditorController {
     private void buildButtonsTab(Context ctx, LinearLayout body, VoicePanelTheme.Palette p) {
         if (!draft.showToolsRow) {
             TextView hiddenBanner = new TextView(ctx);
-            hiddenBanner.setText("Ряд инструментов скрыт: нажмите, чтобы вернуть");
+            hiddenBanner.setText(VoiceI18n.tr("Ряд инструментов скрыт: нажмите, чтобы вернуть", "Tools row hidden — tap to restore"));
             hiddenBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             hiddenBanner.setTextColor(p.accentFill);
             hiddenBanner.setGravity(Gravity.CENTER);
@@ -558,7 +563,8 @@ final class VoicePanelEditorController {
             VoicePanelConfig.ActionMeta meta = VoicePanelConfig.getActionMeta(actionId);
 
             TextView selTitle = makeSectionLabel(ctx,
-                    "Выбрано («Ряд " + (selectedRow + 1) + "»): " + meta.label, p.fgCol);
+                    VoiceI18n.tr("Выбрано («Ряд " + (selectedRow + 1) + "»): ", "Selected (Row " + (selectedRow + 1) + "): ")
+                            + meta.displayLabel(), p.fgCol);
             body.addView(selTitle);
 
             LinearLayout ctrlRow = new LinearLayout(ctx);
@@ -574,7 +580,7 @@ final class VoicePanelEditorController {
                 leftBtn.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
             }
             leftBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            leftBtn.setContentDescription("Сдвинуть влево");
+            leftBtn.setContentDescription(VoiceI18n.tr("Сдвинуть влево", "Move left"));
             leftBtn.setOnClickListener(v -> {
                 if (!canLeft) return;
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -588,7 +594,7 @@ final class VoicePanelEditorController {
                 rightBtn.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
             }
             rightBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            rightBtn.setContentDescription("Сдвинуть вправо");
+            rightBtn.setContentDescription(VoiceI18n.tr("Сдвинуть вправо", "Move right"));
             rightBtn.setOnClickListener(v -> {
                 if (!canRight) return;
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -597,7 +603,7 @@ final class VoicePanelEditorController {
             });
             addWithMargin(ctrlRow, rightBtn, 0, VoicePanelTheme.dp(ctx, 34), 0.7f, 6, ctx);
 
-            TextView replaceBtn = makeSmallControl(ctx, "Заменить", true, pickerMode == PICKER_REPLACE, p);
+            TextView replaceBtn = makeSmallControl(ctx, VoiceI18n.tr("Заменить", "Replace"), true, pickerMode == PICKER_REPLACE, p);
             replaceBtn.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 if (pickerMode == PICKER_REPLACE) {
@@ -610,11 +616,11 @@ final class VoicePanelEditorController {
             });
             addWithMargin(ctrlRow, replaceBtn, 0, VoicePanelTheme.dp(ctx, 34), 1.4f, 6, ctx);
 
-            TextView delBtn = makeSmallControl(ctx, "\u2715 Удалить", canRemove, false, p);
+            TextView delBtn = makeSmallControl(ctx, VoiceI18n.tr("\u2715 Удалить", "\u2715 Remove"), canRemove, false, p);
             delBtn.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 if (!canRemove) {
-                    Toast.makeText(ctx, "В нижнем ряду должна остаться хотя бы одна кнопка", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, VoiceI18n.tr("В нижнем ряду должна остаться хотя бы одна кнопка", "Keep at least one button in the bottom row"), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 if (draft.removeAction(selectedRow, selectedIndex)) {
@@ -632,7 +638,9 @@ final class VoicePanelEditorController {
             body.addView(ctrlRow, clp);
         } else {
             TextView hint = new TextView(ctx);
-            hint.setText("Нажмите на кнопку на превью, чтобы двигать или заменить её, либо добавьте новую:");
+            hint.setText(VoiceI18n.tr(
+                    "Нажмите на кнопку на превью, чтобы двигать или заменить её, либо добавьте новую:",
+                    "Tap a button in the preview to move or replace it, or add a new one:"));
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             hint.setTextColor(p.subCol);
             hint.setPadding(VoicePanelTheme.dp(ctx, 2), 0, VoicePanelTheme.dp(ctx, 2), VoicePanelTheme.dp(ctx, 6));
@@ -644,7 +652,7 @@ final class VoicePanelEditorController {
         boolean canAddR1 = draft.row1.size() < VoicePanelConfig.MAX_ROW_ACTIONS;
         boolean canAddR2 = draft.row2.size() < VoicePanelConfig.MAX_ROW_ACTIONS;
 
-        TextView addR1 = makeSmallControl(ctx, "+ В ряд 1 (" + draft.row1.size() + "/6)",
+        TextView addR1 = makeSmallControl(ctx, VoiceI18n.tr("+ В ряд 1 (", "+ Row 1 (") + draft.row1.size() + "/6)",
                 canAddR1, pickerMode == PICKER_ADD && pickerTargetRow == 0, p);
         addR1.setOnClickListener(v -> {
             if (!canAddR1) return;
@@ -658,7 +666,7 @@ final class VoicePanelEditorController {
         });
         addWithMargin(quickAdd, addR1, 0, VoicePanelTheme.dp(ctx, 32), 1f, 6, ctx);
 
-        TextView addR2 = makeSmallControl(ctx, "+ В ряд 2 (" + draft.row2.size() + "/6)",
+        TextView addR2 = makeSmallControl(ctx, VoiceI18n.tr("+ В ряд 2 (", "+ Row 2 (") + draft.row2.size() + "/6)",
                 canAddR2, pickerMode == PICKER_ADD && pickerTargetRow == 1, p);
         addR2.setOnClickListener(v -> {
             if (!canAddR2) return;
@@ -678,8 +686,8 @@ final class VoicePanelEditorController {
 
         if (pickerMode != PICKER_NONE) {
             String title = pickerMode == PICKER_ADD
-                    ? "Выберите кнопку для ряда " + (pickerTargetRow + 1) + ":"
-                    : "Выберите замену:";
+                    ? VoiceI18n.tr("Выберите кнопку для ряда " + (pickerTargetRow + 1) + ":", "Pick a button for row " + (pickerTargetRow + 1) + ":")
+                    : VoiceI18n.tr("Выберите замену:", "Pick a replacement:");
             body.addView(makeSectionLabel(ctx, title, p.fgCol));
 
             List<String> targetRow = draft.getRow(pickerTargetRow);
@@ -728,13 +736,13 @@ final class VoicePanelEditorController {
     static String pickerChipText(VoicePanelConfig.ActionMeta meta, boolean alreadyInRow) {
         String base;
         if (VoicePanelConfig.ACTION_NEWLINE.equals(meta.id)) {
-            base = "Перенос";
+            base = VoiceI18n.tr("Перенос", "Newline");
         } else if (VoicePanelConfig.ACTION_BACKSPACE_WORD.equals(meta.id)) {
-            base = "Слово";
+            base = VoiceI18n.tr("Слово", "Word");
         } else if (VoicePanelConfig.ACTION_PUNCTUATION.equals(meta.id)) {
-            base = "Знаки . ,";
+            base = VoiceI18n.tr("Знаки . ,", "Punct . ,");
         } else {
-            base = meta.shortLabel;
+            base = meta.displayShortLabel();
         }
         return alreadyInRow ? "\u2713 " + base : base;
     }
@@ -748,7 +756,7 @@ final class VoicePanelEditorController {
             LinearLayout box = new LinearLayout(ctx);
             box.setOrientation(LinearLayout.HORIZONTAL);
             box.setGravity(Gravity.CENTER);
-            box.setContentDescription("Библиотека: " + meta.label);
+            box.setContentDescription(VoiceI18n.tr("Библиотека: ", "Library: ") + meta.displayLabel());
             box.setAlpha(alreadyInRow ? 0.55f : 1f);
             box.setPadding(VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 4),
                     VoicePanelTheme.dp(ctx, 4), VoicePanelTheme.dp(ctx, 4));
@@ -794,7 +802,7 @@ final class VoicePanelEditorController {
 
         TextView chip = new TextView(ctx);
         chip.setText(pickerChipText(meta, alreadyInRow));
-        chip.setContentDescription("Библиотека: " + meta.label);
+        chip.setContentDescription(VoiceI18n.tr("Библиотека: ", "Library: ") + meta.displayLabel());
         chip.setMaxLines(1);
         chip.setHorizontallyScrolling(false);
         chip.setEllipsize(TextUtils.TruncateAt.END);
@@ -816,17 +824,19 @@ final class VoicePanelEditorController {
 
     private void buildBlocksTab(Context ctx, LinearLayout body, VoicePanelTheme.Palette p) {
         TextView dragHint = new TextView(ctx);
-        dragHint.setText("Можно тянуть верхнюю ручку панели вверх/вниз или внутренний край в режиме одной руки");
+        dragHint.setText(VoiceI18n.tr(
+                "Можно тянуть верхнюю ручку панели вверх/вниз или внутренний край в режиме одной руки",
+                "Drag the top handle up/down or the inner edge in one-handed mode"));
         dragHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         dragHint.setTextColor(p.subCol);
         dragHint.setPadding(VoicePanelTheme.dp(ctx, 2), 0, VoicePanelTheme.dp(ctx, 2), VoicePanelTheme.dp(ctx, 6));
         body.addView(dragHint);
 
         // 1. SwiftKey-style Hand Mode
-        body.addView(makeSectionLabel(ctx, "Режим одной руки", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Режим одной руки", "One-handed mode"), p.subCol));
         body.addView(makeSegmentedRow(ctx,
                 VoicePanelConfig.HAND_MODE_IDS,
-                new String[]{"Полная", "Левая", "Правая"},
+                new String[]{VoiceI18n.tr("Полная", "Full"), VoiceI18n.tr("Левая", "Left"), VoiceI18n.tr("Правая", "Right")},
                 draft.handMode,
                 p,
                 val -> {
@@ -839,8 +849,8 @@ final class VoicePanelEditorController {
         final int curWidth = draft.effectiveWidthPercent();
         body.addView(makeSliderRow(
                 ctx,
-                "Ширина панели",
-                "Ползунок ширины панели",
+                VoiceI18n.tr("Ширина панели", "Panel width"),
+                VoiceI18n.tr("Ползунок ширины панели", "Panel width slider"),
                 VoicePanelConfig.WIDTH_MIN,
                 maxWidth,
                 curWidth,
@@ -858,8 +868,8 @@ final class VoicePanelEditorController {
         // 3. Continuous Height slider + quick chips
         body.addView(makeSliderRow(
                 ctx,
-                "Высота панели",
-                "Ползунок высоты панели",
+                VoiceI18n.tr("Высота панели", "Panel height"),
+                VoiceI18n.tr("Ползунок высоты панели", "Panel height slider"),
                 VoicePanelConfig.HEIGHT_SCALE_MIN,
                 VoicePanelConfig.HEIGHT_SCALE_MAX,
                 draft.heightScale,
@@ -876,7 +886,7 @@ final class VoicePanelEditorController {
 
         body.addView(makeSegmentedRow(ctx,
                 VoicePanelConfig.HEIGHT_IDS,
-                new String[]{"Компактная", "Стандартная", "Высокая"},
+                new String[]{VoiceI18n.tr("Компактная", "Compact"), VoiceI18n.tr("Стандартная", "Standard"), VoiceI18n.tr("Высокая", "Tall")},
                 draft.heightPreset,
                 p,
                 val -> {
@@ -888,8 +898,8 @@ final class VoicePanelEditorController {
         // 4. Continuous Bottom Lift slider
         body.addView(makeSliderRow(
                 ctx,
-                "Отступ снизу",
-                "Ползунок отступа снизу",
+                VoiceI18n.tr("Отступ снизу", "Bottom offset"),
+                VoiceI18n.tr("Ползунок отступа снизу", "Bottom offset slider"),
                 VoicePanelConfig.BOTTOM_OFFSET_MIN,
                 VoicePanelConfig.BOTTOM_OFFSET_MAX,
                 draft.bottomOffsetDp,
@@ -905,10 +915,10 @@ final class VoicePanelEditorController {
                 }));
 
         // 5. Recording indicator style & size (synchronized with SwiftKey Reborn)
-        body.addView(makeSectionLabel(ctx, "Индикатор записи", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Индикатор записи", "Recording indicator"), p.subCol));
         body.addView(makeSegmentedRow(ctx,
                 VoicePanelConfig.INDICATOR_IDS,
-                new String[]{"Капсула", "Строка", "Кромка", "Кнопка"},
+                new String[]{VoiceI18n.tr("Капсула", "Capsule"), VoiceI18n.tr("Строка", "Bar"), VoiceI18n.tr("Кромка", "Aurora"), VoiceI18n.tr("Кнопка", "Button")},
                 draft.indicatorStyle,
                 p,
                 val -> {
@@ -919,8 +929,8 @@ final class VoicePanelEditorController {
 
         body.addView(makeSectionLabel(ctx,
                 VoicePanelConfig.INDICATOR_BUTTON.equals(draft.indicatorStyle)
-                        ? "Кнопка паузы: размер"
-                        : "Размер индикатора",
+                        ? VoiceI18n.tr("Кнопка паузы: размер", "Pause button size")
+                        : VoiceI18n.tr("Размер индикатора", "Indicator size"),
                 p.subCol));
         body.addView(makeSegmentedRow(ctx,
                 VoicePanelConfig.PAUSE_SIZE_IDS,
@@ -934,10 +944,10 @@ final class VoicePanelEditorController {
                 }));
 
         if (VoicePanelConfig.INDICATOR_BUTTON.equals(draft.indicatorStyle)) {
-            body.addView(makeSectionLabel(ctx, "Кнопка паузы: позиция", p.subCol));
+            body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Кнопка паузы: позиция", "Pause button position"), p.subCol));
             body.addView(makeSegmentedRow(ctx,
                     VoicePanelConfig.PAUSE_POS_IDS,
-                    new String[]{"Слева", "По центру", "Справа"},
+                    new String[]{VoiceI18n.tr("Слева", "Left"), VoiceI18n.tr("По центру", "Center"), VoiceI18n.tr("Справа", "Right")},
                     draft.pausePosition,
                     p,
                     val -> {
@@ -948,21 +958,21 @@ final class VoicePanelEditorController {
         }
 
         // 6. Block toggles
-        body.addView(makeSectionLabel(ctx, "Видимые блоки", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Видимые блоки", "Visible blocks"), p.subCol));
 
         LinearLayout tRow1 = new LinearLayout(ctx);
         tRow1.setOrientation(LinearLayout.HORIZONTAL);
-        addToggleChip(ctx, tRow1, "Верхняя строка", draft.showTopBar, p, 5, () -> {
+        addToggleChip(ctx, tRow1, VoiceI18n.tr("Верхняя строка", "Top bar"), draft.showTopBar, p, 5, () -> {
             draft.showTopBar = !draft.showTopBar;
             draft.markCustom();
             callbacks.onDraftChanged();
         });
-        addToggleChip(ctx, tRow1, "Статус", draft.showStatus, p, 5, () -> {
+        addToggleChip(ctx, tRow1, VoiceI18n.tr("Статус", "Status"), draft.showStatus, p, 5, () -> {
             draft.showStatus = !draft.showStatus;
             draft.markCustom();
             callbacks.onDraftChanged();
         });
-        addToggleChip(ctx, tRow1, "Волна", draft.showWaveform, p, 0, () -> {
+        addToggleChip(ctx, tRow1, VoiceI18n.tr("Волна", "Wave"), draft.showWaveform, p, 0, () -> {
             draft.showWaveform = !draft.showWaveform;
             draft.markCustom();
             callbacks.onDraftChanged();
@@ -974,17 +984,17 @@ final class VoicePanelEditorController {
 
         LinearLayout tRow2 = new LinearLayout(ctx);
         tRow2.setOrientation(LinearLayout.HORIZONTAL);
-        addToggleChip(ctx, tRow2, "Таймер", draft.showTimer, p, 5, () -> {
+        addToggleChip(ctx, tRow2, VoiceI18n.tr("Таймер", "Timer"), draft.showTimer, p, 5, () -> {
             draft.showTimer = !draft.showTimer;
             draft.markCustom();
             callbacks.onDraftChanged();
         });
-        addToggleChip(ctx, tRow2, "Ряд инструментов", draft.showToolsRow, p, 5, () -> {
+        addToggleChip(ctx, tRow2, VoiceI18n.tr("Ряд инструментов", "Tools row"), draft.showToolsRow, p, 5, () -> {
             draft.showToolsRow = !draft.showToolsRow;
             draft.markCustom();
             callbacks.onDraftChanged();
         });
-        addToggleChip(ctx, tRow2, "По высоте клав.", draft.matchKeyboardHeight, p, 0, () -> {
+        addToggleChip(ctx, tRow2, VoiceI18n.tr("По высоте клав.", "Match kbd"), draft.matchKeyboardHeight, p, 0, () -> {
             draft.matchKeyboardHeight = !draft.matchKeyboardHeight;
             draft.markCustom();
             callbacks.onDraftChanged();
@@ -996,7 +1006,9 @@ final class VoicePanelEditorController {
 
         if (!draft.showTopBar) {
             TextView tip = new TextView(ctx);
-            tip.setText("Верхняя строка скрыта: для возврата в редактор удерживайте фон панели.");
+            tip.setText(VoiceI18n.tr(
+                    "Верхняя строка скрыта: для возврата в редактор удерживайте фон панели.",
+                    "Top bar hidden — long-press the panel background to reopen the editor."));
             tip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
             tip.setTextColor(p.subCol);
             tip.setPadding(VoicePanelTheme.dp(ctx, 2), VoicePanelTheme.dp(ctx, 2), 0, 0);
@@ -1086,7 +1098,7 @@ final class VoicePanelEditorController {
     }
 
     private void buildStyleTab(Context ctx, LinearLayout body, VoicePanelTheme.Palette p) {
-        body.addView(makeSectionLabel(ctx, "Стартовые пресеты", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Стартовые пресеты", "Presets"), p.subCol));
         for (int row = 0; row < 2; row++) {
             LinearLayout prRow = new LinearLayout(ctx);
             prRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1127,10 +1139,10 @@ final class VoicePanelEditorController {
             body.addView(prRow, prLp);
         }
 
-        body.addView(makeSectionLabel(ctx, "Стиль поверхности", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Стиль поверхности", "Surface style"), p.subCol));
         body.addView(makeSegmentedRow(ctx,
                 VoicePanelConfig.SURFACE_IDS,
-                new String[]{"Карточка", "Жидкое стекло", "Капсула"},
+                new String[]{VoiceI18n.tr("Карточка", "Card"), VoiceI18n.tr("Жидкое стекло", "Liquid glass"), VoiceI18n.tr("Капсула", "Capsule")},
                 draft.surfaceStyle,
                 p,
                 val -> {
@@ -1139,10 +1151,10 @@ final class VoicePanelEditorController {
                     callbacks.onDraftChanged();
                 }));
 
-        body.addView(makeSectionLabel(ctx, "Вид кнопок", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Вид кнопок", "Button style"), p.subCol));
         body.addView(makeSegmentedRow(ctx,
                 VoicePanelConfig.BUTTON_STYLE_IDS,
-                new String[]{"Авто", "Текст", "Иконки"},
+                new String[]{VoiceI18n.tr("Авто", "Auto"), VoiceI18n.tr("Текст", "Text"), VoiceI18n.tr("Иконки", "Icons")},
                 draft.buttonLabelStyle,
                 p,
                 val -> {
@@ -1151,7 +1163,7 @@ final class VoicePanelEditorController {
                     callbacks.onDraftChanged();
                 }));
 
-        body.addView(makeSectionLabel(ctx, "Акцентный цвет", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Акцентный цвет", "Accent color"), p.subCol));
         for (int row = 0; row < 2; row++) {
             LinearLayout acRow = new LinearLayout(ctx);
             acRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1224,8 +1236,8 @@ final class VoicePanelEditorController {
 
         TextView masterTv = new TextView(ctx);
         masterTv.setText(draft.gesturesEnabled
-                ? "\u2713  Жесты на панели: Вкл"
-                : "Жесты на панели: Выкл");
+                ? VoiceI18n.tr("\u2713  Жесты на панели: Вкл", "\u2713  Panel gestures: On")
+                : VoiceI18n.tr("Жесты на панели: Выкл", "Panel gestures: Off"));
         masterTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         masterTv.setTypeface(Typeface.DEFAULT_BOLD);
         masterTv.setTextColor(draft.gesturesEnabled ? Color.WHITE : p.fgCol);
@@ -1245,10 +1257,10 @@ final class VoicePanelEditorController {
         if (!draft.gesturesEnabled) return;
 
         // Area mode selector: Center + from Done button | Custom rectangle
-        body.addView(makeSectionLabel(ctx, "Область жестов", p.subCol));
+        body.addView(makeSectionLabel(ctx, VoiceI18n.tr("Область жестов", "Gesture area"), p.subCol));
         body.addView(makeSegmentedRow(ctx,
                 new String[]{VoicePanelConfig.GEST_AREA_CENTER, VoicePanelConfig.GEST_AREA_RECT},
-                new String[]{"Центр + от Готово", "Своя зона"},
+                new String[]{VoiceI18n.tr("Центр + от Готово", "Center + from Done"), VoiceI18n.tr("Своя зона", "Custom zone")},
                 draft.gestureAreaMode,
                 p,
                 val -> {
@@ -1263,7 +1275,9 @@ final class VoicePanelEditorController {
             rectTools.setGravity(Gravity.CENTER_VERTICAL);
 
             TextView borderChip = makeSmallControl(ctx,
-                    draft.gestureRectShowBorder ? "Рамка: Видимая" : "Рамка: Скрыта",
+                    draft.gestureRectShowBorder
+                            ? VoiceI18n.tr("Рамка: Видимая", "Border: Visible")
+                            : VoiceI18n.tr("Рамка: Скрыта", "Border: Hidden"),
                     true, draft.gestureRectShowBorder, p);
             borderChip.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -1273,7 +1287,9 @@ final class VoicePanelEditorController {
             addWithMargin(rectTools, borderChip, 0, VoicePanelTheme.dp(ctx, 31), 1f, 6, ctx);
 
             TextView editBoundsChip = makeSmallControl(ctx,
-                    gestureEditBoundsMode ? "Тест жестов" : "Двигать зону",
+                    gestureEditBoundsMode
+                            ? VoiceI18n.tr("Тест жестов", "Test gestures")
+                            : VoiceI18n.tr("Двигать зону", "Move zone"),
                     true, gestureEditBoundsMode, p);
             editBoundsChip.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -1290,8 +1306,12 @@ final class VoicePanelEditorController {
 
         TextView hint = new TextView(ctx);
         hint.setText(VoicePanelConfig.GEST_AREA_RECT.equals(draft.gestureAreaMode)
-                ? "На превью выше перетащите зону за середину или потяните правый нижний угол. В диктовке рамку можно скрыть; если «Тап» выключен, клики по кнопкам под зоной проходят свободно."
-                : "Проведите по центру панели (по волне) или влево прямо от кнопки «Готово». Верните палец назад — отмена. Можно проверить прямо на превью выше.");
+                ? VoiceI18n.tr(
+                        "На превью выше перетащите зону за середину или потяните правый нижний угол. В диктовке рамку можно скрыть; если «Тап» выключен, клики по кнопкам под зоной проходят свободно.",
+                        "Drag the zone center or bottom-right corner on the preview above. You can hide the border during dictation; when Tap is off, taps pass through to buttons below.")
+                : VoiceI18n.tr(
+                        "Проведите по центру панели (по волне) или влево прямо от кнопки «Готово». Верните палец назад — отмена. Можно проверить прямо на превью выше.",
+                        "Swipe across the center waveform or left right from the Done button. Slide back to cancel. Try it live on the preview above."));
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         hint.setTextColor(p.subCol);
         LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
@@ -1300,14 +1320,14 @@ final class VoicePanelEditorController {
         body.addView(hint, hLp);
 
         final String[] slotTitles = {
-                "\u2190  Свайп влево",
-                "\u2192  Свайп вправо",
-                "\u2191  Свайп вверх",
-                "\u2193  Свайп вниз",
+                VoiceI18n.tr("\u2190  Свайп влево", "\u2190  Swipe left"),
+                VoiceI18n.tr("\u2192  Свайп вправо", "\u2192  Swipe right"),
+                VoiceI18n.tr("\u2191  Свайп вверх", "\u2191  Swipe up"),
+                VoiceI18n.tr("\u2193  Свайп вниз", "\u2193  Swipe down"),
                 VoicePanelConfig.GEST_AREA_RECT.equals(draft.gestureAreaMode)
-                        ? "\u25cf  Тап в зоне"
-                        : "\u25cf  Тап по центру",
-                "\u25c9  Долгий тап"
+                        ? VoiceI18n.tr("\u25cf  Тап в зоне", "\u25cf  Tap in zone")
+                        : VoiceI18n.tr("\u25cf  Тап по центру", "\u25cf  Center tap"),
+                VoiceI18n.tr("\u25c9  Долгий тап", "\u25c9  Long press")
         };
         final String[] slotValues = {
                 draft.gestureSwipeLeft,
@@ -1427,7 +1447,7 @@ final class VoicePanelEditorController {
             }
         }
 
-        TextView resetGestBtn = makeSmallControl(ctx, "Сбросить жесты по умолчанию", true, false, p);
+        TextView resetGestBtn = makeSmallControl(ctx, VoiceI18n.tr("Сбросить жесты по умолчанию", "Reset gestures to default"), true, false, p);
         resetGestBtn.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             draft.resetGesturesToDefault();

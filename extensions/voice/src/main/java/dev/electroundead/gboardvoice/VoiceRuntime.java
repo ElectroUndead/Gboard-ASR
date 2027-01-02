@@ -244,10 +244,10 @@ public final class VoiceRuntime {
     public static void stopDictationFromOverlay() {
         InputMethodService ims = sImsRef.get();
         if (sRecording.get()) {
-            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
+            if (ims != null) VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Распознаю…", "Transcribing…"));
             stopAndTranscribe(false, "overlay_done");
         } else if (ims != null) {
-            VoiceDictationOverlay.setStatus(ims, "Распознаю…");
+            VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Распознаю…", "Transcribing…"));
         }
     }
 
@@ -366,15 +366,15 @@ public final class VoiceRuntime {
                     int start = Math.max(0, end - dictated);
                     if (end > start) {
                         ic.setSelection(start, end);
-                        VoiceDictationOverlay.setStatus(ims, "Выделено надиктованное");
-                        toast(ims, "Выделено надиктованное");
+                        VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Выделено надиктованное", "Selected dictated text"));
+                        toast(ims, VoiceI18n.tr("Выделено надиктованное", "Selected dictated text"));
                         return;
                     }
                 }
             }
             ic.performContextMenuAction(android.R.id.selectAll);
-            VoiceDictationOverlay.setStatus(ims, "Выделено всё");
-            toast(ims, "Выделено всё");
+            VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Выделено всё", "Selected all"));
+            toast(ims, VoiceI18n.tr("Выделено всё", "Selected all"));
         } catch (Throwable ignored) {}
     }
 
@@ -388,15 +388,15 @@ public final class VoiceRuntime {
                     ClipboardManager cm = (ClipboardManager) ims.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("dictation", modalText));
-                        VoiceDictationOverlay.flashCopyFeedback(ims, "Скопировано в буфер");
-                        toast(ims, "Скопировано");
+                        VoiceDictationOverlay.flashCopyFeedback(ims, VoiceI18n.tr("Скопировано в буфер", "Copied to clipboard"));
+                        toast(ims, VoiceI18n.tr("Скопировано", "Copied"));
                         return;
                     }
                 }
             }
             InputConnection ic = ims.getCurrentInputConnection();
             if (ic == null) {
-                VoiceDictationOverlay.setStatus(ims, "Нет текста для копирования");
+                VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Нет текста для копирования", "Nothing to copy"));
                 return;
             }
             if (sDirectEditorInsert) {
@@ -427,13 +427,13 @@ public final class VoiceRuntime {
                 ClipboardManager cm = (ClipboardManager) ims.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
                     cm.setPrimaryClip(ClipData.newPlainText("dictation", toCopy));
-                    VoiceDictationOverlay.flashCopyFeedback(ims, "Скопировано в буфер");
-                    toast(ims, "Скопировано");
+                    VoiceDictationOverlay.flashCopyFeedback(ims, VoiceI18n.tr("Скопировано в буфер", "Copied to clipboard"));
+                    toast(ims, VoiceI18n.tr("Скопировано", "Copied"));
                     return;
                 }
             }
             ic.performContextMenuAction(android.R.id.copy);
-            VoiceDictationOverlay.setStatus(ims, "Нет текста для копирования");
+            VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Нет текста для копирования", "Nothing to copy"));
         } catch (Throwable ignored) {}
     }
 
@@ -472,9 +472,9 @@ public final class VoiceRuntime {
                     sUndoText = saved;
                     sUndoModal = prevEditor.isEmpty();
                     sUndoAtMs = System.currentTimeMillis();
-                    VoiceDictationOverlay.showUndoStatus(ims, "Поле очищено");
+                    VoiceDictationOverlay.showUndoStatus(ims, VoiceI18n.tr("Поле очищено", "Field cleared"));
                 } else {
-                    VoiceDictationOverlay.setStatus(ims, "Поле очищено");
+                    VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Поле очищено", "Field cleared"));
                 }
                 return;
             }
@@ -488,7 +488,7 @@ public final class VoiceRuntime {
                     sUndoText = prevModal;
                     sUndoModal = true;
                     sUndoAtMs = System.currentTimeMillis();
-                    VoiceDictationOverlay.showUndoStatus(ims, "Надиктованное удалено");
+                    VoiceDictationOverlay.showUndoStatus(ims, VoiceI18n.tr("Надиктованное удалено", "Dictated text deleted"));
                     return;
                 }
             }
@@ -525,12 +525,12 @@ public final class VoiceRuntime {
                     sUndoText = captured;
                     sUndoModal = false;
                     sUndoAtMs = System.currentTimeMillis();
-                    VoiceDictationOverlay.showUndoStatus(ims, "Надиктованное удалено");
+                    VoiceDictationOverlay.showUndoStatus(ims, VoiceI18n.tr("Надиктованное удалено", "Dictated text deleted"));
                 } else {
-                    VoiceDictationOverlay.setStatus(ims, "Надиктованное удалено");
+                    VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Надиктованное удалено", "Dictated text deleted"));
                 }
             } else {
-                toast(ims, "Нечего стирать — удержите «Стереть» для очистки всего поля");
+                toast(ims, VoiceI18n.tr("Нечего стирать — удержите «Стереть» для очистки всего поля", "Nothing to clear — long-press Clear to empty field"));
             }
         } catch (Throwable ignored) {}
     }
@@ -560,7 +560,7 @@ public final class VoiceRuntime {
                 }
                 VoiceDictationOverlay.updateTranscript(ims, text);
             }
-            VoiceDictationOverlay.setStatus(ims, "Текст возвращён");
+            VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Текст возвращён", "Text restored"));
         } catch (Throwable ignored) {}
     }
 
@@ -591,18 +591,18 @@ public final class VoiceRuntime {
         try {
             ClipboardManager cm = (ClipboardManager) ims.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm == null || !cm.hasPrimaryClip()) {
-                VoiceDictationOverlay.setStatus(ims, "Буфер пуст");
+                VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Буфер пуст", "Clipboard is empty"));
                 return;
             }
             ClipData clip = cm.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) {
-                VoiceDictationOverlay.setStatus(ims, "Буфер пуст");
+                VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Буфер пуст", "Clipboard is empty"));
                 return;
             }
             CharSequence raw = clip.getItemAt(0).coerceToText(ims);
             String text = raw == null ? "" : raw.toString();
             if (text.isEmpty()) {
-                VoiceDictationOverlay.setStatus(ims, "Буфер пуст");
+                VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Буфер пуст", "Clipboard is empty"));
                 return;
             }
             requestPhraseBufferReset();
@@ -610,7 +610,7 @@ public final class VoiceRuntime {
                 sModalCommittedPrefix = joinModalText(buildModalDisplayText(), text);
                 sModalCurrentPartial = "";
                 VoiceDictationOverlay.updateTranscript(ims, sModalCommittedPrefix);
-                VoiceDictationOverlay.setStatus(ims, "Вставлено");
+                VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Вставлено", "Pasted"));
                 return;
             }
             InputConnection ic = ims.getCurrentInputConnection();
@@ -624,7 +624,7 @@ public final class VoiceRuntime {
                 ic.endBatchEdit();
             }
             sSessionCommittedChars.addAndGet(text.length());
-            VoiceDictationOverlay.setStatus(ims, "Вставлено");
+            VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Вставлено", "Pasted"));
         } catch (Throwable ignored) {}
     }
 
@@ -723,7 +723,7 @@ public final class VoiceRuntime {
             for (int i = 0; i < VoiceModelManager.MULTILINGUAL_LANGUAGES.length; i++) {
                 String code = VoiceModelManager.MULTILINGUAL_LANGUAGES[i][0];
                 String label = VoiceModelManager.MULTILINGUAL_LANGUAGES[i][1];
-                String shortCode = VoiceSettings.GIGAAM_MULTI_LANG_AUTO.equals(code) ? "Авто" : code.toUpperCase();
+                String shortCode = VoiceSettings.GIGAAM_MULTI_LANG_AUTO.equals(code) ? VoiceI18n.tr("Авто", "Auto") : code.toUpperCase();
                 out[i] = new String[]{code, shortCode, label};
             }
             return out;
@@ -733,13 +733,13 @@ public final class VoiceRuntime {
             String[][] out = new String[langOpts.length + 2][3];
             out[0] = new String[]{
                     VoiceSettings.TINYASR_LANG_AUTO_VOICE,
-                    "Авто·голос",
-                    "Авто (по голосу · TinyLID)"
+                    VoiceI18n.tr("Авто·голос", "Auto·voice"),
+                    VoiceI18n.tr("Авто (по голосу · TinyLID)", "Auto (by voice · TinyLID)")
             };
             out[1] = new String[]{
                     VoiceSettings.TINYASR_LANG_AUTO_LAYOUT,
-                    "Авто·раскл.",
-                    "Авто (по раскладке)"
+                    VoiceI18n.tr("Авто·раскл.", "Auto·layout"),
+                    VoiceI18n.tr("Авто (по раскладке)", "Auto (by layout)")
             };
             for (int i = 0; i < langOpts.length; i++) {
                 String code = langOpts[i][0];
@@ -775,7 +775,7 @@ public final class VoiceRuntime {
             VoiceSettings.setGigaAmMultiLanguage(ctx, langCode);
             if (ims != null) {
                 VoiceDictationOverlay.refreshLiveHeader(ims);
-                VoiceDictationOverlay.setStatus(ims, "Язык: " + VoiceModelManager.getMultilingualLanguageLabel(langCode));
+                VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Язык: ", "Language: ") + VoiceModelManager.getMultilingualLanguageLabel(langCode));
             }
         } else if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
             VoiceSettings.setTinyAsrLanguage(ctx, langCode);
@@ -786,7 +786,7 @@ public final class VoiceRuntime {
             }
             if (ims != null) {
                 VoiceDictationOverlay.refreshLiveHeader(ims);
-                VoiceDictationOverlay.setStatus(ims, "Язык TinyASR: " + VoiceSettings.formatTinyAsrLangFull(langCode));
+                VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Язык TinyASR: ", "TinyASR language: ") + VoiceSettings.formatTinyAsrLangFull(langCode));
             }
         }
     }
@@ -1060,7 +1060,7 @@ public final class VoiceRuntime {
     public static void stopFromSpacebar() {
         if (sRecording.get()) {
             InputMethodService ims = sImsRef.get();
-            if (ims != null) VoiceDictationOverlay.setStatus(ims, "Распознаю…");
+            if (ims != null) VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("Распознаю…", "Transcribing…"));
             stopAndTranscribe(false, "spacebar_release");
         }
     }
@@ -1080,7 +1080,7 @@ public final class VoiceRuntime {
 
     private static void startRecording(Context ctx, boolean pushToTalk) {
         if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            toast(ctx, "Нужен доступ к микрофону");
+            toast(ctx, VoiceI18n.tr("Нужен доступ к микрофону", "Microphone permission required"));
             launchSetup(ctx);
             return;
         }
@@ -1088,26 +1088,26 @@ public final class VoiceRuntime {
         if (VoiceSettings.PROVIDER_GIGAAM_DEV.equals(provider)) {
             File model = VoiceModelManager.resolveActiveModelFile(ctx);
             if (model == null) {
-                toast(ctx, "Модель GigaAM не скачана. Откройте настройки Gboard ASR Patches.");
+                toast(ctx, VoiceI18n.tr("Модель GigaAM не скачана. Откройте настройки Gboard ASR Patches.", "GigaAM model not downloaded. Open Gboard ASR Patches."));
                 openSettings(ctx);
                 return;
             }
         } else if (VoiceSettings.PROVIDER_TINYASR.equals(provider)) {
             if (!TinyAsrModelManager.isActiveModelReady(ctx)) {
-                toast(ctx, "Модель TinyASR не скачана. Откройте настройки голоса.");
+                toast(ctx, VoiceI18n.tr("Модель TinyASR не скачана. Откройте настройки голоса.", "TinyASR model not downloaded. Open voice settings."));
                 openSettings(ctx);
                 return;
             }
         } else if (VoiceSettings.PROVIDER_ELEVENLABS.equals(provider) && VoiceSettings.getElevenLabsKey(ctx).isEmpty()) {
-            toast(ctx, "Укажите API-ключ ElevenLabs в настройках");
+            toast(ctx, VoiceI18n.tr("Укажите API-ключ ElevenLabs в настройках", "Set your ElevenLabs API key in settings"));
             openSettings(ctx);
             return;
         } else if (VoiceSettings.PROVIDER_DEEPGRAM.equals(provider) && VoiceSettings.getDeepgramKey(ctx).isEmpty()) {
-            toast(ctx, "Укажите API-ключ Deepgram в настройках");
+            toast(ctx, VoiceI18n.tr("Укажите API-ключ Deepgram в настройках", "Set your Deepgram API key in settings"));
             openSettings(ctx);
             return;
         } else if (VoiceSettings.PROVIDER_GROQ.equals(provider) && VoiceSettings.getGroqKey(ctx).isEmpty()) {
-            toast(ctx, "Укажите API-ключ Groq в настройках");
+            toast(ctx, VoiceI18n.tr("Укажите API-ключ Groq в настройках", "Set your Groq API key in settings"));
             openSettings(ctx);
             return;
         }
@@ -1150,7 +1150,7 @@ public final class VoiceRuntime {
                 }
             }
         } else {
-            toast(ctx, "Слушаю… (нажмите ещё раз для вставки)");
+            toast(ctx, VoiceI18n.tr("Слушаю… (нажмите ещё раз для вставки)", "Listening… (tap again to insert)"));
         }
 
         final Context appCtx = ctx.getApplicationContext();
@@ -1183,7 +1183,7 @@ public final class VoiceRuntime {
                 bufSize);
         if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
             try { recorder.release(); } catch (Throwable ignored) {}
-            throw new IllegalStateException("AudioRecord не инициализирован");
+            throw new IllegalStateException(VoiceI18n.tr("AudioRecord не инициализирован", "AudioRecord not initialized"));
         }
         try {
             recorder.startRecording();
@@ -1284,7 +1284,7 @@ public final class VoiceRuntime {
                         lastPartialAt = 0L;
                         InputMethodService pauseIms = sImsRef.get();
                         if (pauseIms != null) {
-                            VoiceDictationOverlay.setStatus(pauseIms, "Распознаю…");
+                            VoiceDictationOverlay.setStatus(pauseIms, VoiceI18n.tr("Распознаю…", "Transcribing…"));
                         }
                         WORKER.execute(() -> {
                             try {
@@ -1340,7 +1340,7 @@ public final class VoiceRuntime {
                                 } else if (sPaused.get()) {
                                     InputMethodService curIms = sImsRef.get();
                                     if (curIms != null) {
-                                        VoiceDictationOverlay.setStatus(curIms, "На паузе");
+                                        VoiceDictationOverlay.setStatus(curIms, VoiceI18n.tr("На паузе", "Paused"));
                                     }
                                 }
                             } catch (Throwable t) {
@@ -1348,7 +1348,7 @@ public final class VoiceRuntime {
                                 if (sPaused.get()) {
                                     InputMethodService curIms = sImsRef.get();
                                     if (curIms != null) {
-                                        VoiceDictationOverlay.setStatus(curIms, "На паузе");
+                                        VoiceDictationOverlay.setStatus(curIms, VoiceI18n.tr("На паузе", "Paused"));
                                     }
                                 }
                             }
@@ -1544,7 +1544,7 @@ public final class VoiceRuntime {
             }
         } catch (Throwable t) {
             Log.e(TAG, "[s=" + sessionId + "] Recording failed", t);
-            toast(ctx, "Ошибка записи: " + t.getMessage());
+            toast(ctx, VoiceI18n.tr("Ошибка записи: ", "Recording error: ") + t.getMessage());
             sRecording.set(false);
             InputMethodService ims = sImsRef.get();
             if (ims != null) VoiceDictationOverlay.dismiss(ims);
@@ -1578,7 +1578,7 @@ public final class VoiceRuntime {
                             if (sSessionCommittedChars.get() > 0 || sActiveComposingLen.get() > 0) {
                                 finishDirectSession(sessionId, null);
                             } else {
-                                toast(ctx, "Речь не распознана");
+                                toast(ctx, VoiceI18n.tr("Речь не распознана", "No speech recognized"));
                                 InputMethodService ims = sImsRef.get();
                                 if (ims != null) VoiceDictationOverlay.dismiss(ims);
                             }
@@ -1586,7 +1586,7 @@ public final class VoiceRuntime {
                     } else if (!sModalCommittedPrefix.trim().isEmpty()) {
                         commitTextToEditor(sessionId, sModalCommittedPrefix);
                     } else {
-                        toast(ctx, "Речь не распознана");
+                        toast(ctx, VoiceI18n.tr("Речь не распознана", "No speech recognized"));
                         InputMethodService ims = sImsRef.get();
                         if (ims != null) VoiceDictationOverlay.dismiss(ims);
                     }
@@ -1673,14 +1673,14 @@ public final class VoiceRuntime {
                     if (!combined.trim().isEmpty()) {
                         commitTextToEditor(sessionId, combined);
                     } else {
-                        toast(ctx, "Речь не распознана");
+                        toast(ctx, VoiceI18n.tr("Речь не распознана", "No speech recognized"));
                         InputMethodService ims = sImsRef.get();
                         if (ims != null) VoiceDictationOverlay.dismiss(ims);
                     }
                 }
             } catch (Throwable t) {
                 Log.e(TAG, "[s=" + sessionId + "] Transcription failed", t);
-                toast(ctx, "Ошибка распознавания: " + t.getMessage());
+                toast(ctx, VoiceI18n.tr("Ошибка распознавания: ", "Recognition error: ") + t.getMessage());
                 InputMethodService ims = sImsRef.get();
                 if (ims != null) VoiceDictationOverlay.dismiss(ims);
             }
@@ -1773,7 +1773,7 @@ public final class VoiceRuntime {
         File asr = target.modelFile;
         File vad = TinyAsrModelManager.resolveVadFile(ctx);
         if (asr == null || vad == null) {
-            throw new IllegalStateException("Модель TinyASR не скачана");
+            throw new IllegalStateException(VoiceI18n.tr("Модель TinyASR не скачана", "TinyASR model not downloaded"));
         }
         String asrPath = asr.getAbsolutePath();
         if (sWorkerTinySession != null
@@ -1833,7 +1833,7 @@ public final class VoiceRuntime {
     private static String transcribeWithGigaAmLocal(Context ctx, float[] pcm) {
         File model = VoiceModelManager.resolveActiveModelFile(ctx);
         if (model == null) {
-            throw new IllegalStateException("Модель GigaAM не скачана");
+            throw new IllegalStateException(VoiceI18n.tr("Модель GigaAM не скачана", "GigaAM model not downloaded"));
         }
         return TranscribeNative.transcribe(model, pcm, resolveGigaAmLanguage(ctx), VoiceSettings.getThreads(ctx));
     }
@@ -1845,7 +1845,7 @@ public final class VoiceRuntime {
                 : TinyAsrModelManager.resolveEffectiveLanguage(ctx);
         TinyAsrModelManager.ResolvedPackLang target = TinyAsrModelManager.resolveModelForLanguage(ctx, lang);
         if (target.modelFile == null || vad == null) {
-            throw new IllegalStateException("Модель TinyASR не скачана");
+            throw new IllegalStateException(VoiceI18n.tr("Модель TinyASR не скачана", "TinyASR model not downloaded"));
         }
         Log.i(TAG, "Transcribe TinyASR file lang=" + target.lang + " pack=" + target.pack.id);
         return TinyAsrNative.transcribeFile(target.modelFile, vad, pcm, target.lang, VoiceSettings.getThreads(ctx));
@@ -1898,7 +1898,7 @@ public final class VoiceRuntime {
         }
         File model = VoiceModelManager.resolveActiveModelFile(ctx);
         if (model == null) {
-            throw new IllegalStateException("Модель GigaAM не скачана");
+            throw new IllegalStateException(VoiceI18n.tr("Модель GigaAM не скачана", "GigaAM model not downloaded"));
         }
         return TranscribeNative.transcribe(model, pcm, resolveGigaAmLanguage(ctx), VoiceSettings.getThreads(ctx));
     }
@@ -1913,7 +1913,7 @@ public final class VoiceRuntime {
             if (ims != null) {
                 VoiceDictationOverlay.updateTranscript(ims, sModalCommittedPrefix);
                 if (sPaused.get()) {
-                    VoiceDictationOverlay.setStatus(ims, "На паузе");
+                    VoiceDictationOverlay.setStatus(ims, VoiceI18n.tr("На паузе", "Paused"));
                 }
             }
             return;
@@ -2103,7 +2103,7 @@ public final class VoiceRuntime {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("GigaAM", trimmed));
-                if (notify) toast(ctx, "Клавиатура скрыта — текст скопирован в буфер");
+                if (notify) toast(ctx, VoiceI18n.tr("Клавиатура скрыта — текст скопирован в буфер", "Keyboard hidden — text copied to clipboard"));
             }
         } catch (Throwable t) {
             Log.w(TAG, "Clipboard copy failed", t);

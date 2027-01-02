@@ -198,20 +198,20 @@ public final class VoiceSettings {
 
     public static String formatTinyAsrLangShort(String lang) {
         if (TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(lang)) {
-            return "Авто·голос";
+            return VoiceI18n.tr("Авто·голос", "Auto·voice");
         }
         if (TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(lang)) {
-            return "Авто·раскл.";
+            return VoiceI18n.tr("Авто·раскл.", "Auto·layout");
         }
         return (lang == null || lang.trim().isEmpty()) ? "RU" : lang.trim().toUpperCase(java.util.Locale.US);
     }
 
     public static String formatTinyAsrLangFull(String lang) {
         if (TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(lang)) {
-            return "Авто (по голосу · TinyLID)";
+            return VoiceI18n.tr("Авто (по голосу · TinyLID)", "Auto (by voice · TinyLID)");
         }
         if (TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(lang)) {
-            return "Авто (по раскладке)";
+            return VoiceI18n.tr("Авто (по раскладке)", "Auto (by layout)");
         }
         return (lang == null || lang.trim().isEmpty()) ? "RU" : lang.trim().toUpperCase(java.util.Locale.US);
     }

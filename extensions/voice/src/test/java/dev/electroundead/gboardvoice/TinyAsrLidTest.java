@@ -44,11 +44,20 @@ public class TinyAsrLidTest {
 
     @Test
     public void formatTinyAsrLangLabelsMatchSwiftKeyConventions() {
-        assertEquals("Авто·голос", VoiceSettings.formatTinyAsrLangShort(VoiceSettings.TINYASR_LANG_AUTO_VOICE));
-        assertEquals("Авто·раскл.", VoiceSettings.formatTinyAsrLangShort(VoiceSettings.TINYASR_LANG_AUTO_LAYOUT));
-        assertEquals("RU", VoiceSettings.formatTinyAsrLangShort("ru"));
-        assertEquals("Авто (по голосу · TinyLID)", VoiceSettings.formatTinyAsrLangFull(VoiceSettings.TINYASR_LANG_AUTO_VOICE));
-        assertEquals("Авто (по раскладке)", VoiceSettings.formatTinyAsrLangFull(VoiceSettings.TINYASR_LANG_AUTO_LAYOUT));
+        java.util.Locale prev = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru-RU"));
+            assertEquals("Авто·голос", VoiceSettings.formatTinyAsrLangShort(VoiceSettings.TINYASR_LANG_AUTO_VOICE));
+            assertEquals("Авто·раскл.", VoiceSettings.formatTinyAsrLangShort(VoiceSettings.TINYASR_LANG_AUTO_LAYOUT));
+            assertEquals("RU", VoiceSettings.formatTinyAsrLangShort("ru"));
+            assertEquals("Авто (по голосу · TinyLID)", VoiceSettings.formatTinyAsrLangFull(VoiceSettings.TINYASR_LANG_AUTO_VOICE));
+            assertEquals("Авто (по раскладке)", VoiceSettings.formatTinyAsrLangFull(VoiceSettings.TINYASR_LANG_AUTO_LAYOUT));
+            java.util.Locale.setDefault(java.util.Locale.US);
+            assertEquals("Auto·voice", VoiceSettings.formatTinyAsrLangShort(VoiceSettings.TINYASR_LANG_AUTO_VOICE));
+            assertEquals("Auto·layout", VoiceSettings.formatTinyAsrLangShort(VoiceSettings.TINYASR_LANG_AUTO_LAYOUT));
+        } finally {
+            java.util.Locale.setDefault(prev);
+        }
     }
 
     @Test

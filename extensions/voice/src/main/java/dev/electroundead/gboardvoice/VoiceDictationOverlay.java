@@ -163,10 +163,14 @@ public final class VoiceDictationOverlay {
                 sTranscriptText = "";
                 clearUndoBannerState();
                 if (!VoiceSettings.isPanelHintSeen(ims)) {
-                    sStatusText = "Совет: тяните ручку для размера \u00b7 \u270e — редактор";
+                    sStatusText = VoiceI18n.tr(
+                            "Совет: тяните ручку для размера \u00b7 \u270e — редактор",
+                            "Tip: drag handle to resize \u00b7 \u270e opens editor");
                     VoiceSettings.setPanelHintSeen(ims, true);
                 } else {
-                    sStatusText = !directEditorInsert ? "Слушаю…" : "Говорите…";
+                    sStatusText = !directEditorInsert
+                            ? VoiceI18n.tr("Слушаю…", "Listening…")
+                            : VoiceI18n.tr("Говорите…", "Speak now…");
                 }
                 sEditMode = false;
                 sEditorController = null;
@@ -232,7 +236,7 @@ public final class VoiceDictationOverlay {
         }
         VoiceRuntime.setPausedFromOverlay(true);
         sPaused = true;
-        sStatusText = "На паузе · Редактор панели";
+        sStatusText = VoiceI18n.tr("На паузе · Редактор панели", "Paused · Panel editor");
         sEditMode = true;
         VoicePanelConfig current = VoiceSettings.getPanelConfig(ims);
         sEditorController = new VoicePanelEditorController(current, initialTab, new VoicePanelEditorController.Callbacks() {
@@ -255,16 +259,16 @@ public final class VoiceDictationOverlay {
                 VoiceSettings.setPanelConfig(ims, config);
                 sEditMode = false;
                 sEditorController = null;
-                sStatusText = sPaused ? "На паузе" : "Слушаю…";
+                sStatusText = sPaused ? VoiceI18n.tr("На паузе", "Paused") : VoiceI18n.tr("Слушаю…", "Listening…");
                 renderDynamicModal(ims, VoiceSettings.getPanelConfig(ims));
-                Toast.makeText(ims, "Панель диктовки сохранена", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ims, VoiceI18n.tr("Панель диктовки сохранена", "Dictation panel saved"), Toast.LENGTH_SHORT).show();
             }
 
             @Override
             public void onCancel() {
                 sEditMode = false;
                 sEditorController = null;
-                sStatusText = sPaused ? "На паузе" : "Слушаю…";
+                sStatusText = sPaused ? VoiceI18n.tr("На паузе", "Paused") : VoiceI18n.tr("Слушаю…", "Listening…");
                 renderDynamicModal(ims, VoiceSettings.getPanelConfig(ims));
             }
         });
@@ -392,9 +396,9 @@ public final class VoiceDictationOverlay {
                 if (statusOverride != null) {
                     sLiveStatusTv.setText(statusOverride);
                 } else if (sEditMode) {
-                    sLiveStatusTv.setText("Ширина " + cfg.effectiveWidthPercent()
-                            + "% · Высота " + cfg.heightScale
-                            + "% · Отступ " + cfg.bottomOffsetDp + " dp");
+                    sLiveStatusTv.setText(VoiceI18n.tr("Ширина ", "Width ") + cfg.effectiveWidthPercent()
+                            + VoiceI18n.tr("% · Высота ", "% · Height ") + cfg.heightScale
+                            + VoiceI18n.tr("% · Отступ ", "% · Offset ") + cfg.bottomOffsetDp + " dp");
                 }
             }
         } catch (Throwable ignored) {}
@@ -858,7 +862,7 @@ public final class VoiceDictationOverlay {
         int gap = dp(ims, 10);
 
         // 1. Expand to full width (SwiftKey diagonal arrows)
-        FrameLayout expandBtn = makeSideRailButton(ims, p, btnSize, "На всю ширину");
+        FrameLayout expandBtn = makeSideRailButton(ims, p, btnSize, VoiceI18n.tr("На всю ширину", "Full width"));
         expandBtn.addView(new VoicePanelTheme.ExpandFullIconView(ims, p.fgCol),
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         expandBtn.setOnClickListener(v -> {
@@ -872,7 +876,7 @@ public final class VoiceDictationOverlay {
         // 2. Flip hand side (SwiftKey directional arrow pointing into the empty space)
         boolean dockedRight = VoicePanelConfig.HAND_RIGHT.equals(cfg.handMode);
         FrameLayout flipBtn = makeSideRailButton(ims, p, btnSize,
-                dockedRight ? "Перенести влево" : "Перенести вправо");
+                dockedRight ? VoiceI18n.tr("Перенести влево", "Move left") : VoiceI18n.tr("Перенести вправо", "Move right"));
         flipBtn.addView(new VoicePanelTheme.FlipHandIconView(ims, p.accentFill, dockedRight),
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         flipBtn.setOnClickListener(v -> {
@@ -884,7 +888,7 @@ public final class VoiceDictationOverlay {
         rail.addView(flipBtn, fLp);
 
         // 3. Quick size & layout editor button (↕)
-        FrameLayout resizeBtn = makeSideRailButton(ims, p, btnSize, "Размер и блоки");
+        FrameLayout resizeBtn = makeSideRailButton(ims, p, btnSize, VoiceI18n.tr("Размер и блоки", "Size & layout"));
         resizeBtn.addView(new VoicePanelTheme.ResizeArrowsIconView(ims, p.subCol),
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         resizeBtn.setOnClickListener(v -> {
@@ -1150,7 +1154,9 @@ public final class VoiceDictationOverlay {
             }
 
             TextView modePill = new TextView(ims);
-            String modeLabel = isOffline ? (sStreamMode ? "Стрим" : "По кнопке") : "Облако";
+            String modeLabel = isOffline
+                    ? (sStreamMode ? VoiceI18n.tr("Стрим", "Stream") : VoiceI18n.tr("По кнопке", "Tap Done"))
+                    : VoiceI18n.tr("Облако", "Cloud");
             modePill.setText(modeLabel);
             modePill.setTextColor(sLocalStreamSupported ? p.accentFill : p.subCol);
             modePill.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1281,7 +1287,7 @@ public final class VoiceDictationOverlay {
             }
 
             FrameLayout editBtn = new FrameLayout(ims);
-            editBtn.setContentDescription("Настроить панель");
+            editBtn.setContentDescription(VoiceI18n.tr("Настроить панель", "Customize panel"));
             editBtn.setClickable(true);
             editBtn.setFocusable(false);
             editBtn.setBackground(VoicePanelTheme.makeRipplePill(
@@ -1296,7 +1302,7 @@ public final class VoiceDictationOverlay {
                 if (editPreview) {
                     sEditMode = false;
                     sEditorController = null;
-                    sStatusText = sPaused ? "На паузе" : "Слушаю…";
+                    sStatusText = sPaused ? VoiceI18n.tr("На паузе", "Paused") : VoiceI18n.tr("Слушаю…", "Listening…");
                     renderDynamicModal(ims, VoiceSettings.getPanelConfig(ims));
                 } else {
                     enterEditMode(ims);
@@ -1307,7 +1313,7 @@ public final class VoiceDictationOverlay {
             topBar.addView(editBtn, editLp);
 
             FrameLayout closeBtn = new FrameLayout(ims);
-            closeBtn.setContentDescription("Закрыть диктовку");
+            closeBtn.setContentDescription(VoiceI18n.tr("Закрыть диктовку", "Close dictation"));
             closeBtn.setClickable(true);
             closeBtn.setFocusable(false);
             closeBtn.setBackground(VoicePanelTheme.makeRipplePill(ims, Color.TRANSPARENT, Color.TRANSPARENT, 0, 15, p.rippleCol));
@@ -1372,8 +1378,8 @@ public final class VoiceDictationOverlay {
             preview.setTag(TAG_PREVIEW);
             preview.setText(sTranscriptText == null ? "" : sTranscriptText);
             preview.setHint(sLocalStreamSupported
-                    ? "Говорите… текст появится здесь"
-                    : "Текст появится после «Паузы» или «Готово»");
+                    ? VoiceI18n.tr("Говорите… текст появится здесь", "Speak now… text appears here")
+                    : VoiceI18n.tr("Текст появится после «Паузы» или «Готово»", "Text appears after Pause or Done"));
             preview.setHintTextColor(p.subCol);
             preview.setTextColor(p.fgCol);
             preview.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -1396,9 +1402,11 @@ public final class VoiceDictationOverlay {
             if (editPreview) {
                 String dims = cfg.effectiveWidthPercent() + "%\u00d7" + cfg.heightScale + "%"
                         + (cfg.bottomOffsetDp > 0 ? " +" + cfg.bottomOffsetDp + "dp" : "");
-                st = "Превью · " + dims + " · " + cfg.describeSummary();
+                st = VoiceI18n.tr("Превью · ", "Preview · ") + dims + " · " + cfg.describeSummary();
             } else if (st == null || st.isEmpty()) {
-                st = sPaused ? "На паузе" : (showModalPreviewBox ? "Слушаю…" : "Говорите…");
+                st = sPaused
+                        ? VoiceI18n.tr("На паузе", "Paused")
+                        : (showModalPreviewBox ? VoiceI18n.tr("Слушаю…", "Listening…") : VoiceI18n.tr("Говорите…", "Speak now…"));
             }
             statusTv.setText(st);
             statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, editPreview ? 11 : (showModalPreviewBox ? 12 : 13));
@@ -1417,7 +1425,7 @@ public final class VoiceDictationOverlay {
         if (VoicePanelConfig.INDICATOR_BUTTON.equals(cfg.indicatorStyle)) {
             FrameLayout pauseBtnBox = new FrameLayout(ims);
             pauseBtnBox.setTag(TAG_PAUSE_BOX);
-            pauseBtnBox.setContentDescription(sPaused ? "Продолжить диктовку" : "Пауза диктовки");
+            pauseBtnBox.setContentDescription(sPaused ? VoiceI18n.tr("Продолжить диктовку", "Resume dictation") : VoiceI18n.tr("Пауза диктовки", "Pause dictation"));
             pauseBtnBox.setBackground(VoicePanelTheme.makeOvalRipple(
                     ims, sPaused ? p.accentFill : p.recCol, 0x44FFFFFF));
             pauseBtnBox.setClickable(!suppressCenterTapClick);
@@ -1488,7 +1496,7 @@ public final class VoiceDictationOverlay {
             VoicePanelIndicator.LiveIndicatorView indicator = new VoicePanelIndicator.LiveIndicatorView(
                     ims, cfg.indicatorStyle, p, cfg.showWaveform, sPaused && !editPreview, editPreview);
             indicator.setTag(TAG_INDICATOR);
-            indicator.setContentDescription(sPaused ? "Продолжить диктовку" : "Пауза диктовки");
+            indicator.setContentDescription(sPaused ? VoiceI18n.tr("Продолжить диктовку", "Resume dictation") : VoiceI18n.tr("Пауза диктовки", "Pause dictation"));
             indicator.setClickable(!suppressCenterTapClick);
             indicator.setFocusable(false);
             if (!suppressCenterTapClick) {
@@ -1615,7 +1623,7 @@ public final class VoiceDictationOverlay {
             VoicePanelConfig cfg,
             VoicePanelTheme.Palette p) {
         FrameLayout zone = new FrameLayout(ims);
-        zone.setContentDescription("Потяните для изменения высоты панели");
+        zone.setContentDescription(VoiceI18n.tr("Потяните для изменения высоты панели", "Drag to resize panel height"));
         zone.setClickable(true);
         zone.setFocusable(false);
 
@@ -1665,7 +1673,7 @@ public final class VoiceDictationOverlay {
                         latestScale[0] = next;
                         VoicePanelConfig preview = cfg.copy();
                         preview.setHeightScale(next);
-                        applyLiveDimensionPreview(ims, preview, "Высота: " + next + "%");
+                        applyLiveDimensionPreview(ims, preview, VoiceI18n.tr("Высота: ", "Height: ") + next + "%");
                     }
                     return true;
                 }
@@ -1700,7 +1708,7 @@ public final class VoiceDictationOverlay {
             VoicePanelConfig cfg,
             VoicePanelTheme.Palette p) {
         FrameLayout zone = new FrameLayout(ims);
-        zone.setContentDescription("Потяните для изменения ширины панели");
+        zone.setContentDescription(VoiceI18n.tr("Потяните для изменения ширины панели", "Drag to resize panel width"));
         zone.setClickable(true);
         zone.setFocusable(false);
 
@@ -1750,10 +1758,10 @@ public final class VoiceDictationOverlay {
                         VoicePanelConfig preview = cfg.copy();
                         if (next >= 92) {
                             preview.widthPercent = VoicePanelConfig.WIDTH_ONE_HAND_MAX;
-                            applyLiveDimensionPreview(ims, preview, "Отпустите: на всю ширину");
+                            applyLiveDimensionPreview(ims, preview, VoiceI18n.tr("Отпустите: на всю ширину", "Release: full width"));
                         } else {
                             preview.setWidthPercent(Math.min(next, VoicePanelConfig.WIDTH_ONE_HAND_MAX));
-                            applyLiveDimensionPreview(ims, preview, "Ширина: " + preview.effectiveWidthPercent() + "%");
+                            applyLiveDimensionPreview(ims, preview, VoiceI18n.tr("Ширина: ", "Width: ") + preview.effectiveWidthPercent() + "%");
                         }
                     }
                     return true;
@@ -1865,7 +1873,7 @@ public final class VoiceDictationOverlay {
 
         if (showAddPlus) {
             FrameLayout plusBtn = new FrameLayout(ims);
-            plusBtn.setContentDescription("Добавить кнопку в ряд " + (rowIndex + 1));
+            plusBtn.setContentDescription(VoiceI18n.tr("Добавить кнопку в ряд ", "Add button to row ") + (rowIndex + 1));
             plusBtn.setClickable(true);
             plusBtn.setFocusable(false);
             plusBtn.setBackground(VoicePanelTheme.makeRipplePill(
@@ -2195,11 +2203,11 @@ public final class VoiceDictationOverlay {
             return VoicePanelConfig.formatInsertTargetLabel(sDirectEditorInsert);
         }
         if (VoicePanelConfig.ACTION_ONE_HAND.equals(actionId)) {
-            if (VoicePanelConfig.HAND_RIGHT.equals(cfg.handMode)) return "1 рука \u2192";
-            if (VoicePanelConfig.HAND_LEFT.equals(cfg.handMode)) return "\u2190 1 рука";
-            return "1 рука";
+            if (VoicePanelConfig.HAND_RIGHT.equals(cfg.handMode)) return VoiceI18n.tr("1 рука \u2192", "1-hand \u2192");
+            if (VoicePanelConfig.HAND_LEFT.equals(cfg.handMode)) return VoiceI18n.tr("\u2190 1 рука", "\u2190 1-hand");
+            return VoiceI18n.tr("1 рука", "1-hand");
         }
-        return meta.shortLabel;
+        return meta.displayShortLabel();
     }
 
     private static String formatLanguageButtonLabel(Context ctx) {
@@ -2207,7 +2215,7 @@ public final class VoiceDictationOverlay {
             return VoiceSettings.formatTinyAsrLangShort(VoiceSettings.getTinyAsrLanguage(ctx));
         }
         String code = VoiceRuntime.getCurrentLanguageCodeForOverlay(ctx);
-        return code.isEmpty() ? "Язык" : ("Язык: " + code);
+        return code.isEmpty() ? VoiceI18n.tr("Язык", "Lang") : (VoiceI18n.tr("Язык: ", "Lang: ") + code);
     }
 
     private static void executeAction(
@@ -2235,7 +2243,7 @@ public final class VoiceDictationOverlay {
             case VoicePanelConfig.ACTION_LANGUAGE: {
                 String[][] choices = VoiceRuntime.getLanguageChoicesForOverlay(ims);
                 if (choices.length == 0) {
-                    setStatus(ims, "Язык доступен для Multi v2 и TinyASR");
+                    setStatus(ims, VoiceI18n.tr("Язык доступен для Multi v2 и TinyASR", "Language picker requires Multi v2 or TinyASR"));
                 } else {
                     boolean engineWasOpen = engineSwitcher != null && engineSwitcher.getVisibility() == View.VISIBLE;
                     setSwitcherVisible(engineSwitcher, false);
@@ -2451,7 +2459,7 @@ public final class VoiceDictationOverlay {
         }
 
         TextView gearChip = new TextView(ims);
-        gearChip.setText("Настройки");
+        gearChip.setText(VoiceI18n.tr("Настройки", "Settings"));
         gearChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         gearChip.setTextColor(p.subCol);
         gearChip.setPadding(dp(ims, 9), dp(ims, 5), dp(ims, 9), dp(ims, 5));
@@ -2491,7 +2499,7 @@ public final class VoiceDictationOverlay {
         String current = VoiceRuntime.getCurrentLanguageCodeForOverlay(ims);
         if (choices.length > 0) {
             TextView prefix = new TextView(ims);
-            prefix.setText("Язык:");
+            prefix.setText(VoiceI18n.tr("Язык:", "Lang:"));
             prefix.setTextColor(p.subCol);
             prefix.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             prefix.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2540,19 +2548,19 @@ public final class VoiceDictationOverlay {
             if (VoiceSettings.TINYASR_LANG_AUTO_VOICE.equalsIgnoreCase(lang)) {
                 String detected = VoiceRuntime.getDetectedTinyAsrLang();
                 if (detected != null && !detected.isEmpty()) {
-                    return "Авто·" + detected.toUpperCase(java.util.Locale.US);
+                    return VoiceI18n.tr("Авто·", "Auto·") + detected.toUpperCase(java.util.Locale.US);
                 }
-                return "Авто";
+                return VoiceI18n.tr("Авто", "Auto");
             }
             if (VoiceSettings.TINYASR_LANG_AUTO_LAYOUT.equalsIgnoreCase(lang)) {
-                return "Раскл.";
+                return VoiceI18n.tr("Раскл.", "Layout");
             }
             int dash = lang.indexOf('-');
             String base = dash > 0 ? lang.substring(0, dash) : lang;
             return base.toUpperCase(java.util.Locale.US);
         }
         String multi = VoiceModelManager.resolveMultilingualEffectiveLanguage(ctx);
-        return (multi == null || multi.isEmpty()) ? "Авто" : multi.toUpperCase(java.util.Locale.US);
+        return (multi == null || multi.isEmpty()) ? VoiceI18n.tr("Авто", "Auto") : multi.toUpperCase(java.util.Locale.US);
     }
 
     private static String formatProviderShort(Context ctx, String provider) {
@@ -2612,7 +2620,7 @@ public final class VoiceDictationOverlay {
 
         TextView status = new TextView(ims);
         status.setTag(TAG_STATUS);
-        status.setText("Слушаю… 0 с");
+        status.setText(VoiceI18n.tr("Слушаю… 0 с", "Listening… 0 s"));
         status.setTextColor(textPrimary);
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         status.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2635,7 +2643,7 @@ public final class VoiceDictationOverlay {
 
         TextView hint = new TextView(ims);
         hint.setTag(TAG_PTT_HINT);
-        hint.setText("Отпустите пробел");
+        hint.setText(VoiceI18n.tr("Отпустите пробел", "Release spacebar"));
         hint.setTextColor(textSecondary);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hint.setSingleLine(true);
@@ -2729,7 +2737,7 @@ public final class VoiceDictationOverlay {
                 } else if (bar != null) {
                     View status = modal.findViewWithTag(TAG_STATUS);
                     if (status instanceof TextView) {
-                        ((TextView) status).setText("Слушаю… " + formatElapsed(elapsedMs));
+                        ((TextView) status).setText(VoiceI18n.tr("Слушаю… ", "Listening… ") + formatElapsed(elapsedMs));
                     }
                 }
             } catch (Throwable ignored) {}
@@ -2743,7 +2751,7 @@ public final class VoiceDictationOverlay {
                 sPaused = paused;
                 sElapsedMs = elapsedMs;
                 if (!sEditMode) {
-                    sStatusText = paused ? "На паузе" : "Слушаю…";
+                    sStatusText = paused ? VoiceI18n.tr("На паузе", "Paused") : VoiceI18n.tr("Слушаю…", "Listening…");
                 }
                 View modal = findModal(ims);
                 if (modal == null) return;
@@ -2760,7 +2768,7 @@ public final class VoiceDictationOverlay {
                 View ind = modal.findViewWithTag(TAG_INDICATOR);
                 if (ind instanceof VoicePanelIndicator.LiveIndicatorView) {
                     ((VoicePanelIndicator.LiveIndicatorView) ind).setPaused(paused);
-                    ind.setContentDescription(paused ? "Продолжить диктовку" : "Пауза диктовки");
+                    ind.setContentDescription(paused ? VoiceI18n.tr("Продолжить диктовку", "Resume dictation") : VoiceI18n.tr("Пауза диктовки", "Pause dictation"));
                 }
                 View aurora = modal.findViewWithTag(TAG_AURORA);
                 if (aurora instanceof VoicePanelIndicator.AuroraEdgeView) {
@@ -2770,7 +2778,7 @@ public final class VoiceDictationOverlay {
                 if (box != null) {
                     box.setBackground(VoicePanelTheme.makeOvalRipple(
                             ims, paused ? p.accentFill : p.recCol, 0x44FFFFFF));
-                    box.setContentDescription(paused ? "Продолжить диктовку" : "Пауза диктовки");
+                    box.setContentDescription(paused ? VoiceI18n.tr("Продолжить диктовку", "Resume dictation") : VoiceI18n.tr("Пауза диктовки", "Pause dictation"));
                 }
                 View timer = modal.findViewWithTag(TAG_TIMER);
                 if (timer instanceof TextView) {
@@ -2780,7 +2788,7 @@ public final class VoiceDictationOverlay {
                 if (!sEditMode) {
                     View status = modal.findViewWithTag(TAG_STATUS);
                     if (status instanceof TextView) {
-                        ((TextView) status).setText(paused ? "На паузе" : "Слушаю…");
+                        ((TextView) status).setText(paused ? VoiceI18n.tr("На паузе", "Paused") : VoiceI18n.tr("Слушаю…", "Listening…"));
                     }
                 }
                 View bar = modal.findViewWithTag(TAG_LEVEL);
@@ -2837,11 +2845,11 @@ public final class VoiceDictationOverlay {
                 View copyBtn = modal.findViewWithTag(TAG_COPY_BTN);
                 if (copyBtn instanceof TextView) {
                     final TextView tv = (TextView) copyBtn;
-                    tv.setText("\u2713 Скопировано");
+                    tv.setText(VoiceI18n.tr("\u2713 Скопировано", "\u2713 Copied"));
                     mainHandler().postDelayed(() -> {
                         try {
                             if (tv.isAttachedToWindow()) {
-                                tv.setText("Копировать");
+                                tv.setText(VoiceI18n.tr("Копировать", "Copy"));
                             }
                         } catch (Throwable ignored) {}
                     }, 1500L);
@@ -2881,7 +2889,7 @@ public final class VoiceDictationOverlay {
                 clearUndoBannerState();
                 VoicePanelConfig cfg = VoiceSettings.getPanelConfig(ims);
                 VoicePanelTheme.Palette p = VoicePanelTheme.resolvePalette(ims, cfg);
-                String undoText = message + " \u00b7 Вернуть \u21a9";
+                String undoText = message + VoiceI18n.tr(" \u00b7 Вернуть \u21a9", " \u00b7 Undo \u21a9");
                 sStatusText = undoText;
                 sUndoBannerActive = true;
                 statusTv.setText(undoText);
@@ -2907,7 +2915,9 @@ public final class VoiceDictationOverlay {
                             tv.setOnClickListener(null);
                             tv.setTypeface(Typeface.DEFAULT);
                             tv.setTextColor(sDirectEditorInsert ? p.fgCol : p.subCol);
-                            tv.setText(sPaused ? "На паузе" : (sDirectEditorInsert ? "Говорите…" : "Слушаю…"));
+                            tv.setText(sPaused
+                                    ? VoiceI18n.tr("На паузе", "Paused")
+                                    : (sDirectEditorInsert ? VoiceI18n.tr("Говорите…", "Speak now…") : VoiceI18n.tr("Слушаю…", "Listening…")));
                         }
                     } catch (Throwable ignored) {}
                 };
@@ -2931,7 +2941,7 @@ public final class VoiceDictationOverlay {
                         ((TextView) status).setText(text);
                     }
                 }
-                if (text != null && text.startsWith("Распознаю")) {
+                if (text != null && (text.startsWith("Распознаю") || text.startsWith("Transcribing"))) {
                     View pttHint = modal.findViewWithTag(TAG_PTT_HINT);
                     if (pttHint != null) {
                         pttHint.setVisibility(View.GONE);
@@ -3089,7 +3099,7 @@ public final class VoiceDictationOverlay {
 
     private static String formatElapsed(long elapsedMs) {
         long totalSec = Math.max(0L, elapsedMs / 1000L);
-        if (totalSec < 60L) return totalSec + " с";
+        if (totalSec < 60L) return totalSec + VoiceI18n.tr(" с", " s");
         long rem = totalSec % 60L;
         return (totalSec / 60L) + ":" + (rem < 10L ? "0" : "") + rem;
     }

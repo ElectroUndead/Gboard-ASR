@@ -231,20 +231,23 @@ public class VoicePanelConfigTest {
             assertNotEquals(a.row1, b.row1);
             java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ru-RU"));
             assertEquals("Одна рука · Жидкое стекло · Изумруд", a.describeSummary());
+            assertEquals("\u2191 В поле", VoicePanelConfig.formatInsertTargetLabel(true));
+            assertEquals("\u2193 В окно", VoicePanelConfig.formatInsertTargetLabel(false));
+            assertEquals("\u2191 В поле", VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_INSERT_TARGET).shortLabel);
+            assertEquals("Перенос", VoicePanelEditorController.pickerChipText(
+                    VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_NEWLINE), false));
+            assertEquals("\u2713 Слово", VoicePanelEditorController.pickerChipText(
+                    VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_BACKSPACE_WORD), true));
+            assertEquals("Знаки . ,", VoicePanelEditorController.pickerChipText(
+                    VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_PUNCTUATION), false));
             java.util.Locale.setDefault(java.util.Locale.US);
             assertEquals("One-handed · Liquid glass · Emerald", a.describeSummary());
+            assertEquals("\u2191 Field", VoicePanelConfig.formatInsertTargetLabel(true));
+            assertEquals("Newline", VoicePanelEditorController.pickerChipText(
+                    VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_NEWLINE), false));
         } finally {
             java.util.Locale.setDefault(prev);
         }
-        assertEquals("\u2191 В поле", VoicePanelConfig.formatInsertTargetLabel(true));
-        assertEquals("\u2193 В окно", VoicePanelConfig.formatInsertTargetLabel(false));
-        assertEquals("\u2191 В поле", VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_INSERT_TARGET).shortLabel);
-        assertEquals("Перенос", VoicePanelEditorController.pickerChipText(
-                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_NEWLINE), false));
-        assertEquals("\u2713 Слово", VoicePanelEditorController.pickerChipText(
-                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_BACKSPACE_WORD), true));
-        assertEquals("Знаки . ,", VoicePanelEditorController.pickerChipText(
-                VoicePanelConfig.getActionMeta(VoicePanelConfig.ACTION_PUNCTUATION), false));
     }
 
     @Test
