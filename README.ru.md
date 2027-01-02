@@ -24,6 +24,20 @@
 
 **Gboard ASR** — это набор Morphe-патчей для Gboard (`18.8.3`, `arm64-v8a`), который добавляет быстрое офлайн и облачное распознавание речи (ASR), встроенную офлайн-озвучку текста (TTS), внешний офлайн-словарь YDIC и полный набор доработок `GboardSamsung` в стиле Samsung One UI и Keys Cafe. Работает без root-прав.
 
+## Скриншоты
+
+<p align="center">
+  <img src="docs/screenshots/voice-settings.png" width="210" alt="Настройки Gboard ASR" />
+  <img src="docs/screenshots/tinyasr-packs.png" width="210" alt="Языки и пакеты TinyASR" />
+  <img src="docs/screenshots/voice-modules.png" width="210" alt="Управление и дополнения" />
+  <img src="docs/screenshots/tts-studio.png" width="210" alt="Студия озвучки TTS" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/tts-voices.png" width="210" alt="Офлайн-голоса TTS (RuVoice и Piper)" />
+  <img src="docs/screenshots/patches-settings.png" width="210" alt="Патчи GboardSamsung" />
+  <img src="docs/screenshots/themes-glass.png" width="210" alt="Glass, Themes & Look" />
+</p>
+
 ## Установка через Morphe Manager
 
 Нажмите кнопку ниже, чтобы добавить источник **Gboard ASR** в **Morphe Manager** в один клик (для бета-канала `dev` включите тумблер **Предрелизные патчи** в карточке источника):
