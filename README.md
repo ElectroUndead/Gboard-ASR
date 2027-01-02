@@ -117,24 +117,58 @@ Tap the pencil icon (`✎`) or long-press the panel background to open the **4-t
 - **Presets & themes (`Style`):** 4 starter presets (`Standard`, `Minimal`, `Editor`, `One-handed`), 3 surfaces (`Card`, `Liquid glass`, `Capsule`), 3 button label modes (`Auto`, `Text`, `Icons`), and 6 accents (`Theme accent`, `Red`, `Blue`, `Emerald`, `Violet`, `Amber`) with a theme-synced timer.
 
 #### Eyes-Free Modal Gestures (`Gestures`)
-Control dictation without looking at buttons — works in two area modes:
-- **`Center + from Done`:** swipe anywhere across the central waveform/status stage, or swipe **strictly horizontally left** directly from the `Done` button.
-- **`Custom zone`:** drag and corner-resize a dedicated gesture rectangle directly over the panel preview, toggle **Test gestures** live, and keep the border **visible or hidden** during dictation (touches outside pass through, and when `Tap` is `Off`, taps pass straight through to buttons underneath).
+Control dictation without looking at buttons — every slot, area mode, and behavior is customizable live in the inline editor:
 
-<p align="center">
-  <img src="docs/screenshots/gestures-demo.webp" width="320" alt="Gboard ASR eyes-free dictation gestures demo" />
-</p>
-
-| Gesture | Default Action |
-| :--- | :--- |
-| `← Swipe left` | **Done** (finish & insert) |
-| `→ Swipe right` | **Delete word** |
-| `↑ Swipe up` | Off |
-| `↓ Swipe down` | **Cancel (close)** |
-| `● Tap` | **Pause / Resume** |
-| `◉ Long press` | Off |
-
-Every slot can be mapped to **15 assignable actions** (`Done`, `Done + Send`, `Pause / Resume`, `Delete word`, `Undo clear`, `Clear dictation`, `Clear all`, `Cancel (close)`, `Copy`, `Paste`, `Newline`, `Switch language`, `Switch engine`, `Field / Window`, `Read aloud (TTS)`) or `Off`. Built-in polish includes a live directional feedback pill, **slide-back to cancel** before lifting, a `16 dp` Android edge-back guard, adaptive swipe threshold (`28–40 dp` / `26%` of panel width), `260 ms` cooldown, `220 ms` mount grace period, and 1-tap **Reset gestures to default**.
+<table>
+  <thead>
+    <tr>
+      <th align="center" width="292">Demo</th>
+      <th align="left" width="165">Gesture / Setting</th>
+      <th align="left">Default / Details</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td rowspan="9" align="center" valign="middle" width="292">
+        <img src="docs/screenshots/gestures-demo.webp" width="268" alt="Gboard ASR eyes-free dictation gestures demo" />
+      </td>
+      <td><code>← Swipe left</code></td>
+      <td><strong>Done</strong> (finish &amp; insert)</td>
+    </tr>
+    <tr>
+      <td><code>→ Swipe right</code></td>
+      <td><strong>Delete word</strong></td>
+    </tr>
+    <tr>
+      <td><code>↑ Swipe up</code></td>
+      <td>Off</td>
+    </tr>
+    <tr>
+      <td><code>↓ Swipe down</code></td>
+      <td><strong>Cancel (close)</strong></td>
+    </tr>
+    <tr>
+      <td><code>● Tap</code></td>
+      <td><strong>Pause / Resume</strong></td>
+    </tr>
+    <tr>
+      <td><code>◉ Long press</code></td>
+      <td>Off</td>
+    </tr>
+    <tr>
+      <td><strong>Area modes</strong></td>
+      <td><strong><code>Center + from Done</code></strong> (waveform stage or horizontal swipe left from <code>Done</code>) · <strong><code>Custom zone</code></strong> (drag &amp; corner-resize rectangle, live <strong>Test gestures</strong>, visible or hidden border, pass-through taps outside or when <code>Tap</code> is <code>Off</code>)</td>
+    </tr>
+    <tr>
+      <td><strong>15 actions</strong></td>
+      <td><code>Done</code>, <code>Done + Send</code>, <code>Pause / Resume</code>, <code>Delete word</code>, <code>Undo clear</code>, <code>Clear dictation</code>, <code>Clear all</code>, <code>Cancel (close)</code>, <code>Copy</code>, <code>Paste</code>, <code>Newline</code>, <code>Switch language</code>, <code>Switch engine</code>, <code>Field / Window</code>, <code>Read aloud (TTS)</code>, or <code>Off</code></td>
+    </tr>
+    <tr>
+      <td><strong>Safety &amp; feel</strong></td>
+      <td>Live directional feedback pill · <strong>slide-back to cancel</strong> · <code>16 dp</code> edge-back guard · <code>28–40 dp</code> / <code>26%</code> threshold · <code>260 ms</code> cooldown · <code>220 ms</code> mount grace · 1-tap <strong>Reset gestures to default</strong></td>
+    </tr>
+  </tbody>
+</table>
 
 ### Dictation Controls & Utilities
 - **Two dictation modes:** **On "Done"** (recommended for `Multilingual v2` and cloud providers, with quick copy, edit, and provider switch) and live **Streaming** (`-> Field` direct typing without duplicates or `-> Window` preview), with a theme-synced modal timer.
