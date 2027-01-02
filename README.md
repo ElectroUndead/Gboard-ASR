@@ -27,15 +27,22 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/voice-settings.png" width="210" alt="Gboard ASR settings" />
-  <img src="docs/screenshots/tinyasr-packs.png" width="210" alt="TinyASR languages and packs" />
-  <img src="docs/screenshots/voice-modules.png" width="210" alt="Keyboard controls and add-ons" />
-  <img src="docs/screenshots/tts-studio.png" width="210" alt="TTS Voice Studio" />
+  <img src="docs/screenshots/dictation-panel.png" width="200" alt="Dictation panel" />
+  <img src="docs/screenshots/dictation-one-hand.png" width="200" alt="One-handed Liquid Glass dictation panel" />
+  <img src="docs/screenshots/panel-gestures.png" width="200" alt="Dictation panel Gestures tab" />
+  <img src="docs/screenshots/panel-gesture-zone.png" width="200" alt="Custom draggable gesture zone" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/tts-voices.png" width="210" alt="Offline TTS voices (RuVoice & Piper)" />
-  <img src="docs/screenshots/patches-settings.png" width="210" alt="GboardSamsung Patches" />
-  <img src="docs/screenshots/themes-glass.png" width="210" alt="Glass, Themes & Look" />
+  <img src="docs/screenshots/keyboard-dark.png" width="200" alt="GboardSamsung dark keyboard" />
+  <img src="docs/screenshots/voice-settings.png" width="200" alt="Gboard ASR settings" />
+  <img src="docs/screenshots/tinyasr-packs.png" width="200" alt="TinyASR languages and packs" />
+  <img src="docs/screenshots/voice-modules.png" width="200" alt="Keyboard controls and add-ons" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/tts-studio.png" width="200" alt="TTS Voice Studio" />
+  <img src="docs/screenshots/tts-voices.png" width="200" alt="Offline TTS voices (RuVoice & Piper)" />
+  <img src="docs/screenshots/patches-settings.png" width="200" alt="GboardSamsung Patches" />
+  <img src="docs/screenshots/themes-glass.png" width="200" alt="Glass, Themes & Look" />
 </p>
 
 ## Installation via Morphe Manager
@@ -99,6 +106,31 @@ Built-in offline speech synthesis with on-demand voice downloads and background 
 - **ElevenLabs Scribe v2**, **Deepgram Nova-3**, and **Groq Whisper v3 Turbo**.
 - Built-in connection ping test to verify all configured API keys.
 - One-tap fallback to stock Google voice typing anytime.
+
+### Dictation Panel & Eyes-Free Modal Gestures
+
+Tap the pencil icon (`✎`) or long-press the panel background to open the **4-tab inline editor** directly over the keyboard with live preview:
+
+- **Customizable buttons (`Buttons`):** 2 rows (up to **6 buttons per row**) picked from **17 actions** (`Select`, `Copy`, `Paste`, `Clear`, `Clear all`, `Language`, `Engine`, `Field / Window`, `Newline`, `Send`, `Period / Comma`, `Delete word`, `One-hand`, `Cancel`, `Done`, `Settings`, `Read aloud`). Tap `Clear` / `Clear all` safely with a **5-second `Undo ↩`** banner.
+- **Inline floating switchers:** tap the header **Engine** or **Language** pill to switch between `GigaAM`, `TinyASR`, `ElevenLabs`, `Deepgram`, `Groq`, and languages without shifting panel height; toggle `Stream` / `Tap Done` and `↑ Field` / `↓ Window` right in the top bar.
+- **One-handed mode & live resizing (`Layout`):** dock left/right with a floating side rail (expand to full width, flip side, jump to size/layout), drag the **top handle** to resize height or the **inner-edge handle** to resize width (snaps to full width at `≥92%`), plus continuous width (`70–100%`), height (`75–135%`), and bottom-offset (`0–64 dp`) sliders, **4 recording indicators** (`Capsule`, `Bar`, `Aurora`, `Button`), and block toggles (`Top bar`, `Status`, `Wave`, `Timer`, `Tools row`, `Match kbd`).
+- **Presets & themes (`Style`):** 4 starter presets (`Standard`, `Minimal`, `Editor`, `One-handed`), 3 surfaces (`Card`, `Liquid glass`, `Capsule`), 3 button label modes (`Auto`, `Text`, `Icons`), and 6 accents (`Theme accent`, `Red`, `Blue`, `Emerald`, `Violet`, `Amber`) with a theme-synced timer.
+
+#### Eyes-Free Modal Gestures (`Gestures`)
+Control dictation without looking at buttons — works in two area modes:
+- **`Center + from Done`:** swipe anywhere across the central waveform/status stage, or swipe **strictly horizontally left** directly from the `Done` button.
+- **`Custom zone`:** drag and corner-resize a dedicated gesture rectangle directly over the panel preview, toggle **Test gestures** live, and keep the border **visible or hidden** during dictation (touches outside pass through, and when `Tap` is `Off`, taps pass straight through to buttons underneath).
+
+| Gesture | Default Action |
+| :--- | :--- |
+| `← Swipe left` | **Done** (finish & insert) |
+| `→ Swipe right` | **Delete word** |
+| `↑ Swipe up` | Off |
+| `↓ Swipe down` | **Cancel (close)** |
+| `● Tap` | **Pause / Resume** |
+| `◉ Long press` | Off |
+
+Every slot can be mapped to **15 assignable actions** (`Done`, `Done + Send`, `Pause / Resume`, `Delete word`, `Undo clear`, `Clear dictation`, `Clear all`, `Cancel (close)`, `Copy`, `Paste`, `Newline`, `Switch language`, `Switch engine`, `Field / Window`, `Read aloud (TTS)`) or `Off`. Built-in polish includes a live directional feedback pill, **slide-back to cancel** before lifting, a `16 dp` Android edge-back guard, adaptive swipe threshold (`28–40 dp` / `26%` of panel width), `260 ms` cooldown, `220 ms` mount grace period, and 1-tap **Reset gestures to default**.
 
 ### Dictation Controls & Utilities
 - **Two dictation modes:** **On "Done"** (recommended for `Multilingual v2` and cloud providers, with quick copy, edit, and provider switch) and live **Streaming** (`-> Field` direct typing without duplicates or `-> Window` preview), with a theme-synced modal timer.
