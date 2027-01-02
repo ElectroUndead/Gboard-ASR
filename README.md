@@ -121,6 +121,10 @@ Control dictation without looking at buttons — works in two area modes:
 - **`Center + from Done`:** swipe anywhere across the central waveform/status stage, or swipe **strictly horizontally left** directly from the `Done` button.
 - **`Custom zone`:** drag and corner-resize a dedicated gesture rectangle directly over the panel preview, toggle **Test gestures** live, and keep the border **visible or hidden** during dictation (touches outside pass through, and when `Tap` is `Off`, taps pass straight through to buttons underneath).
 
+<p align="center">
+  <img src="docs/screenshots/gestures-demo.webp" width="320" alt="Gboard ASR eyes-free dictation gestures demo" />
+</p>
+
 | Gesture | Default Action |
 | :--- | :--- |
 | `← Swipe left` | **Done** (finish & insert) |
