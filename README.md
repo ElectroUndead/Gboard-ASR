@@ -28,12 +28,12 @@
 
 <p align="center">
   <img src="docs/screenshots/dictation-panel.png" width="200" alt="Dictation panel" />
+  <img src="docs/screenshots/gesture-swipe-send.png" width="200" alt="Swipe left from Done to send message" />
   <img src="docs/screenshots/dictation-one-hand.png" width="200" alt="One-handed Liquid Glass dictation panel" />
-  <img src="docs/screenshots/panel-gestures.png" width="200" alt="Dictation panel Gestures tab" />
   <img src="docs/screenshots/panel-gesture-zone.png" width="200" alt="Custom draggable gesture zone" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/keyboard-dark.png" width="200" alt="GboardSamsung dark keyboard" />
+  <img src="docs/screenshots/panel-gestures.png" width="200" alt="Dictation panel Gestures tab" />
   <img src="docs/screenshots/voice-settings.png" width="200" alt="Gboard ASR settings" />
   <img src="docs/screenshots/tinyasr-packs.png" width="200" alt="TinyASR languages and packs" />
   <img src="docs/screenshots/voice-modules.png" width="200" alt="Keyboard controls and add-ons" />

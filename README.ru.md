@@ -28,12 +28,12 @@
 
 <p align="center">
   <img src="docs/screenshots/dictation-panel.png" width="200" alt="Панель диктовки" />
+  <img src="docs/screenshots/gesture-swipe-send.png" width="200" alt="Свайп влево от Готово для отправки сообщения" />
   <img src="docs/screenshots/dictation-one-hand.png" width="200" alt="Одноручная панель Liquid Glass" />
-  <img src="docs/screenshots/panel-gestures.png" width="200" alt="Вкладка жестов панели" />
   <img src="docs/screenshots/panel-gesture-zone.png" width="200" alt="Настраиваемая зона жестов" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/keyboard-dark.png" width="200" alt="Клавиатура GboardSamsung (тёмная тема)" />
+  <img src="docs/screenshots/panel-gestures.png" width="200" alt="Вкладка жестов панели" />
   <img src="docs/screenshots/voice-settings.png" width="200" alt="Настройки Gboard ASR" />
   <img src="docs/screenshots/tinyasr-packs.png" width="200" alt="Языки и пакеты TinyASR" />
   <img src="docs/screenshots/voice-modules.png" width="200" alt="Управление и дополнения" />
